@@ -5,13 +5,55 @@ LLM 服务模块
 
 import json
 import logging
-from typing import AsyncGenerator, Optional
+import re
+from typing import Any, AsyncGenerator, Optional
 
 import httpx
 
 from ..config import settings
+from .llm_compat import shape_tool_call_payload
 
 logger = logging.getLogger(__name__)
+
+
+def _without_hidden_reasoning(value):
+    if isinstance(value, dict):
+        return {
+            key: _without_hidden_reasoning(item)
+            for key, item in value.items()
+            if "reasoning" not in str(key).lower()
+            and "thinking" not in str(key).lower()
+        }
+    if isinstance(value, list):
+        return [_without_hidden_reasoning(item) for item in value]
+    return value
+
+
+def visible_model_feedback(message) -> Any:
+    """Keep observable assistant output for logs without exposing reasoning fields."""
+    if not isinstance(message, dict):
+        return message
+    feedback = _without_hidden_reasoning({
+        key: message.get(key)
+        for key in ("role", "content", "tool_calls", "function_call", "refusal")
+        if key in message
+    })
+    content = feedback.get("content")
+    if isinstance(content, str):
+        feedback["content"] = re.sub(
+            r"<think>.*?(?:</think>|$)",
+            "",
+            content,
+            flags=re.DOTALL | re.IGNORECASE,
+        ).strip()
+    return feedback
+
+
+def _feedback_json(message) -> str:
+    try:
+        return json.dumps(visible_model_feedback(message), ensure_ascii=False)
+    except (TypeError, ValueError):
+        return repr(visible_model_feedback(message))
 
 
 class LLMServiceError(RuntimeError):
@@ -70,6 +112,7 @@ class LLMService:
         self.base_url = ""
         self.temperature = 0.8
         self.max_tokens = 2048
+        self.profile: dict = {}
         self._client: Optional[httpx.AsyncClient] = None
         self.reload_from_profile()
 
@@ -78,6 +121,7 @@ class LLMService:
         try:
             from .llm_profiles import get_active_profile
             profile = get_active_profile()
+            self.profile = dict(profile)
             self.api_key = profile.get("api_key", "")
             self.model = profile.get("model", "")
             self.base_url = profile.get("base_url", "")
@@ -92,6 +136,11 @@ class LLMService:
             self.base_url = settings.llm.base_url
             self.temperature = settings.llm.temperature
             self.max_tokens = settings.llm.max_tokens
+            self.profile = {
+                "provider": "custom",
+                "model": self.model,
+                "base_url": self.base_url,
+            }
             logger.info(f"LLMService 回退 env: model={self.model} url={self.base_url}")
     
     async def _get_client(self) -> httpx.AsyncClient:
@@ -128,25 +177,60 @@ class LLMService:
         max_tokens: int = None
     ) -> str:
         """聊天补全（非流式）"""
-        client = await self._get_client()
-        
         payload = {
             "model": self.model,
             "messages": messages,
-            "temperature": temperature or self.temperature,
-            "max_tokens": max_tokens or self.max_tokens,
+            "temperature": self.temperature if temperature is None else temperature,
+            "max_tokens": self.max_tokens if max_tokens is None else max_tokens,
         }
-        
+        message = await self._request_completion(payload)
+        content = message.get("content")
+        if content is None:
+            return ""
+        if not isinstance(content, str):
+            raise LLMServiceError("provider_response_invalid", "upstream LLM content is malformed")
+        return content
+
+    async def tool_call(
+        self,
+        *,
+        messages: list[dict],
+        tools: list[dict],
+        temperature: float = None,
+        max_tokens: int = None,
+    ) -> dict:
+        """Request one native tool call using the complete current-turn chain."""
+        payload = {
+            "model": self.model,
+            "messages": messages,
+            "temperature": self.temperature if temperature is None else temperature,
+            "max_tokens": self.max_tokens if max_tokens is None else max_tokens,
+            "tools": tools,
+        }
+        return await self._request_completion(shape_tool_call_payload(payload, self.profile))
+
+    async def _request_completion(self, payload: dict) -> dict:
+        """Send one OpenAI-compatible completion request and return its message."""
+        client = await self._get_client()
         try:
             response = await client.post("/chat/completions", json=payload)
             response.raise_for_status()
-            
+
             data = response.json()
-            content = data["choices"][0]["message"]["content"]
-            
+            choice = data["choices"][0]
+            message = choice["message"]
+            logger.info(
+                "LLM 模型返回: model=%s mode=%s finish_reason=%s message=%s",
+                self.model,
+                "tool_call" if payload.get("tools") else "text",
+                choice.get("finish_reason"),
+                _feedback_json(message),
+            )
+            if not isinstance(message, dict):
+                raise TypeError("completion message must be an object")
             logger.info(f"LLM 聊天完成: model={self.model}")
-            return content
-            
+            return message
+
         except httpx.HTTPStatusError as e:
             body = e.response.text[:500]
             logger.error(f"LLM API {e.response.status_code}: {body}")

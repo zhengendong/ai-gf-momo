@@ -1,20 +1,10 @@
 # 樱花的状态
 
 ## 穿着
-- completely_nude
-- heart_necklace
-- bell_collar
-- bare_body
-- nude
+- 状态：completely_nude
+- 配饰：silver bell nipple clamps、black leather collar with ring
 
 ## 场景细节
-- bedroom
-- indoors
-- evening
-- warm_lighting
-
-## 樱花的心情状态
-- 吓得快哭出来了
-- 很委屈很害怕
-- 想马上讨好主人
-
+- 故事时间：morning
+- 当前地点：kitchen
+- 可视环境：无

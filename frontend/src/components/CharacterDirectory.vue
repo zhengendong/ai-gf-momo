@@ -141,7 +141,7 @@
 </template>
 
 <script setup>
-import { reactive, ref, watch } from 'vue'
+import { onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useCharacter } from '../composables/useCharacter.js'
 import SkinTagAssistant from './SkinTagAssistant.vue'
 
@@ -164,6 +164,16 @@ const deleting = ref(false)
 const form = reactive(defaultForm())
 
 watch(characters, refreshProfiles, { immediate: true, deep: true })
+
+const onProfileUpdated = (event) => {
+  const character = event?.detail?.character
+  const savedProfile = event?.detail?.profile
+  if (!character || !savedProfile) return
+  profileCache[character] = savedProfile
+}
+
+onMounted(() => window.addEventListener('character-profile-updated', onProfileUpdated))
+onUnmounted(() => window.removeEventListener('character-profile-updated', onProfileUpdated))
 
 function defaultForm() {
   return {
@@ -193,7 +203,8 @@ async function refreshProfiles() {
   for (const c of characters.value) {
     if (profileCache[c]) continue
     try {
-      profileCache[c] = await fetch(`/api/characters/${c}/profile`).then(r => r.json())
+      const response = await fetch(`/api/characters/${encodeURIComponent(c)}/profile`)
+      if (response.ok) profileCache[c] = await response.json()
     } catch (e) { /* ignore */ }
   }
 }
@@ -249,7 +260,11 @@ async function clearRecords(id) {
   openMenuFor.value = ''
   const displayName = profileCache[id]?.name || id
   if (!confirm(`确认清除「${displayName}」的聊天记录、记忆摘要和图片记录？角色设定和皮肤会保留。`)) return
-  await clearCharacterRecords(id)
+  const result = await clearCharacterRecords(id)
+  if (!result.ok) {
+    alert(`清除「${displayName}」失败：${result.error}`)
+    return
+  }
   window.dispatchEvent(new CustomEvent('character-records-cleared', { detail: { character: id } }))
 }
 

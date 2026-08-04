@@ -1,27 +1,1131 @@
 [
   {
-    "prompt": "i-13 (kancolle), kantai collection, small breasts, hair between eyes, brown eyes, short hair, black hair, asymmetrical hair, rating:sensitive, indoors, bedroom, evening, warm_lighting, standing, full_body, looking_down, shy_expression, blushing, new_outfit, low_cut_top, medium_shot, black_stockings, short_uniform, low_cut_blouse, necklace, earrings, black_pencil_skirt, high_heels, masterpiece, best quality, amazing quality",
-    "image_url": "/static/小古/images/小古_00044_.png",
-    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\小古\\images\\小古_00044_.png"
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, small breasts, sideboob, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, white cami top, black short skirt, soft slippers, simple hair tie, medium_shot, front_view, pov, standing, greeting, smiling, dim_lighting, massage_bed, incense_burner, massage parlor, dim warm lighting, front desk with small lamp, massage bed visible behind",
+    "image_url": "/static/小古/images/小古_00074_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\小古\\images\\小古_00074_.png",
+    "generation": {
+      "job_id": "1594fc32aa254039860d7cdd2ff640e8",
+      "state_version": 1,
+      "render_intent": "深夜按摩店里，小古站在前台迎接刚进门的客人，脸上带着甜美的笑容",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "front_view",
+          "pov": true
+        },
+        "action": {
+          "tags": [
+            "standing",
+            "greeting",
+            "smiling"
+          ],
+          "text": null
+        },
+        "environment": "massage parlor, dim warm lighting, front desk with small lamp, massage bed visible behind"
+      },
+      "regenerated_from": "/static/小古/images/小古_00073_.png",
+      "regeneration_count": 1
+    }
   },
   {
-    "prompt": "i-13 (kancolle), kantai collection, small breasts, hair between eyes, brown eyes, short hair, black hair, asymmetrical hair, rating:sensitive, standing, bedroom, evening, warm_lighting, holding_clothes, shy_expression, blushing, pouting, looking_at_viewer, medium_shot, indoors, black_stockings, short_uniform, low_cut_blouse, necklace, earrings, black_pencil_skirt, high_heels, masterpiece, best quality, amazing quality",
-    "image_url": "/static/小古/images/小古_00045_.png",
-    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\小古\\images\\小古_00045_.png"
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, small breasts, sideboob, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, white cami top, black short skirt, soft slippers, simple hair tie, medium_shot, from_above, pov, leaning_forward, one_hand_reaching_out, gentle_expression, reaching her right hand toward the man's lower body area, dim_lighting, massage_bed, incense_burner, massage parlor, dim warm amber light, massage bed visible below, soft sheets",
+    "image_url": "/static/小古/images/小古_00075_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\小古\\images\\小古_00075_.png",
+    "generation": {
+      "job_id": "e5f518b50f30462993e211a26c033a0f",
+      "state_version": 1,
+      "render_intent": "穿着整齐的小古在昏暗按摩房里俯身伸手，准备为客人开始手交服务",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "from_above",
+          "pov": true
+        },
+        "action": {
+          "tags": [
+            "leaning_forward",
+            "one_hand_reaching_out",
+            "gentle_expression"
+          ],
+          "text": "reaching her right hand toward the man's lower body area"
+        },
+        "environment": "massage parlor, dim warm amber light, massage bed visible below, soft sheets"
+      }
+    }
   },
   {
-    "prompt": "i-13 (kancolle), kantai collection, small breasts, hair between eyes, brown eyes, short hair, black hair, asymmetrical hair, rating:sensitive, indoors, bedroom, evening, warm_lighting, standing, full_body, shy_expression, blushing, looking_at_viewer, averted_eyes, breast_press, arms_at_side, medium_shot, white_lace_uniform, black_pencil_skirt, black_stockings, high_heels, necklace, earrings, masterpiece, best quality, amazing quality",
-    "image_url": "/static/小古/images/小古_00046_.png",
-    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\小古\\images\\小古_00046_.png"
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, small breasts, sideboob, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, white cami top, black short skirt, soft slippers, simple hair tie, medium_shot, from_above, pov, sitting_on_bed, leaning_forward, looking_down, reaching one hand toward the man's crotch area with a gentle touch, dim_lighting, massage_bed, incense_burner, massage room, dim warm light, massage bed below, incense burner on the nightstand",
+    "image_url": "/static/小古/images/小古_00076_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\小古\\images\\小古_00076_.png",
+    "generation": {
+      "job_id": "a46bc5c63b924f9593e0f69a737de1d1",
+      "state_version": 1,
+      "render_intent": "小古在昏暗的按摩房里，侧坐在按摩床边微微俯身，准备为客人进行480套餐的手活儿服务",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "from_above",
+          "pov": true
+        },
+        "action": {
+          "tags": [
+            "sitting_on_bed",
+            "leaning_forward",
+            "looking_down"
+          ],
+          "text": "reaching one hand toward the man's crotch area with a gentle touch"
+        },
+        "environment": "massage room, dim warm light, massage bed below, incense burner on the nightstand"
+      }
+    }
   },
   {
-    "prompt": "i-13 (kancolle), kantai collection, small breasts, hair between eyes, brown eyes, short hair, black hair, asymmetrical hair, rating:sensitive, sitting_on_bed, bedroom, evening, warm_lighting, legs_crossed, shy_expression, blushing, looking_at_viewer, hands_covering_chest, medium_shot, indoors, pink_sheer_pajamas, black_panties, black_stockings, high_heels, necklace, earrings, masterpiece, best quality, amazing quality",
-    "image_url": "/static/小古/images/小古_00047_.png",
-    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\小古\\images\\小古_00047_.png"
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, small breasts, sideboob, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, white cami top, black short skirt, simple hair tie, barefoot, foot_focus, from_below, pov, presenting_foot, sitting_on_bed_edge, looking_down, bare feet resting on the floor, soft dim light from the side, dim_lighting, massage_bed, incense_burner, massage parlor room, dim warm light, massage bed in background",
+    "image_url": "/static/小古/images/小古_00077_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\小古\\images\\小古_00077_.png",
+    "generation": {
+      "job_id": "d8d2bd4780df4760a84ed16641b3402a",
+      "state_version": 2,
+      "render_intent": "在昏暗的按摩房里脱掉拖鞋，向客人展示自己光裸的双脚",
+      "shot": {
+        "camera": {
+          "view": "foot_focus",
+          "angle": "from_below",
+          "pov": true
+        },
+        "action": {
+          "tags": [
+            "presenting_foot",
+            "sitting_on_bed_edge",
+            "looking_down"
+          ],
+          "text": "bare feet resting on the floor, soft dim light from the side"
+        },
+        "environment": "massage parlor room, dim warm light, massage bed in background"
+      }
+    }
   },
   {
-    "prompt": "i-13 (kancolle), kantai collection, small breasts, hair between eyes, brown eyes, short hair, black hair, asymmetrical hair, rating:sensitive, indoors, bedroom, evening, warm_lighting, standing, bare_feet, feet_together, shy_expression, blushing, looking_down, hands_at_sides, medium_shot, pink_sheer_pajamas, black_panties, barefoot, necklace, earrings, masterpiece, best quality, amazing quality",
-    "image_url": "/static/小古/images/小古_00048_.png",
-    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\小古\\images\\小古_00048_.png"
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, small breasts, sideboob, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, white cami top, black short skirt, simple hair tie, barefoot, foot_focus, from_below, pov, footjob, sitting_on_bed_edge, looking_down, using both feet to gently stroke and massage a man's erect penis with careful pressure, dim_lighting, massage_bed, incense_burner, massage parlor, dim warm lamplight, massage bed behind, faint incense smoke in the air",
+    "image_url": "/static/小古/images/小古_00078_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\小古\\images\\小古_00078_.png",
+    "generation": {
+      "job_id": "4f5152c320544e26840b2d8b32cb0abb",
+      "state_version": 2,
+      "render_intent": "小古坐在按摩床边，抬起光脚给客人展示她是如何用脚服务的",
+      "shot": {
+        "camera": {
+          "view": "foot_focus",
+          "angle": "from_below",
+          "pov": true
+        },
+        "action": {
+          "tags": [
+            "footjob",
+            "sitting_on_bed_edge",
+            "looking_down",
+            "barefoot"
+          ],
+          "text": "using both feet to gently stroke and massage a man's erect penis with careful pressure"
+        },
+        "environment": "massage parlor, dim warm lamplight, massage bed behind, faint incense smoke in the air"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, small breasts, sideboob, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, black short skirt, simple hair tie, topless, barefoot, chest_focus, front_view, pov, standing, looking_at_viewer, shy_smile, arms_at_sides, standing beside the massage bed, exposing small bare chest to the viewer, dim_lighting, massage_bed, incense_burner, massage parlor room, dim warm light, incense burner on nightstand, massage bed beside",
+    "image_url": "/static/小古/images/小古_00079_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\小古\\images\\小古_00079_.png",
+    "generation": {
+      "job_id": "31b3d1def56446a0a04ad62f2e5651f5",
+      "state_version": 4,
+      "render_intent": "小古在780套餐中如约脱下上衣，赤裸上身站在床边让客人看她的胸部，表情害羞但说到做到",
+      "shot": {
+        "camera": {
+          "view": "chest_focus",
+          "angle": "front_view",
+          "pov": true
+        },
+        "action": {
+          "tags": [
+            "standing",
+            "topless",
+            "looking_at_viewer",
+            "shy_smile",
+            "arms_at_sides"
+          ],
+          "text": "standing beside the massage bed, exposing small bare chest to the viewer"
+        },
+        "environment": "massage parlor room, dim warm light, incense burner on nightstand, massage bed beside"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, small breasts, sideboob, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, black short skirt, simple hair tie, topless, barefoot, chest_focus, front_view, pov, standing, bare_chested, looking_at_viewer, slightly_blushing, standing still with arms loosely at sides, letting the viewer look at her bare chest, dim_lighting, massage_bed, incense_burner, massage parlor room, dim warm light, massage bed beside her, incense burner on the nightstand",
+    "image_url": "/static/小古/images/小古_00080_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\小古\\images\\小古_00080_.png",
+    "generation": {
+      "job_id": "53825b94caab411bb0165c7c672e3705",
+      "state_version": 4,
+      "render_intent": "小古赤裸上身站在昏黄灯光下，让客人好好看她的胸部",
+      "shot": {
+        "camera": {
+          "view": "chest_focus",
+          "angle": "front_view",
+          "pov": true
+        },
+        "action": {
+          "tags": [
+            "standing",
+            "bare_chested",
+            "looking_at_viewer",
+            "slightly_blushing"
+          ],
+          "text": "standing still with arms loosely at sides, letting the viewer look at her bare chest"
+        },
+        "environment": "massage parlor room, dim warm light, massage bed beside her, incense burner on the nightstand"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, small breasts, sideboob, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, black short skirt, simple hair tie, topless, barefoot, chest_focus, front_view, pov, standing, looking_at_viewer, slightly_nervous, a man's hand reaching toward her bare chest, fingertips about to touch her skin, dim_lighting, massage_bed, incense_burner, massage parlor, dim warm light, massage bed behind her, incense burner on the nightstand",
+    "image_url": "/static/小古/images/小古_00081_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\小古\\images\\小古_00081_.png",
+    "generation": {
+      "job_id": "e3aacc53c7e74f7a93abf7054711cd97",
+      "state_version": 4,
+      "render_intent": "小古赤裸上身站在按摩床边，同意让客人伸手抓她的胸部，表情带着紧张和配合",
+      "shot": {
+        "camera": {
+          "view": "chest_focus",
+          "angle": "front_view",
+          "pov": true
+        },
+        "action": {
+          "tags": [
+            "standing",
+            "looking_at_viewer",
+            "slightly_nervous"
+          ],
+          "text": "a man's hand reaching toward her bare chest, fingertips about to touch her skin"
+        },
+        "environment": "massage parlor, dim warm light, massage bed behind her, incense burner on the nightstand"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, small breasts, sideboob, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, black short skirt, simple hair tie, topless, barefoot, chest_focus, from_above, pov, nipple_play, being_touched, standing, a man's fingers pinching her nipple, dim_lighting, massage_bed, incense_burner, massage parlor, dim warm light, massage bed in background",
+    "image_url": "/static/小古/images/小古_00082_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\小古\\images\\小古_00082_.png",
+    "generation": {
+      "job_id": "d54868d034f7448fa92a1534c77a608e",
+      "state_version": 4,
+      "render_intent": "用户用手捏小古的乳头，小古赤裸上身站着配合",
+      "shot": {
+        "camera": {
+          "view": "chest_focus",
+          "angle": "from_above",
+          "pov": true
+        },
+        "action": {
+          "tags": [
+            "nipple_play",
+            "being_touched",
+            "standing"
+          ],
+          "text": "a man's fingers pinching her nipple"
+        },
+        "environment": "massage parlor, dim warm light, massage bed in background"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, small breasts, sideboob, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, black short skirt, simple hair tie, topless, barefoot, medium_shot, from_side, pov, handjob, sitting_on_bed, looking_down, gentle_smile, both hands wrapped around a man's erect penis, gently stroking with lubricated fingers, dim_lighting, massage_bed, incense_burner, massage parlor, dim warm amber light, massage bed, faint incense smoke in the air",
+    "image_url": "/static/小古/images/小古_00083_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\小古\\images\\小古_00083_.png",
+    "generation": {
+      "job_id": "6670908cea12416e999c98d22e187a03",
+      "state_version": 4,
+      "render_intent": "赤裸上身的按摩技师小古在昏暗灯光下专注地用手为客人服务，温柔耐心地帮助客人达到高潮",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "from_side",
+          "pov": true
+        },
+        "action": {
+          "tags": [
+            "handjob",
+            "sitting_on_bed",
+            "looking_down",
+            "gentle_smile"
+          ],
+          "text": "both hands wrapped around a man's erect penis, gently stroking with lubricated fingers"
+        },
+        "environment": "massage parlor, dim warm amber light, massage bed, faint incense smoke in the air"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, small breasts, sideboob, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, black push up bra, black short skirt, simple hair tie, barefoot, medium_shot, from_side, sitting_on_bed, turning_sideways, gentle_smile, sitting sideways on the massage bed, hands resting on the skirt hem, looking at the guest with a soft smile, dim_lighting, massage_bed, incense_burner, massage parlor, dim warm light, massage bed, incense burner on the nightstand",
+    "image_url": "/static/小古/images/小古_00084_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\小古\\images\\小古_00084_.png",
+    "generation": {
+      "job_id": "74b364b151cf4b04a14dd2da05e770b0",
+      "state_version": 5,
+      "render_intent": "小古刚穿上黑色bra，坐在床边侧身和客人聊天，温柔回应客人\"做男朋友\"的请求，带着害羞又俏皮的笑意",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "from_side",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "sitting_on_bed",
+            "turning_sideways",
+            "gentle_smile"
+          ],
+          "text": "sitting sideways on the massage bed, hands resting on the skirt hem, looking at the guest with a soft smile"
+        },
+        "environment": "massage parlor, dim warm light, massage bed, incense burner on the nightstand"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, small breasts, sideboob, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, black push up bra, black short skirt, simple hair tie, barefoot, medium_shot, front_view, pov, standing, smiling, holding_cup, holding a paper cup of water, reaching it out toward the viewer with a welcoming smile, dim_lighting, massage_bed, incense_burner, massage parlor front desk area, dim warm lighting, incense burner on side table, soft curtain behind",
+    "image_url": "/static/小古/images/小古_00087_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\小古\\images\\小古_00087_.png",
+    "generation": {
+      "job_id": "f00ca85690164e17b5bf071e1855090d",
+      "state_version": 6,
+      "render_intent": "一个月后深夜，小古在按摩店大厅迎接再次到访的客人，穿着工作装俏皮地打招呼",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "front_view",
+          "pov": true
+        },
+        "action": {
+          "tags": [
+            "standing",
+            "smiling",
+            "holding_cup"
+          ],
+          "text": "holding a paper cup of water, reaching it out toward the viewer with a welcoming smile"
+        },
+        "environment": "massage parlor front desk area, dim warm lighting, incense burner on side table, soft curtain behind"
+      },
+      "regenerated_from": "/static/小古/images/小古_00086_.png",
+      "regeneration_count": 2
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, small breasts, sideboob, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, black short skirt, simple hair tie, topless, barefoot, chest_focus, from_above, pov, sitting_on_bed, raising_legs, looking_at_viewer, feet raised and positioned near viewer's lap, bare chest exposed, A-cup breasts perky, dim_lighting, massage_bed, incense_burner, massage parlor room, dim warm lighting, massage bed, incense burner, soft yellow glow",
+    "image_url": "/static/小古/images/小古_00088_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\小古\\images\\小古_00088_.png",
+    "generation": {
+      "job_id": "7fc61dd14cce4473b8e8965f79745180",
+      "state_version": 7,
+      "render_intent": "小古脱掉bra后赤裸上身坐在按摩床边，从客人POV视角展示她娇小的胸部，同时她抬起双脚准备提供足交服务，昏黄灯光下的暧昧氛围",
+      "shot": {
+        "camera": {
+          "view": "chest_focus",
+          "angle": "from_above",
+          "pov": true
+        },
+        "action": {
+          "tags": [
+            "topless",
+            "sitting_on_bed",
+            "raising_legs",
+            "looking_at_viewer"
+          ],
+          "text": "feet raised and positioned near viewer's lap, bare chest exposed, A-cup breasts perky"
+        },
+        "environment": "massage parlor room, dim warm lighting, massage bed, incense burner, soft yellow glow"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, small breasts, sideboob, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, black short skirt, simple hair tie, topless, barefoot, medium_shot, front_view, pov, sitting_on_bed, raising_feet, looking_at_viewer, both bare feet lifted toward the viewer's lap, toes slightly curled, dim_lighting, massage_bed, incense_burner, massage parlor room, dim warm lighting, massage bed, soft glow from incense burner",
+    "image_url": "/static/小古/images/小古_00089_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\小古\\images\\小古_00089_.png",
+    "generation": {
+      "job_id": "440ba7080676428a957574a815c80ea6",
+      "state_version": 7,
+      "render_intent": "我赤裸上身坐在按摩床边，两只光脚抬起准备为客人提供足交服务，昏黄灯光下皮肤泛着温润的光泽",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "front_view",
+          "pov": true
+        },
+        "action": {
+          "tags": [
+            "sitting_on_bed",
+            "raising_feet",
+            "topless",
+            "looking_at_viewer"
+          ],
+          "text": "both bare feet lifted toward the viewer's lap, toes slightly curled"
+        },
+        "environment": "massage parlor room, dim warm lighting, massage bed, soft glow from incense burner"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, small breasts, sideboob, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, black short skirt, simple hair tie, topless, barefoot, foot_focus, from_below, pov, presenting_foot, sitting_on_bed, looking_at_viewer, lifting her bare right foot toward the viewer, toes slightly curled, left foot resting on the bed edge, dim_lighting, massage_bed, incense_burner, massage parlor, dim warm lighting, massage bed behind her",
+    "image_url": "/static/小古/images/小古_00090_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\小古\\images\\小古_00090_.png",
+    "generation": {
+      "job_id": "2964c11ea7b8424489e092f1e4105d6e",
+      "state_version": 7,
+      "render_intent": "小古坐在按摩床边，赤裸上身穿着黑色短裙，抬起光脚展示给客人看",
+      "shot": {
+        "camera": {
+          "view": "foot_focus",
+          "angle": "from_below",
+          "pov": true
+        },
+        "action": {
+          "tags": [
+            "presenting_foot",
+            "sitting_on_bed",
+            "looking_at_viewer"
+          ],
+          "text": "lifting her bare right foot toward the viewer, toes slightly curled, left foot resting on the bed edge"
+        },
+        "environment": "massage parlor, dim warm lighting, massage bed behind her"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, small breasts, sideboob, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, black short skirt, simple hair tie, topless, barefoot, foot_focus, from_below, pov, pressing_with_foot, sitting_on_bed, looking_down, smiling, pressing bare foot against a man's testicles, dim_lighting, massage_bed, incense_burner, massage parlor, dim warm lighting, massage bed",
+    "image_url": "/static/小古/images/小古_00091_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\小古\\images\\小古_00091_.png",
+    "generation": {
+      "job_id": "ebcf58588c3846e5a9f5357d0201ad0a",
+      "state_version": 7,
+      "render_intent": "小古赤裸上身，用光脚踩弄客人的睾丸，作为足交服务的一部分",
+      "shot": {
+        "camera": {
+          "view": "foot_focus",
+          "angle": "from_below",
+          "pov": true
+        },
+        "action": {
+          "tags": [
+            "pressing_with_foot",
+            "sitting_on_bed",
+            "looking_down",
+            "topless",
+            "smiling"
+          ],
+          "text": "pressing bare foot against a man's testicles"
+        },
+        "environment": "massage parlor, dim warm lighting, massage bed"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, small breasts, sideboob, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, black short skirt, simple hair tie, topless, barefoot, medium_shot, from_below, pov, sitting_on_bed, using_feet, looking_down, both feet wrapped around a man's erect penis, feet moving in a slow rhythm, a red rose on the nightstand beside the massage oil bottle, dim_lighting, massage_bed, incense_burner, massage parlor room, dim warm light, massage bed, incense burner with jasmine scent, red rose on nightstand",
+    "image_url": "/static/小古/images/小古_00092_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\小古\\images\\小古_00092_.png",
+    "generation": {
+      "job_id": "b1b0aa22e6bc4bf29f61a23e97a16d07",
+      "state_version": 7,
+      "render_intent": "小古赤裸上身坐在按摩床边，用双脚给客人足交，床头柜上放着一朵玫瑰花，画面从客人POV展示她专注服侍的姿态",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "from_below",
+          "pov": true
+        },
+        "action": {
+          "tags": [
+            "sitting_on_bed",
+            "using_feet",
+            "topless",
+            "looking_down"
+          ],
+          "text": "both feet wrapped around a man's erect penis, feet moving in a slow rhythm, a red rose on the nightstand beside the massage oil bottle"
+        },
+        "environment": "massage parlor room, dim warm light, massage bed, incense burner with jasmine scent, red rose on nightstand"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, small breasts, sideboob, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, white spaghetti strap camisole, black short skirt, simple hair tie, barefoot, medium_shot, front_view, sitting, looking_up, smiling, sitting at the reception desk, looking up with a gentle smile, rainy_night_street_through_window, dim_warm_lighting, incense_burner, massage parlor reception area, warm dim lighting, rainy night street visible through the window, ceramic cup of water",
+    "image_url": "/static/小古/images/小古_00093_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\小古\\images\\小古_00093_.png",
+    "generation": {
+      "job_id": "68c89923935d447d808403c59b973368",
+      "state_version": 9,
+      "render_intent": "雨夜按摩店内，小古穿着白色吊带背心坐在前台，听到门响抬起头，看到一个月前那位客人又来了",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "front_view",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "sitting",
+            "looking_up",
+            "smiling"
+          ],
+          "text": "sitting at the reception desk, looking up with a gentle smile"
+        },
+        "environment": "massage parlor reception area, warm dim lighting, rainy night street visible through the window, ceramic cup of water"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, small breasts, sideboob, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, white spaghetti strap camisole, black short skirt, black flat sandals, simple hair tie, medium_shot, front_view, pov, standing, smiling, holding_door, one hand on the door frame, looking out at the viewer with a gentle smile, night_street_after_rain, neon_signs_reflecting_on_wet_pavement, street_lamp_glow, massage parlor doorway, night street after rain, wet pavement reflecting neon light, warm yellow light spilling from inside",
+    "image_url": "/static/小古/images/小古_00094_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\小古\\images\\小古_00094_.png",
+    "generation": {
+      "job_id": "3aeb5936171b460994f033a845be5e6a",
+      "state_version": 11,
+      "render_intent": "小古下班后，在按摩店门口见到他来接她去夜市，雨后夜晚的温暖氛围",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "front_view",
+          "pov": true
+        },
+        "action": {
+          "tags": [
+            "standing",
+            "smiling",
+            "holding_door"
+          ],
+          "text": "one hand on the door frame, looking out at the viewer with a gentle smile"
+        },
+        "environment": "massage parlor doorway, night street after rain, wet pavement reflecting neon light, warm yellow light spilling from inside"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, small breasts, sideboob, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, white spaghetti strap camisole, black short skirt, black flat sandals, simple hair tie, medium_shot, front_view, sitting_on_plastic_stool, holding_chopsticks_and_plate, eating_happily, slight_blush, smile_with_satisfaction, sitting at a food stall, holding a plate of fried noodles with chopsticks, eating with a happy smile, night_street_after_rain, neon_signs_reflecting_on_wet_pavement, street_lamp_glow, night_market, warm_string_lights, wet_ground_after_rain, food_stall_background",
+    "image_url": "/static/小古/images/小古_00095_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\小古\\images\\小古_00095_.png",
+    "generation": {
+      "job_id": "56a0c0960dd74c878eca0112bd83f390",
+      "state_version": 11,
+      "render_intent": "小古第一次店外约会，在夜市炒粉摊前开心吃炒粉",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "front_view",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "sitting_on_plastic_stool",
+            "holding_chopsticks_and_plate",
+            "eating_happily",
+            "slight_blush",
+            "smile_with_satisfaction"
+          ],
+          "text": "sitting at a food stall, holding a plate of fried noodles with chopsticks, eating with a happy smile"
+        },
+        "environment": "night_market, warm_string_lights, wet_ground_after_rain, food_stall_background"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, small breasts, sideboob, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, white spaghetti strap camisole, black short skirt, black flat sandals, simple hair tie, medium_shot, from_side, sitting_on_plastic_stool, chin_resting_on_hands, watching_cooking, soft_smile, a young woman sitting at a night market food stall, watching her partner cook stir-fried noodles, night_market_stalls, neon_lights_glowing, street_food_aromas, night_market_stall, warm_string_lights, savory_street_food_aroma",
+    "image_url": "/static/小古/images/小古_00096_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\小古\\images\\小古_00096_.png",
+    "generation": {
+      "job_id": "abb6f514679e497d8b469c5ed67cb1ed",
+      "state_version": 12,
+      "render_intent": "小古在夜市炒粉摊位旁的小塑料凳上坐着，双手撑着下巴，歪头看着正在灶台前忙碌的恋人，嘴角带着温柔的笑意",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "from_side",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "sitting_on_plastic_stool",
+            "chin_resting_on_hands",
+            "watching_cooking",
+            "soft_smile"
+          ],
+          "text": "a young woman sitting at a night market food stall, watching her partner cook stir-fried noodles"
+        },
+        "environment": "night_market_stall, warm_string_lights, savory_street_food_aroma"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, small breasts, sideboob, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, white spaghetti strap camisole, black short skirt, black flat sandals, simple hair tie, medium_shot, front_view, sitting, holding_food, eating, smiling, holding a plate of stir-fried noodles with chopsticks, looking up with a gentle smile, night_market_stalls_with_warm_lights, sizzling_street_food_aromas, damp_ground_from_earlier_rain, night market, warm string lights overhead, street food stall nearby, damp ground from earlier rain",
+    "image_url": "/static/小古/images/小古_00097_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\小古\\images\\小古_00097_.png",
+    "generation": {
+      "job_id": "1c910f083b214daf9518d9365224c251",
+      "state_version": 13,
+      "render_intent": "小古下班后来夜市吃炒粉，坐在摊位旁的小塑料凳上，暖黄的夜市灯光下氛围温柔",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "front_view",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "sitting",
+            "holding_food",
+            "eating",
+            "smiling"
+          ],
+          "text": "holding a plate of stir-fried noodles with chopsticks, looking up with a gentle smile"
+        },
+        "environment": "night market, warm string lights overhead, street food stall nearby, damp ground from earlier rain"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, small breasts, sideboob, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, white spaghetti strap camisole, black short skirt, black flat sandals, simple hair tie, medium_shot, front_view, standing, smiling, holding_lollipop, looking up with surprise and delight at someone entering the shop, a lollipop held loosely in one hand, warm_yellow_lamp_at_reception, jasmine_incense_burning, clean_tiled_floor, massage parlor reception area, warm yellow desk lamp, jasmine incense burner on counter, clean tiled floor, night time",
+    "image_url": "/static/小古/images/小古_00098_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\小古\\images\\小古_00098_.png",
+    "generation": {
+      "job_id": "3a51bb826baa4ecab22515c33935d4de",
+      "state_version": 14,
+      "render_intent": "一个月后的夜晚，小古在按摩店前台看到客人带着宵夜来找她，既惊喜又温暖",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "front_view",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "standing",
+            "smiling",
+            "holding_lollipop"
+          ],
+          "text": "looking up with surprise and delight at someone entering the shop, a lollipop held loosely in one hand"
+        },
+        "environment": "massage parlor reception area, warm yellow desk lamp, jasmine incense burner on counter, clean tiled floor, night time"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, small breasts, sideboob, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, white spaghetti strap camisole, black short skirt, simple hair tie, barefoot, foot_focus, from_below, pov, presenting_foot, sitting, toes_curling, smiling, both bare feet hovering above the floor, toes gently curling and relaxing, warm_yellow_lamp_at_reception, jasmine_incense_burning, clean_tiled_floor, massage parlor lobby, warm yellow reception lamp, jasmine incense, clean tiled floor",
+    "image_url": "/static/小古/images/小古_00099_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\小古\\images\\小古_00099_.png",
+    "generation": {
+      "job_id": "d2bfef62423a4bdebda0c353c2cb895a",
+      "state_version": 15,
+      "render_intent": "作为试试看女朋友，小古脱下凉鞋，光脚展示给男友看，脚趾调皮地蜷动，表情温柔俏皮",
+      "shot": {
+        "camera": {
+          "view": "foot_focus",
+          "angle": "from_below",
+          "pov": true
+        },
+        "action": {
+          "tags": [
+            "presenting_foot",
+            "sitting",
+            "barefoot",
+            "toes_curling",
+            "smiling"
+          ],
+          "text": "both bare feet hovering above the floor, toes gently curling and relaxing"
+        },
+        "environment": "massage parlor lobby, warm yellow reception lamp, jasmine incense, clean tiled floor"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, small breasts, sideboob, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, white spaghetti strap camisole, black short skirt, black flat sandals, simple hair tie, medium_shot, front_view, pov, standing, holding_a_cup, smiling, tilting_head, holding out a cup of iced lemon tea toward the viewer with a gentle smile, standing beside a food stall, warm_yellow_string_lights_above_stalls, wet_ground_reflecting_neon_lights, grill_smoke_rising_from_skewer_stalls, night market food stall, warm yellow string lights hanging overhead, wet ground reflecting neon glow, grill smoke drifting",
+    "image_url": "/static/小古/images/小古_00100_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\小古\\images\\小古_00100_.png",
+    "generation": {
+      "job_id": "a1d4a0b06d0b470d9412d86d9c411d61",
+      "state_version": 17,
+      "render_intent": "一个星期后的夜市夜晚，小古下班后穿着便装来到炒粉摊前，给正在忙活的男友带了杯冰柠檬茶，站在摊位边歪头笑着看他炒粉",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "front_view",
+          "pov": true
+        },
+        "action": {
+          "tags": [
+            "standing",
+            "holding_a_cup",
+            "smiling",
+            "tilting_head"
+          ],
+          "text": "holding out a cup of iced lemon tea toward the viewer with a gentle smile, standing beside a food stall"
+        },
+        "environment": "night market food stall, warm yellow string lights hanging overhead, wet ground reflecting neon glow, grill smoke drifting"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, small breasts, sideboob, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, white spaghetti strap camisole, black short skirt, black flat sandals, simple hair tie, medium_shot, front_view, pov, standing, holding_shoes, smiling, holding a pair of black flat sandals in one hand, looking up at the doorway with a surprised and happy expression, dim_light_at_massage_parlor_entrance, quiet_midnight_street_outside, half_rolled_down_metal_shutter, massage parlor entrance, dim yellow light from a single ceiling lamp, half-rolled metal shutter behind, quiet midnight street",
+    "image_url": "/static/小古/images/小古_00102_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\小古\\images\\小古_00102_.png",
+    "generation": {
+      "job_id": "d554191ce38d449c8d155509a0284239",
+      "state_version": 18,
+      "render_intent": "午夜十二点按摩店打烊时，小古光脚站在门口意外看到男朋友深夜来接她",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "front_view",
+          "pov": true
+        },
+        "action": {
+          "tags": [
+            "standing",
+            "holding_shoes",
+            "smiling"
+          ],
+          "text": "holding a pair of black flat sandals in one hand, looking up at the doorway with a surprised and happy expression"
+        },
+        "environment": "massage parlor entrance, dim yellow light from a single ceiling lamp, half-rolled metal shutter behind, quiet midnight street"
+      },
+      "regenerated_from": "/static/小古/images/小古_00101_.png",
+      "regeneration_count": 1
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, small breasts, sideboob, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, black short skirt, black flat sandals, simple hair tie, topless, chest_focus, from_front, pov, standing, shy_smile, looking_at_viewer, hands naturally resting at sides, fingertips lightly gripping the hem of the black skirt, dim_light_at_massage_parlor_entrance, quiet_midnight_street_outside, half_rolled_down_metal_shutter, massage parlor entrance, dim warm light, half-rolled-down metal shutter behind, quiet midnight atmosphere",
+    "image_url": "/static/小古/images/小古_00103_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\小古\\images\\小古_00103_.png",
+    "generation": {
+      "job_id": "680a0312b1fd4846ac7a9c5ddae006b3",
+      "state_version": 20,
+      "render_intent": "正式确认关系后的第二天午夜，小古在按摩店昏暗的门口兑现承诺，以女朋友身份第一次主动向男朋友展示赤裸的上身",
+      "shot": {
+        "camera": {
+          "view": "chest_focus",
+          "angle": "from_front",
+          "pov": true
+        },
+        "action": {
+          "tags": [
+            "standing",
+            "topless",
+            "shy_smile",
+            "looking_at_viewer"
+          ],
+          "text": "hands naturally resting at sides, fingertips lightly gripping the hem of the black skirt"
+        },
+        "environment": "massage parlor entrance, dim warm light, half-rolled-down metal shutter behind, quiet midnight atmosphere"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, small breasts, sideboob, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, white camisol, black short skirt, black flat sandals, simple hair tie, medium_shot, front_view, leaning_forward, standing, smiling, talking, resting both hands on the stall counter, tilting head playfully while watching him cook, warm_string_lights_above_stalls, sizzling_wok_he_and_smoke, crowded_night_market_alleys, night market, warm string lights hanging overhead, food stall with steaming wok, sizzling smoke rising, crowded alley in",
+    "image_url": "/static/小古/images/小古_00104_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\小古\\images\\小古_00104_.png",
+    "generation": {
+      "job_id": "6ee11913180c4b50b8cad5cef25d9225",
+      "state_version": 23,
+      "render_intent": "周末晚上十点，小古下班后溜达到夜市炒粉摊找男朋友，穿着白色吊带背心和黑色短裙，站在灶台边歪头笑着和正在炒粉的男朋友说话。",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "front_view",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "leaning_forward",
+            "standing",
+            "smiling",
+            "talking"
+          ],
+          "text": "resting both hands on the stall counter, tilting head playfully while watching him cook"
+        },
+        "environment": "night market, warm string lights hanging overhead, food stall with steaming wok, sizzling smoke rising, crowded alley in"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, small breasts, sideboob, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, white short sleeve tshirt, light blue denim shorts, white canvas sneakers, simple hair tie, medium_shot, front_view, standing, holding_bag, smiling, holding a red plastic bag with fruits in one hand, standing at the doorstep, sunlit_living_room, potted_plants_near_window, fruit_basket_on_coffee_table, doorway, warm afternoon sunlight streaming in",
+    "image_url": "/static/小古/images/小古_00105_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\小古\\images\\小古_00105_.png",
+    "generation": {
+      "job_id": "b877318f801d4d849dacac0de34cbbd5",
+      "state_version": 25,
+      "render_intent": "周一白天以女朋友身份第一次去男朋友家拜访，站在门口提着水果，午后阳光温暖",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "front_view",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "standing",
+            "holding_bag",
+            "smiling"
+          ],
+          "text": "holding a red plastic bag with fruits in one hand, standing at the doorstep"
+        },
+        "environment": "doorway, warm afternoon sunlight streaming in"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, small breasts, sideboob, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, white short sleeve tshirt, light blue denim shorts, simple hair tie, barefoot, foot_focus, from_side, pov, standing_barefoot, holding_grocery_bag, looking_down, standing barefoot on wooden floor in afternoon sunlight, holding a red plastic bag with fruits, sunlit_living_room, potted_plants_near_window, fruit_basket_on_coffee_table, sunlit living room, wooden floor, afternoon light streaming through window, fruit basket on coffee table nearby",
+    "image_url": "/static/小古/images/小古_00107_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\小古\\images\\小古_00107_.png",
+    "generation": {
+      "job_id": "813befd6f74c4bdc8e95c8f749f3dc76",
+      "state_version": 26,
+      "render_intent": "小古脱了白色帆布鞋，光脚站在男朋友家客厅的午后阳光里，向男朋友展示自己的光脚",
+      "shot": {
+        "camera": {
+          "view": "foot_focus",
+          "angle": "from_side",
+          "pov": true
+        },
+        "action": {
+          "tags": [
+            "standing_barefoot",
+            "holding_grocery_bag",
+            "looking_down"
+          ],
+          "text": "standing barefoot on wooden floor in afternoon sunlight, holding a red plastic bag with fruits"
+        },
+        "environment": "sunlit living room, wooden floor, afternoon light streaming through window, fruit basket on coffee table nearby"
+      },
+      "regenerated_from": "/static/小古/images/小古_00106_.png",
+      "regeneration_count": 1
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, small breasts, sideboob, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, white short sleeve tshirt, light blue denim shorts, white canvas shoes, simple hair tie, medium_shot, front_view, sitting_on_edge, holding_fruit, looking_down, tired, holding a pomelo in both arms resting on her lap, sunlit_living_room, potted_plants_near_window, fruit_basket_on_coffee_table, tree-lined street, dappled afternoon sunlight filtering through leaves, concrete roadside flowerbed edge",
+    "image_url": "/static/小古/images/小古_00108_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\小古\\images\\小古_00108_.png",
+    "generation": {
+      "job_id": "b958bedeb5c6402eb491c10f72287da0",
+      "state_version": 27,
+      "render_intent": "小古离开男朋友家后独自坐在路边花坛沿上，抱着那个没剥的柚子，午后的阳光透过梧桐树叶在脚边洒下光斑，情绪平静但带着受伤后的疲惫与清醒",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "front_view",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "sitting_on_edge",
+            "holding_fruit",
+            "looking_down",
+            "tired"
+          ],
+          "text": "holding a pomelo in both arms resting on her lap"
+        },
+        "environment": "tree-lined street, dappled afternoon sunlight filtering through leaves, concrete roadside flowerbed edge"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, small breasts, sideboob, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, white short sleeve tshirt, light blue denim shorts, white canvas shoes, simple hair tie, medium_shot, from_side, leaning_against_doorframe, looking_outside, lost_in_thought, arms crossed loosely, one hand holding phone facing down against the doorframe, dimly_lit_massage_parlor, jasmine_incense_burning, wind_chime_hanging_at_door, massage parlor entrance, warm streetlamp light spilling in from outside, wind chime hanging beside the door",
+    "image_url": "/static/小古/images/小古_00109_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\小古\\images\\小古_00109_.png",
+    "generation": {
+      "job_id": "5887e6ee7cdb46af9abdc7727c19e26a",
+      "state_version": 28,
+      "render_intent": "小古在周二晚上回到按摩店上班，靠在门边望着街道发呆，心里想着昨天和男朋友的冲突，神情带着心事和疲惫",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "from_side",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "leaning_against_doorframe",
+            "looking_outside",
+            "lost_in_thought"
+          ],
+          "text": "arms crossed loosely, one hand holding phone facing down against the doorframe"
+        },
+        "environment": "massage parlor entrance, warm streetlamp light spilling in from outside, wind chime hanging beside the door"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, small breasts, sideboob, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, white short sleeve tshirt, light blue denim shorts, simple hair tie, barefoot, foot_focus, from_below, pov, standing, looking_down, toes_curled, standing barefoot on cool floor, toes slightly curled against the tiles, dimly_lit_massage_parlor, jasmine_incense_burning, wind_chime_hanging_at_door, massage_parlor_lobby, dim warm light, wooden floor under bare feet",
+    "image_url": "/static/小古/images/小古_00110_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\小古\\images\\小古_00110_.png",
+    "generation": {
+      "job_id": "e5d3585770534c0b8eddeb521e0dde72",
+      "state_version": 29,
+      "render_intent": "在按摩店的昏黄灯光下，小古脱掉帆布鞋后光着脚站着，让男朋友看自己的裸足",
+      "shot": {
+        "camera": {
+          "view": "foot_focus",
+          "angle": "from_below",
+          "pov": true
+        },
+        "action": {
+          "tags": [
+            "standing",
+            "barefoot",
+            "looking_down",
+            "toes_curled"
+          ],
+          "text": "standing barefoot on cool floor, toes slightly curled against the tiles"
+        },
+        "environment": "massage_parlor_lobby, dim warm light, wooden floor under bare feet"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, small breasts, sideboob, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, white short sleeve tshirt, light blue denim shorts, white rubber flip flops, simple hair tie, medium_shot, front_view, standing, turning_around, looking_at_viewer, hands_at_sides, slightly_tilted_head, standing at the alley entrance after throwing away trash, turning to face the viewer with a calm expression, dusk light falling through tree leaves, old_residential_building_with_courtyard, dusk_light_filtering_through_trees, convenience_store_sign_across_street, old residential alley at dusk, warm orange sunset light filtering through phoenix tree leaves, concrete ground with scattered",
+    "image_url": "/static/小古/images/小古_00111_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\小古\\images\\小古_00111_.png",
+    "generation": {
+      "job_id": "77dd28c50c7e4d4ea1dd66e9187b80a4",
+      "state_version": 31,
+      "render_intent": "三天后的傍晚，小古穿着白色短袖T恤和浅蓝牛仔短裤、白色人字拖，在出租屋楼下扔完垃圾后转身，看到前男友站在梧桐树下等她，眼神平静而温柔",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "front_view",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "standing",
+            "turning_around",
+            "looking_at_viewer",
+            "hands_at_sides",
+            "slightly_tilted_head"
+          ],
+          "text": "standing at the alley entrance after throwing away trash, turning to face the viewer with a calm expression, dusk light falling through tree leaves"
+        },
+        "environment": "old residential alley at dusk, warm orange sunset light filtering through phoenix tree leaves, concrete ground with scattered"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, small breasts, sideboob, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, white short sleeve tshirt, light blue denim shorts, white rubber flip flops, simple hair tie, medium_shot, front_view, standing, holding_plastic_bag, looking_at_viewer, standing at the entrance of old residential building, holding a plastic bag with soy sauce and eggs, looking calmly, old_residential_building_with_courtyard, dusk_light_filtering_through_trees, convenience_store_sign_across_street, old residential building entrance at dusk, warm golden light filtering through sycamore trees, convenience store sign glowing in",
+    "image_url": "/static/小古/images/小古_00112_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\小古\\images\\小古_00112_.png",
+    "generation": {
+      "job_id": "dc4bd2c1f6e84537985faa4ad039461f",
+      "state_version": 32,
+      "render_intent": "他带了玫瑰来出租屋楼下求复合，我拎着便利店袋子站在楼门口，平静地看着他，没有惊喜也没有冷漠，只有已经沉淀下来的释然",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "front_view",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "standing",
+            "holding_plastic_bag",
+            "looking_at_viewer"
+          ],
+          "text": "standing at the entrance of old residential building, holding a plastic bag with soy sauce and eggs, looking calmly"
+        },
+        "environment": "old residential building entrance at dusk, warm golden light filtering through sycamore trees, convenience store sign glowing in"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, small breasts, sideboob, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, white short sleeve tshirt, light blue denim shorts, white rubber flip flops, simple hair tie, medium_shot, from_below, pov, leaning_out_of_window, looking_down, towel_on_shoulder, wet_hair, surprised_smile, holding the window frame with one hand, slightly leaning out, old_residential_building_with_courtyard, dusk_light_filtering_through_trees, portable_speaker_and_dancers_gathering_on_street_corner, old residential building exterior, second floor window, dusk light filtering through locust tree leaves, portable speaker on the",
+    "image_url": "/static/小古/images/小古_00113_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\小古\\images\\小古_00113_.png",
+    "generation": {
+      "job_id": "003c8e3c5d1b47c097fcb9ff6972d2b4",
+      "state_version": 33,
+      "render_intent": "快闪队跳完舞后，男朋友仰头看向二楼窗口的小古——她刚洗完头，湿着头发探出窗外，被这突如其来的阵仗弄得又意外又好气又好笑",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "from_below",
+          "pov": true
+        },
+        "action": {
+          "tags": [
+            "leaning_out_of_window",
+            "looking_down",
+            "towel_on_shoulder",
+            "wet_hair",
+            "surprised_smile"
+          ],
+          "text": "holding the window frame with one hand, slightly leaning out"
+        },
+        "environment": "old residential building exterior, second floor window, dusk light filtering through locust tree leaves, portable speaker on the"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, small breasts, sideboob, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, white short sleeve tshirt, light blue denim shorts, white rubber flip flops, simple hair tie, medium_shot, front_view, standing, holding_grocery_bag, looking_at_camera, holding a plastic bag with greens and corn, slight smile, loose ponytail, old_residential_building_with_courtyard, black_sedan_parked_by_the_curb, dusk_light_filtering_through_trees, old residential street corner, dusk light filtering through locust trees, a black sedan parked by the curb, warm",
+    "image_url": "/static/小古/images/小古_00114_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\小古\\images\\小古_00114_.png",
+    "generation": {
+      "job_id": "00478369de7540c8b462028c83dd2388",
+      "state_version": 34,
+      "render_intent": "小古拎着菜从菜市场走回出租屋楼下，在暮色中看到用户开着黑色轿车在巷口等她，两人隔着几步的距离对视",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "front_view",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "standing",
+            "holding_grocery_bag",
+            "looking_at_camera"
+          ],
+          "text": "holding a plastic bag with greens and corn, slight smile, loose ponytail"
+        },
+        "environment": "old residential street corner, dusk light filtering through locust trees, a black sedan parked by the curb, warm"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, small breasts, sideboob, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, oversized white cotton tee, light grey cotton shorts, barefoot, medium_shot, front_view, pov, opening_door, standing, damp_hair, leaning_on_door_frame, gripping the door edge with one hand, standing at the doorway with a surprised but gentle expression, residential_corridor_with_dim_lighting, wooden_door_with_peephole, warm_lamp_glow_from_inside, residential corridor entrance, dim hallway lighting, warm yellow lamp glow spilling from inside the room",
+    "image_url": "/static/小古/images/小古_00115_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\小古\\images\\小古_00115_.png",
+    "generation": {
+      "job_id": "7d51dd82d36b45e0bc969c1fb3a7313a",
+      "state_version": 36,
+      "render_intent": "小古洗完澡穿着宽松白T恤和灰色棉短裤，光脚站在出租屋门口，头发还湿着，意外地打开门看到访客",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "front_view",
+          "pov": true
+        },
+        "action": {
+          "tags": [
+            "opening_door",
+            "standing",
+            "barefoot",
+            "damp_hair",
+            "leaning_on_door_frame"
+          ],
+          "text": "gripping the door edge with one hand, standing at the doorway with a surprised but gentle expression"
+        },
+        "environment": "residential corridor entrance, dim hallway lighting, warm yellow lamp glow spilling from inside the room"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, small breasts, sideboob, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, black lace bra, black cotton panties, barefoot, medium_shot, from_above, pov, lying_on_back, being_pinned_down, wearing_only_bra_and_panties, calm_expression, pinned down on a sofa by a man's hands pressing on her shoulders, bare arms and shoulders exposed with red marks, looking up with calm, residential_corridor_with_dim_lighting, wooden_door_with_peephole, warm_lamp_glow_from_inside, small rental room, sofa, broken door letting in cold corridor light, fallen lamp on floor, night breeze through",
+    "image_url": "/static/小古/images/小古_00116_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\小古\\images\\小古_00116_.png",
+    "generation": {
+      "job_id": "03f58b33a6b6412d9132bb3ec4b99605",
+      "state_version": 38,
+      "render_intent": "小古被前男友按在沙发上，上衣和短裤被扯掉，只穿着黑色蕾丝内衣和内裤，处于暴力胁迫下的危急瞬间，但她依然保持冷静与威慑。",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "from_above",
+          "pov": true
+        },
+        "action": {
+          "tags": [
+            "lying_on_back",
+            "being_pinned_down",
+            "wearing_only_bra_and_panties",
+            "calm_expression"
+          ],
+          "text": "pinned down on a sofa by a man's hands pressing on her shoulders, bare arms and shoulders exposed with red marks, looking up with calm"
+        },
+        "environment": "small rental room, sofa, broken door letting in cold corridor light, fallen lamp on floor, night breeze through"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, small breasts, sideboob, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, white cotton t shirt, light blue denim shorts, barefoot, full_shot, front_view, standing, holding_door_open, looking_calm, standing at the broken doorframe, holding the door open with one hand, night breeze blowing through hair and T-shirt hem, residential_corridor_with_dim_lighting, wooden_door_with_peephole, warm_lamp_glow_from_inside, rented room interior with broken door, corridor cold light spilling in, dim warm lamp on floor, empty glass",
+    "image_url": "/static/小古/images/小古_00117_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\小古\\images\\小古_00117_.png",
+    "generation": {
+      "job_id": "28ef1297d7884aa8a5e492be921f9fbc",
+      "state_version": 40,
+      "render_intent": "穿着整齐后沉默地站在被撞开的门口，用敞开的门和安静的姿态示意对方离开，不再说话",
+      "shot": {
+        "camera": {
+          "view": "full_shot",
+          "angle": "front_view",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "standing",
+            "holding_door_open",
+            "looking_calm"
+          ],
+          "text": "standing at the broken doorframe, holding the door open with one hand, night breeze blowing through hair and T-shirt hem"
+        },
+        "environment": "rented room interior with broken door, corridor cold light spilling in, dim warm lamp on floor, empty glass"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, small breasts, sideboob, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, white cotton t shirt, light blue denim shorts, barefoot, full_shot, front_view, standing, looking_down, beside_doorway, standing barefoot at the doorway, looking down at a pair of white flipflops on the floor, residential_corridor_with_sunlight, wooden_door_with_broken_hinge_still_unrepaired, pair_of_white_flipflops_by_the_doorstep, residential corridor, afternoon sunlight streaming through window, damaged wooden door with broken hinge, pair of white flipflops on",
+    "image_url": "/static/小古/images/小古_00118_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\小古\\images\\小古_00118_.png",
+    "generation": {
+      "job_id": "c4a88d2da41245a2b101e3f06a1172c1",
+      "state_version": 41,
+      "render_intent": "两天后的午后，小古打开门看到门口那双歪倒的白色人字拖，平静地低头看着，午后的阳光从走廊窗户照进来",
+      "shot": {
+        "camera": {
+          "view": "full_shot",
+          "angle": "front_view",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "standing",
+            "looking_down",
+            "beside_doorway"
+          ],
+          "text": "standing barefoot at the doorway, looking down at a pair of white flipflops on the floor"
+        },
+        "environment": "residential corridor, afternoon sunlight streaming through window, damaged wooden door with broken hinge, pair of white flipflops on"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, small breasts, sideboob, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, white cotton t shirt, light blue denim shorts, barefoot, medium_shot, front_view, pov, standing_behind_door, looking_through_crack, one_hand_on_doorknob, standing behind the partially opened door with the security chain still on, peering through the gap, residential_corridor_with_evening_sunlight, newly_repaired_door_with_fresh_metal_hinges, empty_doorstep_no_longer_having_any_shoes, residential corridor, warm evening sunlight from the end of the hallway, freshly painted white door with new metal",
+    "image_url": "/static/小古/images/小古_00119_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\小古\\images\\小古_00119_.png",
+    "generation": {
+      "job_id": "1cabb80340334da683617db941b8180c",
+      "state_version": 42,
+      "render_intent": "小古在修好的门后，隔着安全链的门缝看向门外的来人，傍晚的暖光从走廊尽头照进来，在光脚上落下一片光斑",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "front_view",
+          "pov": true
+        },
+        "action": {
+          "tags": [
+            "standing_behind_door",
+            "looking_through_crack",
+            "barefoot",
+            "one_hand_on_doorknob"
+          ],
+          "text": "standing behind the partially opened door with the security chain still on, peering through the gap"
+        },
+        "environment": "residential corridor, warm evening sunlight from the end of the hallway, freshly painted white door with new metal"
+      }
+    }
   }
 ]

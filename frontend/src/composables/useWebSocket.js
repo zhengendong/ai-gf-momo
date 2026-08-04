@@ -8,6 +8,7 @@ export function useWebSocket() {
   const currentImage = ref(null)
   const statusUpdate = ref(null)
   const characterState = ref(null)
+  const contextUsage = ref(null)
 
   let socket = null
   let reconnectTimer = null
@@ -146,6 +147,19 @@ export function useWebSocket() {
           } catch (e) {
             console.error('解析状态数据失败:', e)
           }
+        } else if (data.type === 'context_usage') {
+          try {
+            const usage = JSON.parse(data.content)
+            if (
+              Number.isFinite(Number(usage.used_tokens)) &&
+              Number.isFinite(Number(usage.max_tokens)) &&
+              Number(usage.max_tokens) > 0
+            ) {
+              contextUsage.value = usage
+            }
+          } catch (e) {
+            console.error('解析上下文占用失败:', e)
+          }
         }
       } catch (error) {
         console.error('解析消息失败:', error)
@@ -236,7 +250,7 @@ export function useWebSocket() {
 
   return {
     isConnected, messages, lastMessage,
-    imageStatus, currentImage, statusUpdate, characterState,
+    imageStatus, currentImage, statusUpdate, characterState, contextUsage,
     sendMessage, refreshMemory, syncCharacter, loadHistory,
     disconnect, reconnect: connect
   }

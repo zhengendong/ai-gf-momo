@@ -6,7 +6,7 @@ Old files are migrated in-place but left on disk as a fallback.
 
 import json
 import re
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from pathlib import Path
 
 from ..config import settings
@@ -262,39 +262,6 @@ def filter_recalled_memories(items: list[dict], max_distance: float = 0.55) -> l
         if distance is None or float(distance) <= max_distance:
             result.append(item)
     return result
-
-
-def chat_messages_for_days(character: str, days: int) -> str:
-    from .chat_history import read_chat_history
-
-    cutoff = datetime.now(timezone.utc) - timedelta(days=max(days, 1))
-    lines = []
-    for msg in read_chat_history(character):
-        ts = _parse_ts(msg.get("timestamp"))
-        if ts and ts < cutoff:
-            continue
-        if msg.get("type") not in (None, "text"):
-            continue
-        content = (msg.get("content") or "").strip()
-        if not content:
-            continue
-        role = "用户" if msg.get("role") == "user" else "角色"
-        # Technical timestamps are used only to select a bounded recent
-        # window. They must never be exposed to MemoryAgent as story facts.
-        lines.append(f"### {role}\n{content}")
-    return "\n\n".join(lines)
-
-
-def _parse_ts(value: str | None) -> datetime | None:
-    if not value:
-        return None
-    try:
-        parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-        if parsed.tzinfo is None:
-            parsed = parsed.replace(tzinfo=timezone.utc)
-        return parsed.astimezone(timezone.utc)
-    except Exception:
-        return None
 
 
 def _extract_personality_sections(text: str) -> list[tuple[str, list[str]]]:

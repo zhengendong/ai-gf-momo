@@ -22,47 +22,16 @@ class ImageTool:
     def __init__(self, comfyui_service):
         self.comfyui = comfyui_service
 
-    def build_workflow(
-        self,
-        character: str,
-        prompt: str,
-        reply: str = "",
-        width: int = None,
-        height: int = None,
-        workflow_name: str = None,
-        negative_prompt: str | None = None,
-    ) -> tuple[dict, str]:
-        """构建 ComfyUI workflow，返回 workflow 和实际使用的最终 prompt。"""
-        profile = load_generation_settings()
-        final_prompt = build_image_prompt(character, prompt, reply=reply)
-        workflow = self.comfyui.build_workflow_from_template(
-            prompt=final_prompt,
-            negative_prompt=negative_prompt if negative_prompt is not None else profile.negative_prompt,
-            workflow_name=workflow_name or profile.workflow,
-            workflow_dir=profile.workflow_dir,
-            width=width if width is not None else profile.width,
-            height=height if height is not None else profile.height,
-            steps=profile.steps,
-            cfg=profile.cfg,
-            sampler=profile.sampler,
-            scheduler=profile.scheduler,
-            character=character,
-            filename_prefix=character,
-            inject_character_tags=False,
-        )
-        return workflow, final_prompt
-
     def build_job_workflow(self, job: ImageJob) -> tuple[dict, str]:
         """Build from a frozen job without consulting mutable runtime state."""
         final_prompt = build_image_prompt(
             job.character,
-            job.dynamic_prompt,
             reply=job.reply,
             state_snapshot=job.state_snapshot,
-            shot_spec=job.shot_spec,
+            shot=job.shot,
         )
         profile = load_generation_settings()
-        workflow = self.comfyui.build_workflow_from_template(
+        workflow = self.comfyui.build_workflow(
             prompt=final_prompt,
             negative_prompt=profile.negative_prompt,
             workflow_name=profile.workflow,
@@ -73,58 +42,9 @@ class ImageTool:
             cfg=profile.cfg,
             sampler=profile.sampler,
             scheduler=profile.scheduler,
-            character=job.character,
             filename_prefix=job.character,
-            inject_character_tags=False,
         )
         return workflow, final_prompt
-
-    async def generate(
-        self,
-        character: str,
-        prompt: str,
-        reply: str = "",
-        width: int = None,
-        height: int = None,
-        workflow_name: str = None,
-        negative_prompt: str | None = None,
-    ) -> Optional[dict]:
-        """
-        完整生图：构建 workflow -> 提交 -> 等待 -> 保存 -> 记录历史。
-
-        Returns:
-            {
-              "image_path": "...",
-              "image_url": "...",
-              "prompt_used": "..."
-            }
-        """
-        workflow, prompt_used = self.build_workflow(
-            character=character,
-            prompt=prompt,
-            reply=reply,
-            width=width,
-            height=height,
-            workflow_name=workflow_name,
-            negative_prompt=negative_prompt,
-        )
-        prompt_id, history = await self.comfyui.submit_and_wait(workflow)
-        if not history:
-            logger.error(f"ComfyUI 任务未完成: {prompt_id}")
-            return None
-
-        image_path = await self.save_from_history(history, character)
-        if not image_path:
-            return None
-
-        filename = Path(image_path).name
-        image_url = f"/static/{character}/images/{filename}"
-        self.add_history(character, prompt_used, image_url, image_path)
-        return {
-            "image_path": image_path,
-            "image_url": image_url,
-            "prompt_used": prompt_used,
-        }
 
     async def save_from_history(self, history: dict, character: str) -> Optional[str]:
         """下载 ComfyUI 最终输出，兼容仅含 PreviewImage 的工作流。"""

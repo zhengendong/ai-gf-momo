@@ -3,9 +3,14 @@
   "avatar": "📖",
   "gender": "female",
   "visual_anchor": {
-    "role_tags": "nekomiya mana, zenless zone zero",
-    "body_tags": "cat girl, dark-skinned female, cat ears, animal ear fluff, cat tail, small breasts",
-    "appearance_tags": "red eyes, black hair, long hair, red hairband, ponytail"
+    "role_tags": "female rover (wuthering waves), wuthering waves",
+    "body_tags": "large breasts, ",
+    "appearance_tags": "yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner"
   },
-  "initial_outfit_tags": ""
+  "initial_outfit_tags": "",
+  "initial_scene": {
+    "concept": "放学后，空无一人的教室里，小雯坐在椅子上",
+    "opening_mode": "character_first",
+    "revision": 1
+  }
 }

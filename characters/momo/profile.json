@@ -2,9 +2,15 @@
   "name": "小桃",
   "avatar": "💕",
   "visual_anchor": {
-    "role_tags": "corin wickes, zenless zone zero,solo",
-    "body_tags": "petite, small breasts, slim, narrow waist",
-    "appearance_tags": "purple eyes, hair between eyes, screw hair ornament, green hair, long hair, twintails,"
+    "role_tags": "encore (wuthering waves), wuthering waves",
+    "body_tags": "",
+    "appearance_tags": "purple eyes, hair between eyes, blue eyes, pink pupils, thick eyebrows, pink hair, long hair, ahoge, low twintails, sidelocks, hair bow, hair bobbles, hairclip"
   },
-  "gender": "female"
+  "gender": "female",
+  "initial_scene": {
+    "concept": "在小桃打工的咖啡厅偶遇",
+    "opening_mode": "character_first",
+    "revision": 1
+  },
+  "initial_outfit_tags": ""
 }

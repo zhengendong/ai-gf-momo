@@ -11,14 +11,16 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from backend.config import settings
+from backend.agents.momo import MomoAgent, MomoOutputError, MomoTurn
 from backend.core.chat_history import read_chat_history, write_chat_history
 from backend.core.context import load_conversation_summary
 from backend.core.memory_policy import (
+    CONTEXT_ASSEMBLY_MARGIN_TOKENS,
     commit_context_compression,
     load_runtime_state,
     prepare_context_window,
 )
-from backend.core.orchestrator import bg_tasks
+from backend.core.compressor import estimate_tokens
 from backend.core.runtime import AgentRuntime
 
 
@@ -60,10 +62,26 @@ async def main():
                 encoding="utf-8",
             )
             settings.get_memory_dir("probe").mkdir(parents=True)
-            # This history is above the 50% compression threshold but still
-            # below the hard model window, so the current turn must keep it.
+            # The lower watermark is not an early trigger: content between
+            # 50% and 100% of the ceiling remains complete.
             write_chat_history("probe", make_messages(20))
 
+            below_ceiling = await prepare_context_window(
+                None,
+                "probe",
+                "角色",
+                "用户",
+                "当前消息",
+                "系统提示",
+                all_messages=read_chat_history("probe", repair=False),
+                fixed_tokens=1000,
+            )
+            assert below_ceiling.compression_plan is None
+            assert "第0段剧情" in below_ceiling.chat_history
+
+            # Once the full request reaches the 8K ceiling, select a recent
+            # tail for the 4K post-compression target.
+            write_chat_history("probe", make_messages(40))
             window = await prepare_context_window(
                 None,
                 "probe",
@@ -72,21 +90,33 @@ async def main():
                 "当前消息",
                 "系统提示",
                 all_messages=read_chat_history("probe", repair=False),
+                fixed_tokens=1000,
             )
             assert window.compression_plan is not None
             assert window.compression_plan.message_count > 0
             assert window.compression_plan.turns_to_compress
             assert window.chat_history
-            assert "第0段剧情" in window.chat_history
+            assert "第0段剧情" not in window.chat_history
+            assert window.compression_plan.summary_max_tokens == 512
+            target_estimate = (
+                1000
+                + window.compression_plan.summary_max_tokens
+                + estimate_tokens(window.chat_history)
+                + CONTEXT_ASSEMBLY_MARGIN_TOKENS
+            )
+            assert target_estimate <= 4000
+            fallback_estimate = (
+                1000
+                + estimate_tokens(window.summary)
+                + estimate_tokens(window.fallback_chat_history)
+                + CONTEXT_ASSEMBLY_MARGIN_TOKENS
+            )
+            assert target_estimate < fallback_estimate <= 8000
 
             llm = SummaryLLM()
-            # Exercise the real non-blocking runtime scheduler, not only the
-            # lower-level commit helper.
+            # The compression is completed before the over-limit Momo request.
             runtime = AgentRuntime(llm, None, NullSender())
-            runtime._schedule_context_compression(window.compression_plan)
-            assert "probe" in runtime._context_compression_pending
-            await asyncio.gather(*list(bg_tasks._tasks), return_exceptions=False)
-            assert "probe" not in runtime._context_compression_pending
+            assert await runtime._compress_context_plan(window.compression_plan)
 
             state = load_runtime_state("probe")
             assert state["conversation_summary"].startswith("旧剧情已经压缩")
@@ -102,12 +132,25 @@ async def main():
                 "下一条消息",
                 "系统提示",
                 all_messages=read_chat_history("probe", repair=False),
+                fixed_tokens=1000,
             )
             assert next_window.summary.startswith("旧剧情已经压缩")
             assert "第0段剧情" not in next_window.chat_history
+            assert next_window.compression_plan is None
             assert not commit_context_compression(window.compression_plan, "过期任务不应覆盖新摘要")
             assert state["conversation_summary"] == load_runtime_state("probe")["conversation_summary"]
             assert len(llm.calls) == 1
+            assert llm.calls[0]["max_tokens"] == window.compression_plan.summary_max_tokens
+
+            oversized = MomoTurn(messages=[
+                {"role": "user", "content": "超出窗口" * 2000},
+            ])
+            try:
+                MomoAgent._measure_context(oversized, [])
+            except MomoOutputError as exc:
+                assert exc.code == "context_rejected"
+            else:
+                raise AssertionError("Momo request exceeded the configured ceiling")
             print("context compression probe: ok")
         finally:
             settings.base_dir = original_base

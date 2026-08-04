@@ -1,162 +1,143 @@
-# AI GF Momo — 沉浸式 AI 女友
+# AI GF Momo — 沉浸式 AI 伴侣
 
-一个本地运行的 AI 女友系统：Web 对话 + 自动生图 + 持久记忆 + 多角色 + 多模型切换。
-每个角色都有独立身份、长期记忆、当前状态和向量索引，互不串戏。
+本地运行的多角色聊天与 ComfyUI 生图应用。每个角色拥有独立身份、用户资料、剧情历史、长期记忆、World 状态、向量索引和图片。
 
-## 架构
+## 核心架构
 
-```
-浏览器 (Vue 3 + Vite)
-    │
-    ├── HTTP/REST  ── 图片、设置、状态、历史
-    └── WebSocket  ── 流式对话
-                │
-           FastAPI 后端（端口由 .env 的 SERVER_PORT 指定）
-                │
-       ┌────────┼─────────┐
-       ↓        ↓         ↓
-    LLM API   ComfyUI   本地文件
-  (MiniMax/  (本地       (identity/memory/
-   DeepSeek)  :8188)      vector/images)
+```text
+用户输入
+  ↓
+Momo ReAct Agent（唯一语义中心与 workflow 控制者）
+  ├─ world.initialize / wardrobe.* / scene.set → 确定性虚拟世界
+  ├─ skill.load(image_generation) → 按需加载生图能力
+  ├─ image.create / image.cancel → 冻结或撤销画面任务
+  └─ turn.finalize → 提交回复、Soul 变化线索和依据回执
+        ↓
+历史与记忆后台任务 / 冻结 ImageJob / ComfyUI
 ```
 
-## 快速启动 (Windows)
+Momo 同时理解角色、用户、剧情、World 和画面意图。供应商返回的完整工具调用消息与 reasoning 会和原生 Tool Observation 一起延续在同一回合，因此聊天与生图处于同一语义空间。普通聊天可以一步结束；状态变化、生图或工具纠错会按需增加步骤。
 
-双击 `启动.bat`，脚本会：
-1. 自动装 Python 依赖 (`requirements.txt`)
-2. 必要时装前端依赖 (`npm install`)
-3. 按 `.env` 的 `SERVER_PORT` 杀掉同端口旧后端
-4. 启动后端（默认 `http://127.0.0.1:8001`）
-5. 启动前端 (`http://localhost:5173`)
-6. 自动打开浏览器
+World 不理解自然语言，只原子执行显式的服饰和场景操作。`state_snapshot.json` 是版本化事实源，`status.md` 是同步的人类可读投影。Momo 必须取得成功回执后才能把状态变化写成已经发生；未安全结束的回合自动恢复开场快照。
 
-## 手动启动
+未开场时只向 Momo 注册严格的 `world_initialize`；初始化成功后普通聊天与“下一幕”任务都可使用 `scene_set`，前者随实际剧情实时更新环境，后者额外建立新的分幕。每个工具完整声明合法字段、槽位、类别和数量约束，底层再转换为统一的原子 World 事务。
 
-```bash
-# 后端（读取根目录 .env 的 SERVER_HOST / SERVER_PORT）
+场景在 World 中按 `story_time/location/visual_environment` 保存。时间和地点维持剧情连续性，不直接加入图片提示词；只有可直接呈现的视觉环境进入生图。
+
+生图 Skill 默认不占用上下文。用户明确想看、服饰或场景变化、亲密剧情出现新的可视发展时，Momo 按完整语境加载 `config/skills/image_generation/SKILL.md` 并创建图片；普通寒暄不生图。该判断属于 Momo，不是后端关键词路由。ImageJob 冻结创建时的角色、回复、状态版本、服饰、场景和镜头，后台不会读取更新后的状态。
+
+详细契约见 [架构索引](docs/ARCHITECTURE_INDEX.md) 和 [项目级记忆](docs/PROJECT_MEMORY.md)。
+
+## 快速启动（Windows）
+
+双击 `启动.bat`。脚本会安装缺失依赖、启动后端与前端并打开浏览器。后端端口只读取根目录 `.env` 的 `SERVER_PORT`。
+
+手动启动：
+
+```powershell
 pip install -r requirements.txt
 py -3.14 -m backend.main
 
-# 前端
 cd frontend
 npm install
 npm run dev
 ```
 
-需要 Python 3.14+（启动脚本固定使用 `py -3.14`）。
+需要 Python 3.14+、Node.js 18+ 和本地 ComfyUI。
 
-## 核心特性
+## 主要能力
 
-- **实时流式聊天** — WebSocket，token-by-token 推送，LLM 驱动
-- **多角色支持** — 每个角色独立目录 (`characters/{name}/`)，独立身份/记忆/状态/向量库
-  - 已内置：小桃 (momo) / 莉莉 (lili) / 小樱 (sakura) / 小文 (xiaowen)
-  - 前端 `CharacterDirectory` 组件一键切换
-- **多 LLM 模型** — 后端管理 API key (`config/llm_profiles.json`)，前端运行时切换
-- **AI 自主生图** — 接本地 ComfyUI (默认 `localhost:8188`)，工作流 `waiNSFWIllustrious_v140.json`
-- **智能拍照** — LLM 自决定何时拍照，按角色当前 `status.md` 拼装 prompt
-- **服装与场景状态机** — LLM 输出结构化 `effects`，后端同步 `state_snapshot.json` 与模型可读的 `status.md`
-- **持久记忆** — 每日对话归档 → 摘要压缩 → long-term → 向量召回 (ChromaDB)
-- **心跳与静默时段** — 配置 `heartbeat.quiet_start/end` 控制主动消息时段
-- **图片历史** — 按角色分组的图库 + 翻阅
-- **设置面板** — 分页保存：模型 / ComfyUI / 上下文 / 心跳 / 记忆
+- 多角色独立身份、用户资料、World、记忆、向量和图片。
+- 可切换 OpenAI 兼容 LLM 配置。
+- 单一 Momo ReAct Agent 自主控制聊天、状态工具和按需 Skills。
+- 分层服饰 World：`upper/lower/legwear/footwear/accessories`。
+- 冻结快照的 ComfyUI 生图与 WebSocket 完成事件等待。
+- 完整对话窗口、滚动剧情摘要、长期记忆和向量细节召回。
+- 初始场景、下一幕、图片历史与原图重绘。
 
 ## 目录结构
 
+```text
+backend/
+  agents/
+    momo.py                 单一 ReAct Agent
+    memory.py               后台记忆审核与沉淀
+  core/
+    agent_loop.py           工具循环、Observation、回执和回滚
+    world.py                确定性 World 工具
+    state.py                快照、版本和 status.md 投影
+    wardrobe.py             分层服饰 reducer
+    image_job.py            冻结 ImageJob
+    runtime.py              WebSocket 回合事务与后台调度
+  services/
+    llm.py                  OpenAI 兼容消息传输
+    llm_compat.py           DeepSeek/MiniMax 等能力适配
+    image_pipeline.py       被动执行冻结 ImageJob
+    comfyui.py              ComfyUI 传输与受控工作流注入
+  tools/image_tool.py       ImageJob 到 ComfyUI workflow
+
+config/
+  agent.md                  Momo 工具协议
+  skills/image_generation/  按需生图 Skill
+  knowledge/visual_prompting.md
+  settings.json
+  workflow_adapters/
+
+characters/<角色>/
+  identity.md               用户维护的人格与身份
+  profile.json              角色资料与视觉锚点
+  user.json                 玩家资料
+  memory/                   World、历史、摘要和长期记忆
+  vector/                   角色向量索引
+  images/                   图片与生成历史
 ```
-AI_gf_momo/
-├── 启动.bat                       # Windows 一键启动
-├── requirements.txt
-│
-├── backend/                       # FastAPI
-│   ├── main.py                    # 入口
-│   ├── api/                       # routes / ws / llm_routes / image
-│   ├── core/                      # orchestrator / runtime / memory / state /
-│   │                              # memory_v3 / memory_policy / vector_store /
-│   │                              # outfit_state / plan_manager / output_monitor ...
-│   ├── services/                  # llm / comfyui / tts / prompt_builder / llm_profiles
-│   ├── agents/                    # momo / image / memory
-│   ├── tools/                     # image_tool
-│   └── models/                    # pydantic schemas
-│
-├── frontend/                      # Vue 3 + Vite
-│   └── src/
-│       ├── App.vue
-│       ├── components/            # ChatWindow / ChatArea / StatePanel /
-│       │                          # SettingsPanel / ImagePanel / ImageGallery /
-│       │                          # StatusBar / CharacterDirectory
-│       └── composables/           # useWebSocket / useCharacter / useImageHistory
-│
-├── characters/{name}/             # 角色数据（不入运行时 memory）
-│   ├── identity.md                # 不可变身份（最高优先级）
-│   ├── profile.json               # 元信息（显示名、头像、视觉锚点）
-│   ├── user.json                  # 用户信息（称呼、偏好）
-│   ├── memory/                    # 运行时状态（status/plans/soul/long_term/...）
-│   ├── vector/                    # ChromaDB 向量索引（按角色隔离）
-│   └── images/                    # 生成图片（运行时，本地）
-│
-├── config/
-│   ├── agent.md                   # LLM system prompt + 上下文协议
-│   ├── knowledge/                 # 按需加载的全局领域业务手册
-│   ├── settings.json              # 全局配置（角色、上下文、ComfyUI、心跳、记忆）
-│   └── llm_profiles.example.json  # 多模型配置示例
-│
-├── data/
-│   └── char_skin_mapping.json     # IP 角色皮肤标签映射（新建/编辑角色时检索补全）
-└── scripts/                       # 诊断 / 烟雾测试 / 探针
-```
+
+## 上下文与事实优先级
+
+Momo 的稳定 System Prompt 包含通用工具协议、`identity.md` 和 `soul.md`。每个步骤的动态上下文包含：
+
+1. 角色与玩家客观资料。
+2. World Observation 和 `status.md` 投影。
+3. `long_term.md` 稳定长期记忆参考。
+4. 窗口外连续剧情摘要。
+5. 窗口内完整对话。
+6. 按需向量召回细节。
+7. 当前用户消息或界面任务。
+8. 本回合原生 assistant tool call 与 Tool Observation 消息链。
+
+`identity.md` 决定人格；World 决定服饰和场景客观事实。历史与记忆不能覆盖 World。
+Momo 每步使用模型原生 `tools/tool_calls` 选择一个工具；生图工具只在它按需加载 Image Skill 后动态注册。
+DeepSeek 与 MiniMax 的 `tool_choice`、thinking/reasoning 差异由能力适配层处理，不改变 Momo、World 或 Image Skill 的业务协议。
+
+## 生图 Prompt
+
+最终顺序为：质量词 → 唯一角色人数性别标签 → 角色体型与外貌 → 冻结服饰/裸露 → 构图 → 动作 → 冻结场景与环境补充。
+
+角色始终是唯一主体；玩家只通过 POV、局部身体或动作关系出现。工作流、模型和覆盖参数由 `config/settings.json.comfyui` 与 `config/workflow_adapters/` 控制，不由 Momo 选择。
 
 ## 配置
 
-1. 复制 `.env.example` 为 `.env`，填至少一个 LLM API key。
-2. 复制 `config/llm_profiles.example.json` 为 `config/llm_profiles.json`（首次启动后端会自动生成模板）。
-3. 启动 ComfyUI 服务（默认 `http://127.0.0.1:8188`）。
-4. `config/settings.json` 里的 `active_character` 决定启动后进入哪个角色。
-5. 开发或修改架构前，先阅读 [架构索引](docs/ARCHITECTURE_INDEX.md) 和 [项目协作约束](AGENTS.md)。
-6. 后端地址只改根目录 `.env` 的 `SERVER_PORT`（当前为 `8001`）；启动脚本与前端 Vite 代理会自动使用该值。
+1. 复制 `.env.example` 为 `.env`，配置 `SERVER_PORT` 和所需环境变量。
+2. 按 `config/llm_profiles.example.json` 配置模型。
+3. 在设置页配置 ComfyUI 根目录、服务地址和工作流。
+4. 修改架构前先阅读 `AGENTS.md`、架构索引和项目级记忆。
 
-## 角色上下文协议 (config/agent.md)
+## 验证
 
-每轮对话给 LLM 一个「上下文包」，按优先级：
+核心离线检查：
 
-1. `profile` — 元信息（ID、显示名、视觉锚点）
-2. `identity.md` — **不可变身份**（最高优先级，禁止被记忆覆盖）
-3. `user.json` — 用户信息（称呼、偏好）
-4. `status.md` — 当前状态（穿着/场景/心情）
-5. `soul.md` — 慢变化人格
-6. `long_term.md` — 长期关系记忆
-7. `conversation_summary.md` — 早前对话压缩摘要
-8. `chat_history` — 最近对话
-9. `vector_recall` — 向量召回的历史片段
-10. `config/knowledge/*.md` — 本轮按需加载的全局业务知识
+```powershell
+py scripts/architecture_smoke.py
+py scripts/world_tool_probe.py
+py scripts/react_agent_loop_probe.py
+py scripts/wardrobe_layer_probe.py
+py scripts/turn_transaction_probe.py
+py scripts/runtime_conversation_probe.py
+py scripts/backend_smoke.py
+```
 
-冲突规则：身份永远以 `identity.md` 为准；记忆里出现"我是别的角色"视为污染。
+完整清单见 `docs/ARCHITECTURE_INDEX.md`。
 
-## 状态更新协议
+## 用户数据
 
-LLM 通过结构化事件修改现实状态：
-
-- `effects` — 已经完成的换装、场景或心情事件（英文 SD 标签，完整列出最终状态）
-- `image_intent` — 只描述动作、姿势、表情、镜头、视角和 rating
-- 拒绝、犹豫、承诺未兑现 → **不更新**对应状态
-- 已在 reply 中描述的变化 → **必须**同步输出对应更新
-
-脱衣规则：`completely_nude` / `topless` / `bottomless` / `naked_apron` 等明确标签才会被生图系统采纳为裸露状态。
-
-## 依赖
-
-- **LLM** — MiniMax / DeepSeek（或其他 OpenAI 兼容 API）
-- **生图** — 本地 ComfyUI，工作流 `waiNSFWIllustrious_v140.json`
-- **Python** 3.14+，**Node** 18+
-
-## 开发参考
-
-- `scripts/backend_smoke.py` — 后端与 ComfyUI 契约烟雾测试
-- `scripts/diagnose_runtime.py` — 运行时诊断
-- `config/agent.md` — 角色对话协议和上下文组织规则
-- `config/knowledge/` — 服饰、场景、摄影、亲密互动和记忆业务知识
-
-## 隐私
-
-- `.env` / `config/llm_profiles.json` / `config/provider_keys.json` 已在 `.gitignore`
-- `data/` 与 `memory/` 为运行时数据，本地存储不入库
-- `characters/*/vector/` 为每角色向量索引，**默认不入库**（与原 `characters/lili/vector/` 例外）
+`characters/*/images/`、`characters/*/vector/`、聊天记录、记忆和运行状态属于本地用户数据。开发探针使用隔离临时目录，不应修改这些内容。

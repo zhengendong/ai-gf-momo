@@ -25,23 +25,26 @@ from .vector_store import MAX_VECTORS, VectorStore
 logger = logging.getLogger(__name__)
 
 DEFAULT_MEMORY_SETTINGS = {
-    "condensation_days": 1,
     "retention_days": 30,
-    "long_term_turns_per_condense": 15,
-    "soul_turns_per_condense": 15,
+    "long_term_turns_per_refresh": 15,
+    "long_term_max_tokens": 5000,
+    "soul_turns_per_refresh": 15,
     "vector_recall_enabled": True,
     "vector_top_k": 5,
     "vector_max_distance": 0.55,
 }
 
-CONDENSE_TARGETS = ("long_term", "soul")
+BACKGROUND_UPDATE_TARGETS = ("long_term", "soul")
 
 MIN_CONTEXT_TOKENS = 8000
 DEFAULT_CONTEXT_TOKENS = 16000
 MAX_CONTEXT_TOKENS = 1_048_576
-MIN_RECENT_MESSAGES = 12
+CONTEXT_ASSEMBLY_MARGIN_TOKENS = 256
+MIN_CONTEXT_SUMMARY_TOKENS = 512
+MAX_CONTEXT_SUMMARY_TOKENS = 8000
 VECTOR_WRITE_BATCH_SIZE = 32
 VECTOR_CLEANUP_EVERY_WRITES = 50
+MAX_BACKGROUND_EVIDENCE_TOKENS = 12000
 
 _runtime_state_locks: dict[str, threading.RLock] = {}
 _runtime_state_locks_guard = threading.Lock()
@@ -55,7 +58,7 @@ _settings_cache: tuple[Path, int, dict] | None = None
 
 @dataclass(frozen=True)
 class ContextCompressionPlan:
-    """Frozen old-history slice that can be summarized off the live path."""
+    """Frozen old-history slice that must be summarized before the live request."""
 
     character: str
     old_summary: str
@@ -63,6 +66,20 @@ class ContextCompressionPlan:
     through_fingerprint: str
     expected_cursor_fingerprint: str
     message_count: int
+    summary_max_tokens: int
+
+
+@dataclass(frozen=True)
+class BackgroundUpdatePlan:
+    """Frozen completed-message slice for one long-term or Soul refresh."""
+
+    character: str
+    target: str
+    evidence: str
+    through_fingerprint: str
+    expected_cursor_fingerprint: str
+    message_count: int
+    bootstrapped: bool
 
 
 @dataclass(frozen=True)
@@ -70,6 +87,7 @@ class ContextWindow:
     summary: str
     chat_history: str
     compression_plan: ContextCompressionPlan | None = None
+    fallback_chat_history: str = ""
 
 
 def _runtime_state_lock(character: str) -> threading.RLock:
@@ -99,12 +117,35 @@ def load_settings_json() -> dict:
 
 def memory_settings() -> dict:
     raw = load_settings_json().get("memory", {})
+    return normalize_memory_settings(raw)
+
+
+def normalize_memory_settings(raw: dict | None) -> dict:
+    """Return the canonical memory/Soul settings, migrating legacy keys at the boundary."""
+    raw = raw or {}
     merged = {**DEFAULT_MEMORY_SETTINGS, **(raw or {})}
     legacy_interval = int(merged.get("turns_per_condense") or 0)
-    if "long_term_turns_per_condense" not in (raw or {}) and legacy_interval:
-        merged["long_term_turns_per_condense"] = legacy_interval
-    if "soul_turns_per_condense" not in (raw or {}) and legacy_interval:
-        merged["soul_turns_per_condense"] = legacy_interval
+    if "long_term_turns_per_refresh" not in raw:
+        if "long_term_turns_per_condense" in raw:
+            merged["long_term_turns_per_refresh"] = int(
+                raw.get("long_term_turns_per_condense") or 0
+            )
+        elif "turns_per_condense" in raw:
+            merged["long_term_turns_per_refresh"] = legacy_interval
+    if "soul_turns_per_refresh" not in raw:
+        if "soul_turns_per_condense" in raw:
+            merged["soul_turns_per_refresh"] = int(raw.get("soul_turns_per_condense") or 0)
+        elif "turns_per_condense" in raw:
+            merged["soul_turns_per_refresh"] = legacy_interval
+    merged.pop("soul_turns_per_condense", None)
+    merged.pop("long_term_turns_per_condense", None)
+    merged.pop("turns_per_condense", None)
+    merged.pop("condensation_days", None)
+    try:
+        max_tokens = int(merged.get("long_term_max_tokens") or 5000)
+    except (TypeError, ValueError):
+        max_tokens = 5000
+    merged["long_term_max_tokens"] = min(50000, max(1000, max_tokens))
     return merged
 
 
@@ -138,7 +179,7 @@ def load_runtime_state(character: str) -> dict:
         "turns_since_condense": 0,
         "compressed_message_count": 0,
         "long_term_turns_since_condense": 0,
-        "soul_turns_since_condense": 0,
+        "soul_turns_since_refresh": 0,
     }
     with _runtime_state_lock(character):
         if not path.exists():
@@ -147,10 +188,12 @@ def load_runtime_state(character: str) -> dict:
             data = json.loads(path.read_text(encoding="utf-8"))
             state = {**base, **data}
             legacy_turns = int(state.get("turns_since_condense") or 0)
-            for target in CONDENSE_TARGETS:
-                key = f"{target}_turns_since_condense"
-                if not state.get(key) and legacy_turns:
-                    state[key] = legacy_turns
+            if "long_term_turns_since_condense" not in data and legacy_turns:
+                state["long_term_turns_since_condense"] = legacy_turns
+            if "soul_turns_since_refresh" not in data:
+                state["soul_turns_since_refresh"] = int(
+                    state.get("soul_turns_since_condense") or legacy_turns or 0
+                )
             return state
         except Exception:
             return base
@@ -173,16 +216,16 @@ def bump_turn_and_due_targets(character: str) -> list[str]:
         state["turns_since_condense"] = int(state.get("turns_since_condense") or 0) + 1
 
         due_targets = []
-        for target in CONDENSE_TARGETS:
-            interval = int(cfg.get(f"{target}_turns_per_condense") or 0)
-            key = f"{target}_turns_since_condense"
+        for target in BACKGROUND_UPDATE_TARGETS:
+            interval = int(cfg.get(_interval_key(target)) or 0)
+            key = _counter_key(target)
             state[key] = int(state.get(key) or 0) + 1
-            if interval <= 0 or state.get(f"{target}_condense_in_progress"):
+            if interval <= 0 or state.get(_in_progress_key(target)):
                 continue
             if state[key] >= interval:
-                state[f"{target}_last_condense_trigger"] = "turn_interval"
-                state[f"{target}_last_condense_started_at"] = state["last_turn_at"]
-                state[f"{target}_condense_in_progress"] = True
+                state[_event_key(target, "last_trigger")] = "turn_interval"
+                state[_event_key(target, "last_started_at")] = state["last_turn_at"]
+                state[_in_progress_key(target)] = True
                 due_targets.append(target)
 
         if due_targets:
@@ -201,7 +244,7 @@ def normalize_condense_target(target: str | None) -> str:
     value = (target or "all").strip()
     if value in ("memory", "long-term", "longterm"):
         return "long_term"
-    if value in (*CONDENSE_TARGETS, "all"):
+    if value in (*BACKGROUND_UPDATE_TARGETS, "all"):
         return value
     return "all"
 
@@ -209,7 +252,7 @@ def normalize_condense_target(target: str | None) -> str:
 def condense_targets_for(target: str | None) -> tuple[str, ...]:
     normalized = normalize_condense_target(target)
     if normalized == "all":
-        return CONDENSE_TARGETS
+        return BACKGROUND_UPDATE_TARGETS
     return (normalized,)
 
 
@@ -218,17 +261,17 @@ def reset_condense_counter(character: str, trigger: str = "manual", target: str 
         state = load_runtime_state(character)
         now = datetime.now(timezone.utc).isoformat()
         for item in condense_targets_for(target):
-            state[f"{item}_turns_since_condense"] = 0
-            state[f"{item}_last_condense_trigger"] = trigger
-            state[f"{item}_last_condense_at"] = now
-            state[f"{item}_condense_in_progress"] = False
-            state.pop(f"{item}_last_condense_error", None)
+            state[_counter_key(item)] = 0
+            state[_event_key(item, "last_trigger")] = trigger
+            state[_event_key(item, "last_at")] = now
+            state[_in_progress_key(item)] = False
+            state.pop(_event_key(item, "last_error"), None)
         if target in ("all", None):
             state["turns_since_condense"] = 0
         state["last_condense_trigger"] = trigger
         state["last_condense_at"] = now
         state["condense_in_progress"] = any(
-            state.get(f"{item}_condense_in_progress") for item in CONDENSE_TARGETS
+            state.get(_in_progress_key(item)) for item in BACKGROUND_UPDATE_TARGETS
         )
         state.pop("last_condense_error", None)
         save_runtime_state(character, state)
@@ -239,19 +282,36 @@ def mark_condense_failed(character: str, trigger: str = "manual", error: str = "
         state = load_runtime_state(character)
         now = datetime.now(timezone.utc).isoformat()
         for item in condense_targets_for(target):
-            state[f"{item}_last_condense_trigger"] = trigger
-            state[f"{item}_last_condense_failed_at"] = now
-            state[f"{item}_condense_in_progress"] = False
+            state[_event_key(item, "last_trigger")] = trigger
+            state[_event_key(item, "last_failed_at")] = now
+            state[_in_progress_key(item)] = False
             if error:
-                state[f"{item}_last_condense_error"] = error[:500]
+                state[_event_key(item, "last_error")] = error[:500]
         state["last_condense_trigger"] = trigger
         state["last_condense_failed_at"] = now
         state["condense_in_progress"] = any(
-            state.get(f"{item}_condense_in_progress") for item in CONDENSE_TARGETS
+            state.get(_in_progress_key(item)) for item in BACKGROUND_UPDATE_TARGETS
         )
         if error:
             state["last_condense_error"] = error[:500]
         save_runtime_state(character, state)
+
+
+def _interval_key(target: str) -> str:
+    return "soul_turns_per_refresh" if target == "soul" else "long_term_turns_per_refresh"
+
+
+def _counter_key(target: str) -> str:
+    return "soul_turns_since_refresh" if target == "soul" else "long_term_turns_since_condense"
+
+
+def _in_progress_key(target: str) -> str:
+    return "soul_refresh_in_progress" if target == "soul" else "long_term_condense_in_progress"
+
+
+def _event_key(target: str, suffix: str) -> str:
+    prefix = "soul_refresh" if target == "soul" else "long_term_condense"
+    return f"{prefix}_{suffix}"
 
 
 def vector_store(character: str) -> VectorStore:
@@ -455,7 +515,138 @@ def _message_fingerprint(message: dict) -> str:
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
-def _context_summary(character: str, state: dict | None = None) -> str:
+def _background_cursor_key(target: str) -> str:
+    return (
+        "soul_refreshed_through_fingerprint"
+        if target == "soul"
+        else "long_term_refreshed_through_fingerprint"
+    )
+
+
+def _completed_text_messages(character: str) -> list[dict]:
+    return [
+        message
+        for message in read_chat_history(character, repair=False)
+        if message.get("type") in (None, "text")
+        and message.get("role") in ("user", "assistant")
+        and message.get("completed", True)
+        and (message.get("content") or "").strip()
+    ]
+
+
+def _format_background_evidence(messages: list[dict]) -> str:
+    blocks = []
+    for message in messages:
+        role = "用户" if message.get("role") == "user" else "角色"
+        blocks.append(f"### {role}\n{str(message.get('content') or '').strip()}")
+    return "\n\n".join(blocks)
+
+
+def _bounded_evidence(messages: list[dict], *, newest_first: bool) -> list[dict]:
+    """Select a token-bounded slice without exposing technical time metadata."""
+    if not messages:
+        return []
+    selected = []
+    used_tokens = 0
+    source = reversed(messages) if newest_first else iter(messages)
+    for message in source:
+        token_count = estimate_tokens(_format_background_evidence([message])) + 1
+        if selected and used_tokens + token_count > MAX_BACKGROUND_EVIDENCE_TOKENS:
+            break
+        selected.append(message)
+        used_tokens += token_count
+    if newest_first:
+        selected.reverse()
+    return selected
+
+
+def prepare_background_update(character: str, target: str) -> BackgroundUpdatePlan | None:
+    """Freeze messages not yet reviewed by the requested background updater.
+
+    Existing roles have no cursor from the former day-window mechanism. Their
+    first refresh bootstraps from a bounded recent tail, then anchors at the
+    latest reviewed message. Subsequent refreshes are strictly incremental.
+    """
+    normalized = normalize_condense_target(target)
+    if normalized not in BACKGROUND_UPDATE_TARGETS:
+        raise ValueError(f"Unsupported background update target: {target}")
+
+    messages = _completed_text_messages(character)
+    if not messages:
+        return None
+
+    state = load_runtime_state(character)
+    cursor_key = _background_cursor_key(normalized)
+    cursor = str(state.get(cursor_key) or "")
+    start = 0
+    if cursor:
+        for index, message in enumerate(messages):
+            if _message_fingerprint(message) == cursor:
+                start = index + 1
+                break
+
+    pending = messages[start:]
+    if not pending:
+        return None
+
+    # Missing cursors are a one-time migration case. Use the newest bounded
+    # tail so an existing role is reconciled against its current relationship,
+    # rather than replaying an arbitrarily large legacy log.
+    bootstrapped = not cursor
+    selected = _bounded_evidence(pending, newest_first=bootstrapped)
+    if not selected:
+        return None
+    evidence = _format_background_evidence(selected)
+    return BackgroundUpdatePlan(
+        character=character,
+        target=normalized,
+        evidence=evidence,
+        through_fingerprint=_message_fingerprint(selected[-1]),
+        expected_cursor_fingerprint=cursor,
+        message_count=len(selected),
+        bootstrapped=bootstrapped,
+    )
+
+
+def commit_background_update(plan: BackgroundUpdatePlan) -> bool:
+    """Advance one updater's cursor only if its frozen source is still valid."""
+    character = plan.character
+    with _runtime_state_lock(character):
+        state = load_runtime_state(character)
+        cursor_key = _background_cursor_key(plan.target)
+        if str(state.get(cursor_key) or "") != plan.expected_cursor_fingerprint:
+            logger.info(
+                "Discarded stale %s refresh cursor for %s",
+                plan.target,
+                character,
+            )
+            return False
+
+        messages = _completed_text_messages(character)
+        through_index = next(
+            (
+                index
+                for index, message in enumerate(messages)
+                if _message_fingerprint(message) == plan.through_fingerprint
+            ),
+            None,
+        )
+        if through_index is None:
+            logger.warning(
+                "%s refresh cursor disappeared for %s",
+                plan.target,
+                character,
+            )
+            return False
+
+        state[cursor_key] = plan.through_fingerprint
+        state[f"{plan.target}_last_refreshed_messages"] = plan.message_count
+        state[f"{plan.target}_refresh_bootstrapped"] = plan.bootstrapped
+        save_runtime_state(character, state)
+        return True
+
+
+def current_context_summary(character: str, state: dict | None = None) -> str:
     """Prefer the summary stored atomically beside its cursor."""
     current_state = state if state is not None else load_runtime_state(character)
     if "conversation_summary" in current_state:
@@ -483,12 +674,13 @@ async def prepare_context_window(
     base_prompt: str,
     system_prompt: str,
     all_messages: list[dict] | None = None,
+    fixed_tokens: int | None = None,
 ) -> ContextWindow:
-    """Select recent dialogue linearly and freeze any history to compress."""
+    """Keep all history below the ceiling; at the ceiling, plan a fall to the target."""
     del llm_client  # Kept in the signature for caller/API compatibility.
     cfg = context_settings()
     max_tokens = cfg["max_tokens"]
-    limit_tokens = int(max_tokens * cfg["compress_at"])
+    target_tokens = int(max_tokens * cfg["compress_at"])
 
     source_messages = all_messages if all_messages is not None else read_chat_history(character)
     text_messages = [
@@ -498,46 +690,93 @@ async def prepare_context_window(
         and message.get("role") in ("user", "assistant")
     ]
     state = load_runtime_state(character)
-    summary = _context_summary(character, state)
+    summary = current_context_summary(character, state)
     start = _uncompressed_start(text_messages, state)
     uncompressed = text_messages[start:]
-    if not uncompressed:
-        return ContextWindow(summary=summary, chat_history="")
 
-    # Format and count each message once. The compression threshold starts an
-    # early background job; it is deliberately separate from the model's hard
-    # context budget, so history is not hidden merely because compression has
-    # started but not yet finished.
-    fixed_tokens = estimate_tokens(system_prompt + base_prompt + summary)
+    # Runtime callers provide the complete initial request cost excluding the
+    # rolling summary and recent chat. The fallback keeps this helper usable by
+    # offline callers without duplicating prompt assembly.
+    fixed_context_tokens = (
+        max(0, int(fixed_tokens))
+        if fixed_tokens is not None
+        else estimate_tokens(system_prompt + base_prompt)
+    )
+    summary_tokens = estimate_tokens(summary)
     message_tokens = [
         estimate_tokens(format_chat_messages([message], char_name, user_label)) + 1
         for message in uncompressed
     ]
+    current_tokens = (
+        fixed_context_tokens
+        + summary_tokens
+        + sum(message_tokens)
+        + CONTEXT_ASSEMBLY_MARGIN_TOKENS
+    )
+    if current_tokens < max_tokens:
+        return ContextWindow(
+            summary=summary,
+            chat_history=format_chat_messages(uncompressed, char_name, user_label),
+        )
 
-    def select_recent(budget: int) -> list[dict]:
-        used_tokens = fixed_tokens
+    summary_max_tokens = min(
+        MAX_CONTEXT_SUMMARY_TOKENS,
+        max(MIN_CONTEXT_SUMMARY_TOKENS, int(target_tokens * 0.1)),
+    )
+    if not uncompressed:
+        if summary and summary_tokens > summary_max_tokens:
+            cursor = str(state.get("compressed_through_fingerprint") or "")
+            return ContextWindow(
+                summary=summary,
+                chat_history="",
+                compression_plan=ContextCompressionPlan(
+                    character=character,
+                    old_summary=summary,
+                    turns_to_compress="（无新增对话；仅进一步精简已有连续摘要。）",
+                    through_fingerprint=cursor,
+                    expected_cursor_fingerprint=cursor,
+                    message_count=0,
+                    summary_max_tokens=summary_max_tokens,
+                ),
+            )
+        return ContextWindow(summary=summary, chat_history="")
+
+    recent_budget = max(
+        0,
+        target_tokens
+        - fixed_context_tokens
+        - summary_max_tokens
+        - CONTEXT_ASSEMBLY_MARGIN_TOKENS,
+    )
+
+    def select_recent(budget: int) -> tuple[list[dict], int]:
+        used_tokens = 0
         selected = 0
         for token_count in reversed(message_tokens):
-            if used_tokens + token_count > budget and selected >= MIN_RECENT_MESSAGES:
+            if used_tokens + token_count > budget:
                 break
             used_tokens += token_count
             selected += 1
-        return uncompressed[len(uncompressed) - selected:]
+        old_count = len(uncompressed) - selected
+        # Never split a completed user/assistant pair across summary and live
+        # history. Move the assistant response into the older slice instead
+        # of violating the requested budget.
+        if (
+            0 < old_count < len(uncompressed)
+            and uncompressed[old_count - 1].get("role") == "user"
+        ):
+            old_count += 1
+        return uncompressed[old_count:], old_count
 
-    compression_recent = select_recent(limit_tokens)
-    old_count = len(uncompressed) - len(compression_recent)
-
-    # Keep a user message together with its following assistant response. It
-    # is better to retain one extra message than summarize half a turn.
-    if old_count > 0 and uncompressed[old_count - 1].get("role") == "user":
-        old_count -= 1
-        compression_recent = uncompressed[old_count:]
-
-    live_recent = select_recent(max_tokens)
-    live_old_count = len(uncompressed) - len(live_recent)
-    if live_old_count > 0 and uncompressed[live_old_count - 1].get("role") == "user":
-        live_old_count -= 1
-        live_recent = uncompressed[live_old_count:]
+    compression_recent, old_count = select_recent(recent_budget)
+    fallback_budget = max(
+        0,
+        max_tokens
+        - fixed_context_tokens
+        - summary_tokens
+        - CONTEXT_ASSEMBLY_MARGIN_TOKENS,
+    )
+    fallback_recent, _fallback_old_count = select_recent(fallback_budget)
 
     plan = None
     if old_count > 0:
@@ -551,19 +790,34 @@ async def prepare_context_window(
                 through_fingerprint=_message_fingerprint(old_messages[-1]),
                 expected_cursor_fingerprint=str(state.get("compressed_through_fingerprint") or ""),
                 message_count=len(old_messages),
+                summary_max_tokens=summary_max_tokens,
             )
         logger.info(
-            "Context compression planned for %s: recent=%s old=%s max_tokens=%s",
+            "Context compression planned for %s: estimated=%s ceiling=%s target=%s recent=%s old=%s",
             character,
+            current_tokens,
+            max_tokens,
+            target_tokens,
             len(compression_recent),
             old_count,
-            max_tokens,
+        )
+    elif summary and summary_tokens > summary_max_tokens:
+        cursor = str(state.get("compressed_through_fingerprint") or "")
+        plan = ContextCompressionPlan(
+            character=character,
+            old_summary=summary,
+            turns_to_compress="（无新增对话需要移出窗口；仅进一步精简已有连续摘要。）",
+            through_fingerprint=cursor,
+            expected_cursor_fingerprint=cursor,
+            message_count=0,
+            summary_max_tokens=summary_max_tokens,
         )
 
     return ContextWindow(
         summary=summary,
-        chat_history=format_chat_messages(live_recent, char_name, user_label),
+        chat_history=format_chat_messages(compression_recent, char_name, user_label),
         compression_plan=plan,
+        fallback_chat_history=format_chat_messages(fallback_recent, char_name, user_label),
     )
 
 
@@ -576,7 +830,7 @@ def commit_context_compression(plan: ContextCompressionPlan, new_summary: str) -
     character = plan.character
     with _runtime_state_lock(character):
         state = load_runtime_state(character)
-        if _context_summary(character, state).strip() != plan.old_summary.strip():
+        if current_context_summary(character, state).strip() != plan.old_summary.strip():
             logger.info("Discarded stale context summary for %s (summary advanced)", character)
             return False
         current_cursor = str(state.get("compressed_through_fingerprint") or "")
@@ -584,27 +838,33 @@ def commit_context_compression(plan: ContextCompressionPlan, new_summary: str) -
             logger.info("Discarded stale context summary for %s (cursor advanced)", character)
             return False
 
-        messages = [
-            message for message in read_chat_history(character, repair=False)
-            if message.get("type") in (None, "text")
-            and (message.get("content") or "").strip()
-            and message.get("role") in ("user", "assistant")
-        ]
-        through_index = next(
-            (
-                index for index, message in enumerate(messages)
-                if _message_fingerprint(message) == plan.through_fingerprint
-            ),
-            None,
-        )
-        if through_index is None:
-            logger.warning("Context compression cursor disappeared for %s; summary not committed", character)
-            return False
+        through_index = None
+        if plan.message_count:
+            messages = [
+                message for message in read_chat_history(character, repair=False)
+                if message.get("type") in (None, "text")
+                and (message.get("content") or "").strip()
+                and message.get("role") in ("user", "assistant")
+            ]
+            through_index = next(
+                (
+                    index for index, message in enumerate(messages)
+                    if _message_fingerprint(message) == plan.through_fingerprint
+                ),
+                None,
+            )
+            if through_index is None:
+                logger.warning(
+                    "Context compression cursor disappeared for %s; summary not committed",
+                    character,
+                )
+                return False
 
         now = datetime.now(timezone.utc).isoformat()
         state["conversation_summary"] = summary
-        state["compressed_through_fingerprint"] = plan.through_fingerprint
-        state["compressed_message_count"] = through_index + 1
+        if through_index is not None:
+            state["compressed_through_fingerprint"] = plan.through_fingerprint
+            state["compressed_message_count"] = through_index + 1
         state["last_context_compressed_at"] = now
         state["last_context_compressed_messages"] = plan.message_count
         save_runtime_state(character, state)

@@ -1,7 +1,83 @@
 [
   {
-    "prompt": "baizhi \\\\(wuthering waves\\\\), rating:sensitive, legs_extended, feet_forward, mischievous_smile, looking_at_viewer, feet_focus, bedroom, warm_lighting, white_thighhighs, black_mary_jane_shoes, masterpiece, best quality, amazing quality, indoors, evening, white_shirt, black_pleated_skirt, silver_heart_necklace, black_bell_collar, sitting, close-up, from_below",
-    "image_url": "/static/lili/images/lili_00011_.png",
-    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\lili\\images\\lili_00011_.png"
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, baizhi \\\\(wuthering waves\\\\), large breasts, green eyes, black hair, long hair, streaked hair, very long hair, hair flower, pink t-shirt, white pleated skirt, pink slippers, medium_shot, from_side, sitting_on_bed, crossed_legs, looking_at_door, smirking, swinging one bare leg gently while smirking at the doorway, dormitory room, warm night light, bed behind her",
+    "image_url": "/static/lili/images/lili_00022_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\lili\\images\\lili_00022_.png",
+    "generation": {
+      "job_id": "088be370b52e4eb99e4582ec61be5735",
+      "state_version": 1,
+      "image_goal": null,
+      "shot_spec": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "from_side",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "sitting_on_bed",
+            "crossed_legs",
+            "looking_at_door",
+            "smirking"
+          ],
+          "text": "swinging one bare leg gently while smirking at the doorway"
+        },
+        "environment": "dormitory room, warm night light, bed behind her"
+      },
+      "dynamic_prompt": "medium_shot, from_side, sitting_on_bed, crossed_legs, looking_at_door, smirking, swinging one bare leg gently while smirking at the doorway, dormitory room, warm night light, bed behind her"
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, baizhi \\\\(wuthering waves\\\\), large breasts, green eyes, black hair, long hair, streaked hair, very long hair, hair flower, pink t-shirt, white pleated skirt, barefoot, foot_focus, from_below, pov, sitting_on_bed, lifting_foot, dominant, pointing the tip of a bare foot toward the kneeling viewer's knee, dormitory room, night light",
+    "image_url": "/static/lili/images/lili_00023_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\lili\\images\\lili_00023_.png",
+    "generation": {
+      "job_id": "eea7a534dc1c4b9bafeadcbea44d43ee",
+      "state_version": 2,
+      "image_goal": null,
+      "shot_spec": {
+        "camera": {
+          "view": "foot_focus",
+          "angle": "from_below",
+          "pov": true
+        },
+        "action": {
+          "tags": [
+            "sitting_on_bed",
+            "lifting_foot",
+            "dominant"
+          ],
+          "text": "pointing the tip of a bare foot toward the kneeling viewer's knee"
+        },
+        "environment": "dormitory room, night light"
+      },
+      "dynamic_prompt": "foot_focus, from_below, pov, sitting_on_bed, lifting_foot, dominant, pointing the tip of a bare foot toward the kneeling viewer's knee, dormitory room, night light"
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, baizhi \\\\(wuthering waves\\\\), large breasts, green eyes, black hair, long hair, streaked hair, very long hair, hair flower, pink t-shirt, white pleated skirt, barefoot, pussy_focus, from_below, pov, lifting_skirt, sitting_on_bed, looking_down, lifting the white pleated skirt with both hands, fully exposing the bare crotch from below, dormitory room, warm dim night light, bed behind",
+    "image_url": "/static/lili/images/lili_00024_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\lili\\images\\lili_00024_.png",
+    "generation": {
+      "job_id": "f7622b21274e4c1dad51051cce783e15",
+      "state_version": 2,
+      "render_intent": "掀起裙子向跪在面前的学弟展示赤裸的下体",
+      "shot": {
+        "camera": {
+          "view": "pussy_focus",
+          "angle": "from_below",
+          "pov": true
+        },
+        "action": {
+          "tags": [
+            "lifting_skirt",
+            "sitting_on_bed",
+            "looking_down"
+          ],
+          "text": "lifting the white pleated skirt with both hands, fully exposing the bare crotch from below"
+        },
+        "environment": "dormitory room, warm dim night light, bed behind"
+      }
+    }
   }
 ]

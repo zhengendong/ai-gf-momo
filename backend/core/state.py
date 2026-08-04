@@ -8,22 +8,18 @@ import json
 import re
 from copy import deepcopy
 from pathlib import Path
-from typing import Optional
 
 from ..config import settings
 from ..utils.helpers import read_markdown, write_markdown
-from .outfit_state import normalize_outfit_markdown
 from .wardrobe import (
-    apply_wardrobe_patch,
     derived_absence_tags,
     normalize_wardrobe,
-    reduce_wardrobe,
     wardrobe_from_tags,
-    wardrobe_visible_tags,
 )
 
 logger = logging.getLogger(__name__)
 UNINITIALIZED_MARKER = "未构建"
+SCENE_VISUAL_MAX_ITEMS = 3
 
 def _character_name(character: str) -> str:
     from .context import get_character_name
@@ -31,44 +27,8 @@ def _character_name(character: str) -> str:
 
 
 def _allowed_sections(character: str) -> set[str]:
+    _ = character
     return {"穿着", "场景细节"}
-
-
-def _section_aliases(character: str) -> dict:
-    return {
-        "心情状态": None,
-        "表情": None,
-        "小桃的心情状态": None,
-        f"{_character_name(character)}的心情状态": None,
-        f"{character}的心情状态": None,
-        "房间": "场景细节",
-        "地点": "场景细节",
-        "裙子": "穿着",
-        "姿势/动作": None,
-        "外貌": None,
-    }
-
-
-def _dict_to_bullets(d: dict) -> str:
-    """将嵌套 dict 转为 markdown 列表格式：- key：value"""
-    lines = []
-    for k, v in d.items():
-        if isinstance(v, dict):
-            lines.append(f"- {k}：")
-            for sk, sv in v.items():
-                lines.append(f"  - {sk}：{sv}")
-        else:
-            lines.append(f"- {k}：{v}")
-    return "\n".join(lines)
-
-
-def _value_to_markdown(value) -> str:
-    """将值（str / dict）转为 markdown section 内容"""
-    if isinstance(value, dict):
-        return _dict_to_bullets(value)
-    if isinstance(value, str):
-        return value
-    return str(value)
 
 
 def get_status_path(character: str) -> Path:
@@ -105,43 +65,28 @@ def capture_state_snapshot(character: str) -> dict:
             "version": int(previous.get("version") or 0),
             "initialized": False,
             "wardrobe": None,
-            "outfit_tags": [],
-            "scene_tags": [],
+            "scene": None,
         }
     wardrobe = previous.get("wardrobe")
     if isinstance(wardrobe, dict):
         wardrobe = normalize_wardrobe(wardrobe)
     else:
         wardrobe = wardrobe_from_tags(_read_section_tags(status, "穿着"))
+    raw_scene = previous.get("scene")
+    if isinstance(raw_scene, dict):
+        scene = normalize_scene(raw_scene)
+    else:
+        legacy_tags = previous.get("scene_tags")
+        if not isinstance(legacy_tags, list):
+            scene = _scene_from_status(status)
+        else:
+            scene = scene_from_legacy_tags(legacy_tags)
     return {
         "version": int(previous.get("version") or 0),
         "initialized": True,
         "wardrobe": deepcopy(wardrobe),
-        # Compatibility projection for old image and API consumers.  It is a
-        # render projection, not the canonical layered wardrobe.
-        "outfit_tags": wardrobe_visible_tags(wardrobe),
-        "scene_tags": _read_section_tags(status, "场景细节"),
+        "scene": deepcopy(scene),
     }
-
-
-def state_updates_from_effects(character: str, effects: list[dict]) -> dict | None:
-    """Build legacy updates from completed effects without mutating state."""
-    status_updates: dict[str, str] = {}
-    for effect in effects or []:
-        if not isinstance(effect, dict) or effect.get("status", "completed") != "completed":
-            continue
-        effect_type = effect.get("type")
-        if effect_type in {"replace_outfit", "outfit_change"}:
-            tags = effect.get("tags") or effect.get("outfit_tags") or effect.get("items")
-            if tags:
-                status_updates["穿着"] = _tags_to_markdown(tags)
-        elif effect_type in {"replace_scene", "scene_change", "scene_update"}:
-            tags = effect.get("tags") or effect.get("scene_tags")
-            if tags:
-                status_updates["场景细节"] = _tags_to_markdown(tags)
-    if not status_updates:
-        return None
-    return {"status": status_updates}
 
 
 def read_status(character: str) -> str:
@@ -168,193 +113,97 @@ def write_status(character: str, content: str):
     logger.info(f"状态已更新: {character}/status.md")
 
 
-def apply_state_updates(character: str, updates: dict):
-    """
-    将 Agent 输出的 state_updates 应用到文件
-
-    Args:
-        character: 角色名
-        updates: {"status": "新的完整内容"} 或 {"status": {...}}
-    """
-    if not updates:
-        return
-
-    if "status" in updates:
-        status_val = updates["status"]
-        wardrobe_changed = isinstance(status_val, str)
-        if isinstance(status_val, str):
-            write_status(character, status_val)
-        elif isinstance(status_val, dict):
-            # 深度合并模式：读当前 → 合并 → 写回
-            current = read_status(character)
-            merged = _deep_merge_markdown(character, current, status_val)
-            write_status(character, merged)
-            aliases = _section_aliases(character)
-            wardrobe_changed = any(
-                aliases.get(section, section) == "穿着" for section in status_val
-            )
-        _write_state_snapshot(character, rebuild_wardrobe=wardrobe_changed)
-
-
-def apply_state_operations(character: str, operations: list[dict]) -> dict:
-    """Validate and atomically project completed V2 state operations.
-
-    Wardrobe operations are reduced against the canonical layered snapshot.
-    Scene operations reuse the existing Markdown compatibility projection.
-    No file is changed until every operation validates.
-    """
-    operations = operations or []
-    current_status = read_status(character)
-    previous = read_state_snapshot(character)
-    raw_wardrobe = previous.get("wardrobe")
-    wardrobe = (
-        normalize_wardrobe(raw_wardrobe)
-        if isinstance(raw_wardrobe, dict)
-        else wardrobe_from_tags(_read_section_tags(current_status, "穿着"))
-    )
-    wardrobe_ops = [
-        operation for operation in operations
-        if isinstance(operation, dict)
-        and str(operation.get("domain") or "").strip().lower() == "wardrobe"
-    ]
-    next_wardrobe = reduce_wardrobe(wardrobe, wardrobe_ops)
-
-    status_updates: dict[str, str] = {}
-    if wardrobe_ops:
-        status_updates["穿着"] = _wardrobe_to_status_markdown(next_wardrobe)
-
-    for operation in operations:
-        if not isinstance(operation, dict):
-            raise ValueError("state operation must be an object")
-        domain = str(operation.get("domain") or "").strip().lower()
-        action = str(operation.get("operation") or operation.get("type") or "").strip().lower()
-        action = action.removeprefix(f"{domain}.") if domain else action
-        if domain == "wardrobe":
-            continue
-        if domain == "scene" and action in {"replace", "update", "change"}:
-            tags = operation.get("tags") or operation.get("scene_tags")
-            if not tags:
-                raise ValueError("scene operation requires complete tags")
-            status_updates["场景细节"] = _tags_to_markdown(tags)
-        elif domain == "mood":
-            logger.info("忽略兼容输入中的旧 mood 状态操作")
-            continue
-        else:
-            raise ValueError(f"unsupported state operation: {domain}.{action}")
-
-    if status_updates:
-        merged = _deep_merge_markdown(character, current_status, status_updates)
-        write_status(character, merged)
-        _write_state_snapshot(character, wardrobe=next_wardrobe)
-    return capture_state_snapshot(character)
-
-
-def merge_continuity_patch(state_snapshot: dict, state_patch: dict | None) -> dict:
-    """Validate and merge a VisualContinuityAgent patch without file writes."""
-    if state_patch is None:
-        state_patch = {}
-    if not isinstance(state_patch, dict):
-        raise ValueError("state_patch must be an object")
-    unknown = set(state_patch) - {"wardrobe", "scene"}
-    if unknown:
-        raise ValueError(f"state_patch contains unsupported fields: {', '.join(sorted(unknown))}")
-
-    previous = deepcopy(state_snapshot or {})
-    wardrobe = normalize_wardrobe(previous.get("wardrobe"))
-    next_wardrobe = apply_wardrobe_patch(wardrobe, state_patch.get("wardrobe"))
-
-    scene_tags = list(previous.get("scene_tags") or [])
-    scene_patch = state_patch.get("scene")
-    if scene_patch is not None:
-        if isinstance(scene_patch, list):
-            raw_tags = scene_patch
-        elif isinstance(scene_patch, dict):
-            mode = str(scene_patch.get("mode") or "replace").strip().lower()
-            if mode != "replace":
-                raise ValueError(f"unsupported scene patch mode: {mode}")
-            raw_tags = scene_patch.get("tags")
-            if not isinstance(raw_tags, list):
-                raise ValueError("scene replace patch requires a tags array")
-        else:
-            raise ValueError("scene patch must be a tag array, object, or null")
-        scene_tags = _normalize_state_tags(raw_tags)
-        if len(scene_tags) > 4:
-            raise ValueError("scene replace patch exceeds the 4-tag budget")
-
-    return {
-        "version": int(previous.get("version") or 0),
-        "initialized": bool(previous.get("initialized", True)),
-        "wardrobe": next_wardrobe,
-        "outfit_tags": wardrobe_visible_tags(next_wardrobe),
-        "scene_tags": scene_tags,
-    }
-
-
-def commit_continuity_patch(
+def commit_world_snapshot(
     character: str,
-    state_patch: dict | None,
     *,
+    wardrobe: dict,
+    scene: dict,
+    expected_version: int,
     initialize: bool = False,
 ) -> tuple[dict, bool]:
-    """Persist one validated continuity patch and return its frozen snapshot."""
+    """Commit a deterministic World result against one expected version.
+
+    The Agent never writes state files directly.  A World tool first reduces
+    explicit operations in memory, then this function validates the version
+    and persists the resulting canonical wardrobe and complete scene.
+    """
     previous = capture_state_snapshot(character)
-    if initialize:
-        validate_initial_state_patch(state_patch)
-    merged = merge_continuity_patch(previous, state_patch)
-    if initialize:
-        merged["initialized"] = True
+    actual_version = int(previous.get("version") or 0)
+    if actual_version != int(expected_version):
+        raise ValueError(
+            f"world version conflict: expected {expected_version}, actual {actual_version}"
+        )
+
+    next_wardrobe = normalize_wardrobe(wardrobe)
+    next_scene = normalize_scene(scene)
+    if initialize and not _scene_is_complete(next_scene):
+        raise ValueError("初始场景必须明确时间和地点")
+
+    next_initialized = True if initialize else bool(previous.get("initialized", True))
     changed = (
-        merged["initialized"] != previous.get("initialized")
-        or merged["wardrobe"] != previous.get("wardrobe")
-        or merged["scene_tags"] != list(previous.get("scene_tags") or [])
+        next_initialized != previous.get("initialized")
+        or next_wardrobe != previous.get("wardrobe")
+        or next_scene != previous.get("scene")
     )
     if not changed:
         return previous, False
 
-    current_status = read_status(character)
-    status_updates = {
-        "穿着": _wardrobe_to_status_markdown(merged["wardrobe"]),
-        "场景细节": _tags_to_markdown(merged["scene_tags"]),
+    snapshot = {
+        "version": actual_version + 1,
+        "initialized": next_initialized,
+        "wardrobe": next_wardrobe,
+        "scene": next_scene,
     }
-    next_status = _deep_merge_markdown(character, current_status, status_updates)
+    status_updates = {
+        "穿着": _wardrobe_to_status_markdown(next_wardrobe),
+        "场景细节": _scene_to_status_markdown(next_scene),
+    }
+    next_status = _render_status_projection(character, read_status(character), status_updates)
+
+    # Keep the structured snapshot as the machine source and status.md as its
+    # readable projection.  Both use replace writes so readers never observe
+    # a partially written file.
+    snapshot_path = get_state_snapshot_path(character)
+    snapshot_path.parent.mkdir(parents=True, exist_ok=True)
+    snapshot_temp = snapshot_path.with_suffix(".json.tmp")
+    snapshot_temp.write_text(
+        json.dumps(snapshot, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
     write_status(character, next_status)
+    snapshot_temp.replace(snapshot_path)
+    return deepcopy(snapshot), True
 
-    merged["version"] = int(previous.get("version") or 0) + 1
+
+def restore_world_snapshot(character: str, snapshot: dict):
+    """Restore the turn-opening snapshot after an unfinalized Agent loop."""
+    value = deepcopy(snapshot or {})
     path = get_state_snapshot_path(character)
     path.parent.mkdir(parents=True, exist_ok=True)
-    temp_path = path.with_suffix(".json.tmp")
-    temp_path.write_text(json.dumps(merged, ensure_ascii=False, indent=2), encoding="utf-8")
-    temp_path.replace(path)
-    return deepcopy(merged), True
-
-
-def _write_state_snapshot(
-    character: str,
-    wardrobe: dict | None = None,
-    rebuild_wardrobe: bool = False,
-):
-    """Persist the machine-readable source alongside the Markdown projection."""
-    path = get_state_snapshot_path(character)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    previous = read_state_snapshot(character)
-    snapshot = capture_state_snapshot(character)
-    if rebuild_wardrobe and wardrobe is None:
-        wardrobe = wardrobe_from_tags(_read_section_tags(read_status(character), "穿着"))
-    if wardrobe is not None:
-        normalized = normalize_wardrobe(wardrobe)
-        snapshot["wardrobe"] = normalized
-        snapshot["outfit_tags"] = wardrobe_visible_tags(normalized)
-        # Keep the Markdown file as a projection of the same canonical
-        # wardrobe. Never write the legacy flat garment tags back to it.
-        current_status = read_status(character)
-        projected = _deep_merge_markdown(
-            character,
-            current_status,
-            {"穿着": _wardrobe_to_status_markdown(normalized)},
-        )
+    if value.get("initialized") is False:
+        restored = {
+            "version": int(value.get("version") or 0),
+            "initialized": False,
+            "wardrobe": None,
+            "scene": None,
+        }
+        write_status(character, _default_status(character))
+    else:
+        wardrobe = normalize_wardrobe(value.get("wardrobe"))
+        restored = {
+            "version": int(value.get("version") or 0),
+            "initialized": True,
+            "wardrobe": wardrobe,
+            "scene": normalize_scene(value.get("scene")),
+        }
+        projected = _render_status_projection(character, read_status(character), {
+            "穿着": _wardrobe_to_status_markdown(wardrobe),
+            "场景细节": _scene_to_status_markdown(restored["scene"]),
+        })
         write_status(character, projected)
-    snapshot["version"] = int(previous.get("version") or 0) + 1
-    path.write_text(json.dumps(snapshot, ensure_ascii=False, indent=2), encoding="utf-8")
+    temp = path.with_suffix(".json.tmp")
+    temp.write_text(json.dumps(restored, ensure_ascii=False, indent=2), encoding="utf-8")
+    temp.replace(path)
 
 
 def write_uninitialized_state(character: str):
@@ -366,33 +215,12 @@ def write_uninitialized_state(character: str):
         "version": 0,
         "initialized": False,
         "wardrobe": None,
-        "outfit_tags": [],
-        "scene_tags": [],
+        "scene": None,
     }, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
 def is_state_initialized(character: str) -> bool:
     return bool(capture_state_snapshot(character).get("initialized"))
-
-
-def validate_initial_state_patch(state_patch: dict | None):
-    if not isinstance(state_patch, dict):
-        raise ValueError("初始场景必须提交完整视觉状态")
-    wardrobe_patch = state_patch.get("wardrobe")
-    if not isinstance(wardrobe_patch, dict):
-        raise ValueError("初始场景必须明确角色实际穿着")
-    required_slots = {"upper", "lower", "legwear", "footwear"}
-    missing = required_slots - set(wardrobe_patch)
-    if missing:
-        raise ValueError(f"初始场景缺少完整服饰槽位: {', '.join(sorted(missing))}")
-    scene_patch = state_patch.get("scene")
-    scene_tags = (
-        scene_patch
-        if isinstance(scene_patch, list)
-        else scene_patch.get("tags") if isinstance(scene_patch, dict) else None
-    )
-    if not isinstance(scene_tags, list) or not scene_tags:
-        raise ValueError("初始场景必须明确时间和地点")
 
 
 def _read_section_tags(status: str, section: str) -> list[str]:
@@ -421,9 +249,77 @@ def _read_section_tags(status: str, section: str) -> list[str]:
     return result
 
 
-def _tags_to_markdown(value) -> str:
-    values = value if isinstance(value, list) else str(value).replace(",", "\n").splitlines()
-    return "\n".join(f"- {str(tag).strip().removeprefix('-').strip()}" for tag in values if str(tag).strip())
+def normalize_scene(value) -> dict:
+    """Return the canonical structured scene without inventing missing facts."""
+    raw = value if isinstance(value, dict) else {}
+    visual = raw.get("visual_environment")
+    if not isinstance(visual, list):
+        visual = []
+    normalized_visual: list[str] = []
+    for item in visual[:SCENE_VISUAL_MAX_ITEMS]:
+        phrase = " ".join(str(item or "").strip().lower().split())
+        if phrase and phrase not in normalized_visual:
+            normalized_visual.append(phrase)
+    return {
+        "story_time": " ".join(str(raw.get("story_time") or "").strip().split()),
+        "location": " ".join(str(raw.get("location") or "").strip().split()),
+        "visual_environment": normalized_visual,
+    }
+
+
+def scene_from_legacy_tags(value) -> dict:
+    """Read the retired ordered scene_tags format without writing it back."""
+    tags = _normalize_state_tags(value if isinstance(value, list) else [])
+    if len(tags) >= 2:
+        return normalize_scene({
+            "location": tags[0],
+            "story_time": tags[1],
+            "visual_environment": tags[2:],
+        })
+    return normalize_scene({"visual_environment": tags})
+
+
+def _scene_from_status(status: str) -> dict:
+    match = re.search(r"## 场景细节\n(.*?)(?=## |\Z)", status, re.DOTALL)
+    if not match:
+        return normalize_scene({})
+    values: dict[str, str] = {}
+    legacy: list[str] = []
+    labels = {"故事时间": "story_time", "当前地点": "location", "可视环境": "visual_environment"}
+    for line in match.group(1).splitlines():
+        text = line.strip().removeprefix("-").strip()
+        if not text or text in {"无", UNINITIALIZED_MARKER}:
+            continue
+        label, separator, content = text.partition("：")
+        if separator and label in labels:
+            values[labels[label]] = content.strip()
+        else:
+            legacy.append(text.replace(" ", "_"))
+    if values:
+        visual = [
+            item.strip() for item in re.split(r"[、,]", values.get("visual_environment", ""))
+            if item.strip() and item.strip() != "无"
+        ]
+        return normalize_scene({
+            "story_time": values.get("story_time", ""),
+            "location": values.get("location", ""),
+            "visual_environment": visual,
+        })
+    return scene_from_legacy_tags(legacy)
+
+
+def _scene_is_complete(scene: dict) -> bool:
+    return bool(scene.get("story_time") and scene.get("location"))
+
+
+def _scene_to_status_markdown(scene: dict) -> str:
+    value = normalize_scene(scene)
+    visual = "、".join(value["visual_environment"]) or "无"
+    return "\n".join((
+        f"- 故事时间：{value['story_time'] or '未设置'}",
+        f"- 当前地点：{value['location'] or '未设置'}",
+        f"- 可视环境：{visual}",
+    ))
 
 
 def _wardrobe_to_status_markdown(wardrobe: dict) -> str:
@@ -482,72 +378,30 @@ def _normalize_state_tags(value: list) -> list[str]:
     return result
 
 
-def _deep_merge_markdown(character: str, current_text: str, updates: dict) -> str:
-    """
-    将字典更新合并到 Markdown 文本。
-    - 非白名单 key 通过别名映射路由，无匹配则跳过并记 warning
-    - dict 值自动转为 `- key：value` 列表格式
-    - str 值直接作为 section 内容
-    """
+def _render_status_projection(character: str, current_text: str, updates: dict[str, str]) -> str:
+    """Replace the two World-owned Markdown sections with validated text."""
     result = current_text
-    aliases = _section_aliases(character)
     allowed = _allowed_sections(character)
     for section, content in updates.items():
-        canonical = aliases.get(section, section)
-        if canonical is None:
-            logger.warning(f"状态更新丢弃非白名单 key: {section!r}")
-            continue
-        if canonical not in allowed:
-            logger.warning(f"状态更新跳过未识别 key: {section!r}")
-            continue
-
-        md_content = _value_to_markdown(content)
-        if canonical == "穿着" and "- 上身：" not in md_content:
-            md_content = normalize_outfit_markdown(md_content)
-
-        # 穿着防呆：dict 只有 1-2 项但旧内容有 4+ 行 → 可能是 LLM 只发了变更项，拒绝
-        if canonical == "穿着" and isinstance(content, dict):
-            old_lines = 0
-            if f"## {canonical}" in result:
-                old_section = result.split(f"## {canonical}")[1].split("## ")[0]
-                old_lines = old_section.count("\n- ")
-            if len(content) <= 2 and old_lines >= 4:
-                logger.warning(f"穿着更新疑似不完整: 新 {len(content)} 项 vs 旧 {old_lines} 项，已拒绝")
-                continue
-
-        header = f"## {canonical}"
+        if section not in allowed or not isinstance(content, str):
+            raise ValueError(f"invalid World status projection section: {section!r}")
+        header = f"## {section}"
 
         if header in result:
             parts = result.split(header)
             before = parts[0]
             after_parts = parts[1].split("## ", 1)
-            replacement = f"{header}\n{md_content}\n\n"
+            replacement = f"{header}\n{content.strip()}\n\n"
             if len(after_parts) > 1:
                 result = before + replacement + "## " + after_parts[1]
             else:
                 result = before + replacement
         else:
-            result += f"\n{header}\n{md_content}\n"
+            result += f"\n{header}\n{content.strip()}\n"
     return result
 
 
-def _coerce_outfit_tags(outfit_tags=None) -> str:
-    if outfit_tags is None:
-        tags = []
-    elif isinstance(outfit_tags, str):
-        tags = []
-        for line in outfit_tags.replace(",", "\n").splitlines():
-            tag = line.strip()
-            if tag.startswith("-"):
-                tag = tag[1:].strip()
-            if tag:
-                tags.append(tag)
-    else:
-        tags = [str(tag).strip() for tag in outfit_tags if str(tag).strip()]
-    return normalize_outfit_markdown(tags)
-
-
-def _default_status(character: str = "momo", outfit_tags=None) -> str:
+def _default_status(character: str = "momo") -> str:
     """Return an explicit uninitialized state; no visual facts are implied."""
     char_name = _character_name(character)
     return f"""# {char_name}的状态

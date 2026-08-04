@@ -3,9 +3,9 @@
   "avatar": "💗",
   "gender": "female",
   "visual_anchor": {
-    "role_tags": "i-13 (kancolle), kantai collection",
-    "body_tags": "small breasts",
-    "appearance_tags": "hair between eyes, brown eyes, short hair, black hair, asymmetrical hair"
+    "role_tags": "female rover (wuthering waves), wuthering waves",
+    "body_tags": "small breasts, sideboob",
+    "appearance_tags": "yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner"
   },
   "initial_outfit_tags": [
     "black_stockings",
@@ -14,5 +14,10 @@
     "black_blouse",
     "necklace",
     "earrings"
-  ]
+  ],
+  "initial_scene": {
+    "concept": "按摩店，深夜，一个素未谋面的客人到访",
+    "opening_mode": "character_first",
+    "revision": 1
+  }
 }

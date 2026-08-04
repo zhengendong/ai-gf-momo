@@ -1,5 +1,5 @@
 {
-  "active_character": "sakura",
+  "active_character": "小奈",
   "context": {
     "max_tokens": 100000,
     "compress_at": 0.75
@@ -17,10 +17,10 @@
     "height": null
   },
   "memory": {
-    "condensation_days": 1,
     "retention_days": 30,
-    "long_term_turns_per_condense": 15,
-    "soul_turns_per_condense": 15,
+    "long_term_turns_per_refresh": 15,
+    "long_term_max_tokens": 5000,
+    "soul_turns_per_refresh": 15,
     "vector_recall_enabled": true,
     "vector_top_k": 5,
     "vector_max_distance": 0.55

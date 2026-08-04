@@ -1,202 +1,223 @@
 # AI_gf_momo 架构索引
 
-项目级历史决策、已废弃方案和后续修改边界见 `docs/PROJECT_MEMORY.md`；本索引负责当前架构、契约和验证入口，二者配合阅读。
-
-> 修改模块职责、数据流、输出契约、配置入口、运行数据格式或验证方式时，必须同步更新本文档和 `AGENTS.md`。
+项目级历史决策、废弃方案和后续修改边界见 `docs/PROJECT_MEMORY.md`。修改模块职责、数据流、协议、配置入口、运行数据格式或验证方式时，必须同步更新本文档和 `AGENTS.md`。
 
 ## 系统边界
 
-项目是多角色沉浸式聊天与 ComfyUI 生图应用。角色人格属于 `characters/<character>/identity.md`，由用户维护；通用运行协议属于 `config/agent.md`；全局领域知识位于 `config/knowledge/`。
+项目是多角色沉浸式聊天与 ComfyUI 生图应用。角色人格属于 `characters/<character>/identity.md`，由用户维护；通用 Agent 协议属于 `config/agent.md`；图片知识位于 `config/knowledge/visual_prompting.md`。
 
-正常持久化对话使用两个职责分离的同步模型步骤：
+正常持久化回合由唯一的控制型 `MomoAgent` 运行 ReAct 工具循环。Momo 同时理解身份、记忆、最近剧情、用户话语和结构化 World，自主选择当前交互模式注册的 `world.initialize`、`wardrobe.*`、`scene.set`、`skill.load`、`image.create` 或终止工具 `turn.finalize`。初始化后的普通聊天和分幕任务都可用 `scene.set`；每次工具结果作为 Observation 返回同一个 Momo，直到安全结束。本架构没有第二个 Agent 在 Momo 回复之后重新猜测它表达的剧情含义。
 
-1. `MomoAgent` 专心完成角色决策、剧情推进和沉浸式自然回复，只提出长期记忆候选。
-2. `VisualContinuityAgent` 每轮理解用户输入、角色实际回复和上一轮快照，更新服饰与场景，并以 `shot` 是否为空同时决定是否生图和完成动作、姿势与镜头设计。
+Momo 的稳定 System Prompt 只包含 Agent 协议、`identity.md` 和 `soul.md`。`identity.md` 定义角色是谁；`soul.md` 用五段短总结定义深层自我认知、对用户的情感倾向、当前说话语气、对用户请求的总体倾向和底线。`long_term.md` 属于每轮动态上下文中的事实记忆参考，和摘要、近期对话、向量召回一起装配；它不能覆盖 `identity.md`、Soul 或当前 World Observation。
 
-状态提交成功后才向用户发送角色回复，并以同一个冻结快照创建图片任务。MemoryAgent 的候选审核和 ComfyUI 生成仍在后台执行。
+角色设置保存遵循“后端落盘成功后再更新前端”的单向同步契约。手工保存 `identity.md` 或 `soul.md` 后立即按角色失效 Momo 的稳定 System Prompt 缓存，下一回合直接读取新内容，无需重启应用、清除记录或刷新浏览器；`long_term.md` 与 `user.json` 本来就是每轮动态读取。保存 `profile.json` 时接口返回后端规范化后的完整 profile，前端据此更新共享角色资料和左侧角色目录的对应缓存。所有设置界面只有在 HTTP 成功响应后才显示“已保存并生效”，失败不得推进本地已保存状态。
 
-右侧“下一幕”面板通过独立的 `scene_transition` WebSocket 消息触发同一条事务链。自动模式由 MomoAgent 根据当前剧情推进，手动模式额外接收用户的场景构想；预设指令是隐藏任务，不伪装成用户台词，也不写入聊天记录。MomoAgent 输出已经发生的新一幕后，VisualContinuityAgent 从回复中还原新场景和实际穿着，并按新画面的表现价值决定是否生图。事务成功后写入并发送持久化 `scene_divider` 事件，前端以“新场景”分割线展示。
+World 是虚拟世界的客观事实源。`state_snapshot.json` 保存版本化结构，`status.md` 是同步的人类可读投影。World 不解释自然语言，只机械校验并执行 Momo 明确提交的服饰和场景操作。这样，角色对话和生图意图都来自同一语义主体，而持久事实由确定性程序约束。
 
-新角色与清空记录后的角色进入显式 `initialized=false` 状态，`status.md` 显示“未构建”；它表示尚无视觉事实，不能解释为裸体、空场景或任何默认服饰。角色的 `profile.json.initial_scene` 保存可随时编辑的开场事实模板（构想、开场方与修订号），与当前剧情状态分离：编辑模板不改变正在进行的剧情，清空记录也不会删除模板。玩家可以在右侧面板主动构建开场，也可以直接发送第一条消息触发自动构建。两种方式都走 MomoAgent → VisualContinuityAgent → 状态提交；VisualContinuityAgent 必须一次建立完整服饰槽位与包含时间、地点的场景，成功后才把 `initialized` 设为 `true`。模板只约束需要成立的事实，重新开场允许自然改写旁白、动作和服饰描述细节。开场内部指令不进聊天记录；历史顺序为“故事开始”分割线、可选真实玩家首句、角色开场。
+生图能力位于 `config/skills/image_generation/`，默认不注入上下文。Momo 决定需要图片后加载 Skill，再根据自己对剧情的理解和已提交 World 调用 `image.create`。后端冻结该 World 版本并创建 ImageJob；人物外貌、性别人数标签、服饰和裸露事实仍由后端固定拼接。
 
-新建角色时必须分别选择角色性别和玩家性别：角色性别保存到 `profile.json.gender`，玩家性别保存到角色目录下的 `user.json.gender`。两者作为关系与画面中的客观参与者事实进入 MomoAgent 和 VisualContinuityAgent；旧角色字段为空时保持“未设置”，不再暗中假设女性角色或男性玩家。设置页允许随后分别修改。
+MemoryAgent 按已完成回合周期在后台增量维护事实长期记忆，并滚动压缩窗口外对话摘要；SoulAgent 独立审核关系、边界和内在立场候选并更新 `soul.md`；ComfyUI 管线只执行已经冻结的 ImageJob。三者都不拥有当前回合的流程控制权，也不重写 Momo 的回复。
 
 ## 顶层目录
 
 | 路径 | 职责 |
 | --- | --- |
-| `backend/agents/` | Momo、视觉连续性、记忆和图片管线 |
-| `backend/core/` | 运行时编排、上下文、状态与服饰模型、记忆策略、ImageJob |
-| `backend/services/` | LLM、ComfyUI、提示词组装、TTS 等适配器 |
-| `backend/tools/` | ImageJob 到 ComfyUI 工作流的工具封装 |
+| `backend/agents/` | 单一中控 Momo，以及后台 MemoryAgent、SoulAgent；不包含生图决策模块 |
+| `backend/core/agent_loop.py` | ReAct 步进、工具 Observation、回执校验、回合回滚和 finalize |
+| `backend/core/world.py` | 确定性 World 观察和原子操作 |
+| `backend/core/state.py` | 快照提交、可读投影、版本与恢复 |
+| `backend/core/wardrobe.py` | 分层服饰模型和机械 reducer |
+| `backend/core/image_job.py` | ShotSpec 校验和冻结 ImageJob |
+| `backend/core/runtime.py` | WebSocket 回合事务、历史、后台任务和消息发送 |
+| `backend/services/` | LLM 协议与供应商能力适配、冻结 ImageJob 执行管线、ComfyUI、提示词组装、TTS 等适配器 |
 | `backend/api/` | HTTP 与 WebSocket 接口 |
 | `characters/<id>/` | 用户维护的角色资料、状态、记忆、向量库和图片 |
-| `config/` | 全局配置、Agent 协议、领域知识与工作流映射 |
-| `scripts/` | 离线探针和烟雾测试 |
+| `config/` | Agent 协议、按需 Skills、知识和工作流映射 |
+| `scripts/` | 离线契约探针和烟雾测试 |
 
 ## 一轮消息的数据流
 
 ```mermaid
 flowchart TD
-  A["用户消息或开场构建"] --> A1{"视觉状态已初始化?"}
-  A1 -- "否" --> A2["载入持久化初始场景事实模板"]
-  A1 -- "是" --> B["组装身份、历史、状态、召回与领域知识"]
-  A2 --> B
-  B --> C["MomoAgent"]
-  C --> D["reply + memory_candidate"]
-  D --> E["VisualContinuityAgent"]
-  E --> F["state_patch + 可选 shot"]
-  F --> G["校验并提交 status.md / state_snapshot.json"]
-  G --> H["冻结提交后的状态"]
-  H --> I["发送角色回复"]
-  H --> J{"导演输出 shot?"}
-  J -- 是 --> K["创建不可变 ImageJob 并后台生图"]
-  J -- 否 --> L["结束图片状态"]
-  I --> M["后台聊天记录、记忆候选与向量任务"]
+  A["用户消息、开场或下一幕任务"] --> B["装配身份、记忆、历史、World Observation 和意图"]
+  B --> C["Momo ReAct Step"]
+  C --> D{"Momo 选择一个工具"}
+  D -- "world.initialize / wardrobe.* / scene.set" --> E["确定性 World 返回 Observation / receipt"]
+  E --> C
+  D -- "skill.load(image_generation)" --> F["按需注入生图 Skill 和视觉手册"]
+  F --> C
+  D -- "image.create" --> G["校验并冻结当前 World 和 ShotSpec"]
+  G --> C
+  D -- "turn.finalize" --> H["校验版本与回执，形成角色回复"]
+  H --> I["发送回复、持久化历史、排队图片、记忆与 Soul 任务"]
+  C -. "步数耗尽或未安全结束" .-> J["恢复回合开始时的 World 快照"]
 ```
 
-`AgentRuntime` 对同一角色加 `asyncio.Lock`，因此两轮状态解析和提交不会交错。VisualContinuity 输出先做无写入合并校验，再提交；连续性 JSON 或补丁无效时允许同一个 Agent 修复一次。两次均失败时保持上一轮状态，不再追加模型调用，也不凭空构造新画面。
+`AgentRuntime` 对同一角色加 `asyncio.Lock`。`AgentLoop` 默认最多执行 8 个模型步骤；这只是失控保护，不是固定流水线。普通聊天通常一次 `turn.finalize` 即结束；状态变化、工具纠错或生图可产生更多步骤。
 
-Momo 阶段的失败会按来源向前端发送安全、可行动的状态提示：上游安全策略拒绝、限流、超时、连接失败、鉴权失败、上下文拒绝、上游服务不可用和模型输出 JSON 格式异常分别显示。接口原始响应只写入后端日志，不发送到前端；接口成功但模型返回普通拒答文本而非 JSON 时，会被识别为安全策略拒绝或格式异常，而不会再笼统显示“角色回复生成失败”。
+每步通过 OpenAI 兼容的原生 `tools/tool_calls` 接口只执行一个函数调用。每个供应商返回的完整 assistant message（包括 reasoning 字段、tool call 和 call ID）会原样进入本回合消息链；工具执行结果使用匹配 ID 的原生 `role=tool` 消息返回。后端 INFO 日志同时记录每次模型返回的可观察 `content/tool_calls`，因此非法参数 JSON 等格式问题可以直接定位；日志过滤全部 reasoning/thinking 字段和 `<think>` 内容。`MomoAgent` 不再把历史工具调用重新抄成一段 User Prompt，也不从自然语言或代码块提取 JSON。多个 tool call、没有 tool call、未知函数名和非法参数 JSON 都视为格式异常。格式异常时允许同一个 Momo 在相同消息链和工具集上修复一次；工具参数或业务校验失败则作为 Observation 返回，由 Momo 自主纠正。回合未能 finalize 时，运行时恢复开场快照，避免留下“工具执行了一半、话却没说完”的状态。
 
-故事运行在独立的虚拟时空中。真实系统时间不再注入主 Agent 或 VisualContinuityAgent，也不参与剧情推进、场景判断、状态变化或“距上次聊天”的推断；聊天消息自身的技术时间戳仍由历史记录保留，用于前端显示和日志追踪。
+`backend/services/llm_compat.py` 只处理供应商能力差异，不拥有任何剧情语义。DeepSeek 省略 thinking mode 不支持的 `tool_choice`，并依靠完整 assistant 消息回传 `reasoning_content`；MiniMax 保留 `tool_choice=required`、请求 reasoning 分离并回传完整消息。其他 OpenAI 兼容模型默认使用 required，也可在 profile 的可选 `tool_calling` 能力项覆盖 `tool_choice_mode/reasoning_split/thinking_mode`。只有出现新的传输协议家族时才需要新增协议适配器，新增同协议模型通常只增加能力配置。
 
-MemoryAgent 同样不得接收现实日期、时钟或聊天技术时间。技术日期仅可在后台用于限定读取窗口和调度；传入候选审核与记忆沉淀模型的材料只保留对话顺序。长期记忆中的重要里程碑只能使用对话明确叙述的故事时间，或按已发生的故事先后排列，不得推断或补写现实日期。
+## Momo ReAct 契约
 
-主 Agent 的长期上下文由四层组成：`conversation_summary.md` 保存完整窗口之外的连续剧情，窗口预算内保留未压缩的完整对话，`long_term.md` 保存稳定长期事实，向量库按需召回细节。`context.compress_at` 达到阈值时，窗口选择器会在线性扫描中冻结即将退出窗口的完整消息；本轮回复继续执行，MemoryAgent 在后台把该片段与旧摘要合并。摘要正文与压缩游标先在 `memory_runtime.json` 中原子推进，再同步投影到 `conversation_summary.md`；每个角色只允许一个在途压缩任务，游标或摘要已经变化的过期结果会被丢弃。MemoryAgent 更新 `soul.md` 或 `long_term.md` 后立即清除 MomoAgent 对应的系统提示缓存。
+每个步骤由模型原生函数调用承载。供应商侧函数名使用兼容命名 `world_inspect/world_initialize/wardrobe_remove/wardrobe_wear/wardrobe_replace/scene_set/skill_load/turn_finalize/image_create/image_cancel`，进入运行时后映射为领域名 `world.inspect` 等；Momo 无需把工具调用写进回复文本。
 
-上下文窗口和压缩阈值由前端“通用”设置统一配置：窗口允许 8K–1024K，阈值允许 0.50–0.95；后端保存时执行同样的范围规范化，并按“窗口 × 阈值”计算后台压缩触发点。
+基础工具：
 
-向量记忆按角色复用一个进程内 `VectorStore`，写入先进入每角色队列，再由一个后台任务按批落库；在下一轮需要召回时，尚未落库的队列内容也会作为临时候选参与检索。向量库清理每累计 50 条写入才运行一次。删除或清空角色记录前必须释放对应的向量缓存和待写入队列。领域路由配置、领域知识 Markdown 与 `settings.json` 使用文件修改时间缓存，文件被编辑后自动重新读取。
+- `world.inspect`：重新读取权威 World。
+- `world.initialize`：只在未开场时一次提交五个完整服饰槽位和故事时间地点。
+- `wardrobe.remove/wear/replace`：初始化后提交一项严格服饰动作。
+- `scene.set`：剧情实际进入不同故事时间、地点或可视环境时，提交包含三者的完整场景。
+- `skill.load`：当前支持按需加载 `image_generation`。
+- `turn.finalize`：提交 `reply`、`soul_candidate`、`persist_context`、观察版本和依据回执并结束回合。
 
-关键入口：`backend/core/runtime.py`、`backend/agents/momo.py`、`backend/agents/image_director.py`、`backend/core/state.py`、`backend/core/wardrobe.py`、`backend/core/image_job.py`。
+未初始化阶段只注册 `world.inspect/world.initialize`，因此角色不能绕过完整初始化提前回复、生图或 finalize。初始化成功后，普通聊天和 `scene_transition` 都注册服饰、场景、Skill 和 finalize 工具。成功执行 `skill.load(image_generation)` 后，Skill 与视觉手册通过该工具的原生 Observation 返回同一个 Momo，下一步模型调用才动态增加 `image.create/image.cancel` schema。工具选择和语义生图判断仍由 Momo 根据完整语境决定，后端不做关键词识别或意图路由。
 
-## MomoAgent 契约
+自然语言不是状态操作。普通聊天从当前 World 连续推进；仅有提议、打算、在途过程或准备动作时保留原场景，确实到达新地点、故事时间明确推进或可视环境已经改变时必须先成功调用 `scene.set`。Momo 声称已经脱下、穿上或换装前必须成功调用对应的 `wardrobe.*`，看到 receipt，再在 `grounded_receipts` 引用所有实际改变 World 的回执。版本陈旧、衣物 ID 不存在或操作非法时，World 返回失败 Observation，Momo可以重新观察或改变叙事选择。若本轮客观 World 已变化但尚未创建图片，`turn.finalize` 返回失败 Observation，由同一 Momo 加载 Image Skill 后继续。
 
-新协议由 `config/agent.md` 约束：
+`persist_context=false` 用于不进入角色持久化链路的特殊回复，因此不能改变 World 或创建图片。包含旁白与台词时，最终 `reply` 使用空行按语义分段。
+
+`LLMService.tool_call()` 按供应商能力整形请求，并保留完整 message 与 `tool_calls`。普通文本补全接口供后台 MemoryAgent、SoulAgent 和上下文压缩使用，两条协议互不混用。LLM 服务记录所有文本补全和工具调用的可观察模型返回，Momo 运行日志另记工具、步骤和成功状态；两者均不记录隐藏思考。
+
+每个 Momo 工具步骤发送前，按真实 `messages + tools` JSON 请求体使用统一估算器计算输入 token。安全 finalize 后，`AgentRuntime` 通过 `context_usage` WebSocket 消息发送 `used_tokens/max_tokens/ratio/compress_at/compact_to_tokens/estimated`，前端状态栏显示本轮最后一步相对设置窗口的占用和触顶后的目标水位。该指标包含 System、动态上下文、工具 schema 和本轮原生工具链；`max_tokens` 是触发上限，`compress_at` 是压缩后的保留比例。
+
+## World 契约
+
+`world.inspect` 返回：
 
 ```json
 {
-  "reply": "角色自然回复",
-  "memory_candidate": null,
-  "persist_context": true
+  "version": 12,
+  "initialized": true,
+  "wardrobe": {"upper": [], "lower": [], "legwear": [], "footwear": [], "accessories": []},
+  "scene": {
+    "story_time": "放学后的傍晚",
+    "location": "学姐家玄关",
+    "visual_environment": ["cozy home entryway", "warm indoor lighting"]
+  }
 }
 ```
 
-MomoAgent 不输出 `image_goal`、`state_ops`、服饰、场景或镜头标签。坐、站、躺、穿脱、换场景等事实只需自然地体现在 `reply`；旁白与角色台词同时存在时使用空行按语义分段，前端以 `white-space: pre-wrap` 保留该格式。每轮上下文中的 `status.md` 是上一轮视觉还原已经提交的客观事实；最近对话、记忆或角色惯性与其冲突时，主 Agent 必须以 `status.md` 为本轮起点，不得否认或凭空恢复视觉状态。解析器仍保留旧字段以兼容外部结构，但正常运行时会忽略旧 `image_goal/state_ops/effects/image_intent/photo_prompt/state_updates`。
+服饰观察包含可操作的衣物 `item_id`。模型侧工具为：
 
-`persist_context=false` 用于不进入角色持久化链路的特殊回复，因此不会改状态、写历史或生图。
+- `wardrobe.remove`：按真实 `item_id` 删除。
+- `wardrobe.wear`：加入带 `id/slots/category/tag/position` 的一件衣物。
+- `wardrobe.replace`：完整提交五个从内到外的服饰槽位数组。
+- `scene.set`：场景实际变化时完整提交 `story_time/location/visual_environment`。
 
-## VisualContinuityAgent 契约
+所有模型侧 schema 都使用 required、enum、数量限制和 `additionalProperties=false`；运行时再次做相同语义域校验，再转换为内部 `apply_world_operations()` 原子事务。提交同时更新 `state_snapshot.json` 和 `status.md` 并递增版本；无实际变化时 receipt 的 `changed=false`。World 不从台词、历史或图片反推状态，也不自行计算剧情含义。
 
-协议位于 `config/image_director.md`，实现类为 `VisualContinuityAgent`；`ImageDirectorAgent` 名称只作为导入兼容别名保留。每个持久化回合都调用它，而不以是否生图为条件。
+新角色和清空记录后的角色为显式 `initialized=false`，不能解释成裸体、空场景或默认服饰。初始场景第一次 `world.initialize` 必须完整覆盖 `upper/lower/legwear/footwear/accessories`，空槽位使用空数组，并分别提交故事时间、地点和最多三个可视环境事实。初始化或 finalize 失败时不发送开场回复和分割线，角色仍为未构建状态。
 
-输入包括：
+场景快照始终保留三类字段：`story_time` 和 `location` 是剧情连续性事实，不直接进入图片提示词；`visual_environment` 只保存能直接呈现的英文环境短语，并由图片构建器注入。旧角色的有序 `scene_tags` 仅在读取边界转换为该结构，读取本身不回写角色文件。
 
-- 此前最多 8 轮结构化对话，用于理解剧情承接；
-- 当前用户消息；
-- Momo 实际 `reply`；
-- 上一轮从内到外的精简服饰槽位和场景标签；
-- 角色与玩家的姓名、性别、主体和 POV 归属。
+“下一幕”自动或手动构建仍使用独立 `scene_transition` WebSocket 消息，但只是交给相同 Momo 的隐藏任务。该任务必须提交新场景，预设指令不作为用户台词持久化；成功后写入 `scene_divider`。普通聊天中的场景更新只更新实时 World，不写分幕线。
 
-最近剧情只补充动作承接、人物关系和观看目标，不能覆盖上一轮快照；本轮视觉变化仍以当前角色实际 `reply` 为主要依据。
+## Image Generation Skill 契约
 
-输出包括：
+Skill 文件为 `config/skills/image_generation/SKILL.md`。加载后同一个 Momo 取得 `image.create` 协议，并附带蒸馏后的 `config/knowledge/visual_prompting.md`。Skill 不另起 Agent、不重读回复做剧情裁决、不改变 World。
 
-```json
-{
-  "reason": "内部连续性判断摘要",
-  "state_patch": {
-    "wardrobe": {
-      "footwear": []
-    },
-    "scene": null
-  },
-  "shot": null
-}
-```
+Momo 根据完整对话含义、角色意图、当前剧情与 World 自主判断画面，并通过 `render_intent` 留下画面语义摘要，提交 `camera/action/environment`。语义基线是：用户明确希望看见角色或当前情景、服饰或场景已变化、亲密或色情剧情出现新的可视发展时生图；日常问候、寒暄和没有新增可视内容的普通聊天不生图。该判断不由后端关键词或固定句式触发。有服饰或场景变化时必须先提交 World，再用最新 `state_version` 创建图片。`image.create` 只校验并暂存镜头；真正的 ImageJob 在安全 finalize 时创建，所以未完成回合不会遗留图片任务。若发现还需修改 World 或决定不生图，Momo 可先 `image.cancel`，再继续行动或基于新版本重建镜头。
 
-`state_patch` 每轮必填。没有变化时 `wardrobe=null` 或 `{}`、`scene=null`；未出现的服饰槽位保持上一轮原样。被修改槽位直接提交变化后的完整衣物短语数组并按从内到外排列，`[]` 表示清空；同一件连体衣物占据上下身时在两个槽位使用同一短语，后端合并为一个多槽位衣物对象。场景变化时直接提交变化后的完整精简标签数组。后端仍兼容旧 `mode/layers` 与 `mode/tags` 结构，但正常导演协议不再生成它们。
+镜头约束：
 
-`shot` 本身就是导演的生图决定。明确观看意图且角色已实际呈现、明显服饰或场景变化、或性爱场景出现新的动作、接触或裸露结果时输出对象；日常对话、普通旁白、轻微姿势变化、普通寒暄、纯问答、重复状态，以及画面涉及接吻或拥抱的互动输出 `null`。镜头对象只包含 `camera/action/environment`：`camera.view` 合并景别与部位焦点且只选一个，`angle` 独立，`pov` 表示玩家视角；`action.tags/text` 负责姿势、动作、表情和必要的双方关系；`environment` 负责一个主要地点及可选光线或道具关系。导演不再接收或复述质量词、角色标签、体型和外貌。
+- `camera.view` 的部位焦点与景别二选一；角度最多一个，`pov` 可独立设置。
+- 明确观看某部位时使用 `xx_focus`；无部位目标才使用 `medium_shot/full_shot/wide_shot` 等景别。
+- `action.tags` 只保留准确可见的少量动作、姿势和表情；`action.text` 补足接触或空间关系。
+- `environment` 只补充当前 World 场景中本镜头可见的局部空间、主光线或关键道具，不重新定义剧情地点。
+- 动作自然语言目标不超过 25 个英文词，环境目标不超过 18 个英文词；超长只做柔性压缩，不取消图片或对话。
+- 禁止数值权重。约 40 个语义单元是 SDXL 编辑目标，不是后端硬截断上限。
 
-状态事务与图片编辑错误分属不同失败边界。VisualContinuityAgent 的一次调用可以在协议错误后自行修复一次，但运行时不得为 state-only 或提示词兜底追加新的模型调用。镜头冲突、缺失 ShotSpec、提示词长度或自然语言格式应在导演的同次输出解析中降级处理；若两次输出仍无法可靠提交状态，则保持上轮冻结快照，不猜测未经验证的状态变化。
-
-VisualContinuityAgent 会在固定协议后附加 `config/knowledge/visual_prompting.md`。该手册从通用服装、动作、构图、场景和成人场景资料蒸馏而来，不把原表注入上下文。导演先确定一个核心可见行为，再以必要姿势和镜头使它成立；自然语言采用省略主语的客观动宾短语，另一人使用 `a man/a woman` 等客观对象。构图中的景别与部位焦点二选一，角度可独立保留；性爱互动在更清楚表达双方关系时可选择玩家 POV。动作和环境短语只作柔性压缩，长度永远不能导致图片或整轮对话被取消。
+画面主体始终是角色。玩家只通过 POV、局部身体或动作关系出现，不增加第二个人数性别标签。Momo 不在镜头参数里重复人物外貌、完整服饰、质量词或人数标签。
 
 ## 服饰与状态模型
 
-`state_snapshot.json` 是状态机、VisualContinuityAgent 和 ImageJob 使用的结构化事实源；`status.md` 不再维护旧的平铺服饰标签，而是由同一提交函数生成的可读投影。服饰区固定按“上身、下身、腿部、鞋子、配饰”展示，例如 `上身：topless`、`下身：white lace panties`。任何状态提交都必须同时更新两者，禁止再次写入 `white`、`lace`、`panties` 这类拆分服饰标签。
+`state_snapshot.json` 是 World、Momo Observation 和 ImageJob 的结构化事实源；`status.md` 是同一提交生成的模型可读投影。场景使用 `story_time/location/visual_environment`，图片只消费可视环境。服饰固定按 `upper/lower/legwear/footwear/accessories` 管理，每个槽位从内到外排列。
 
-快照顶层的 `initialized` 区分“尚未构建”与真实的空服饰槽位。`initialized=false` 时 `wardrobe=null`，图片任务不会创建；只有初始场景事务提交了完整的 `upper/lower/legwear/footwear` 槽位和非空场景后，状态才切换为 `true`。旧角色若没有该字段，则根据既有 `status.md` 是否包含“未构建”进行保守兼容，不会被自动清空或迁移成新开场。
+每件衣物从建模开始使用一个精简短语，例如 `white_lace_panties`，不能拆成 `white/lace/panties` 三个独立事实。同一连体衣物可用相同 `id` 占据多个槽位。未知旧标签进入 `legacy_visible` 并保守保留，避免不可靠的裸露推断。
 
-心情不是持久化视觉状态：`status.md`、`state_snapshot.json` 和前端状态栏均不保存或展示心情。旧 `status.md` 中以“心情状态”结尾的章节会在首次读取时自动移除；角色当下情绪和表情由最近剧情与当前回复自然表达，VisualContinuityAgent 需要生图时再据此设计表情。
+裸露投影规则：
 
-服饰保持五个简化槽位：
+- 空上身或下身分别投影 `topless`、`bottomless`。
+- 四个衣物槽均空时只投影 `completely_nude`。
+- `legwear` 与 `footwear` 独立；两者均空时才投影 `barefoot`，完全裸体时不重复。
+- `no_bra/no_panties` 只作为内部连续性事实，不进入前端或最终提示词。
+- 局部特写仍必须保留冻结快照中的实际服饰和裸露事实。
 
-| 槽位 | 内容 |
-| --- | --- |
-| `upper` | 上身层；Bra 为 `underwear`，上衣为 `outerwear` |
-| `lower` | 下身层；内裤为 `underwear`，裙/裤为 `outerwear` |
-| `legwear` | 袜、丝袜、连裤袜 |
-| `footwear` | 鞋、靴、拖鞋等 |
-| `accessories` | 首饰和配件 |
+心情不是持久化 World 状态，不写入 `status.md` 或 `state_snapshot.json`，也不在前端状态栏展示；情绪和表情由当前剧情与 Momo 的当前决定表达。
 
-Bra 和内裤不是顶层槽位，而是 `upper/lower` 的内层类别。每件衣物从状态建模开始就使用一个精简短语，例如 `white_lace_panties`，而不是把颜色、材质和类型拆成互相独立的标签。这样既保留了用户要求的简单槽位，又能表达“脱掉内裤但裙子仍在”或“脱掉裙子后内裤成为可见层”。同一连体衣物可用相同 `id` 占据 `upper` 和 `lower`。
-
-重要规则：
-
-- 每个槽位从内到外排列；只替换本轮变化的槽位。
-- `no_bra/no_panties` 仅保留为结构化快照中的隐藏内衣连续性事实，不进入前端或生图提示词。
-- `footwear` 与 `legwear` 独立；两者都空时才投影 `barefoot`，但完全裸露时由 `completely_nude` 单独表达，不再重复 `barefoot`。
-- 仅空上身/下身分别投影 `topless/bottomless`；四个衣物槽位均空时只投影 `completely_nude`，不再叠加 `topless`、`bottomless`、`no_bra` 或 `no_panties`。
-- 未知旧标签进入 `legacy_visible`，原样保留并抑制不可靠的裸露推断。
-- 旧 `apply_state_operations()`、`reduce_wardrobe()` 和 `state_updates_from_effects()` 保留作兼容入口，不参与新运行时主链路。
-
-状态必须先提交，再创建 ImageJob。图片任务携带创建当时的快照，后台不得重新读取最新状态。
+状态变化必须先提交，再创建 ImageJob。图片、回复和 World 无法一致时宁可不生图。
 
 ## ImageJob 与 ComfyUI
 
-`ImageJob` 冻结角色、本轮回复、导演镜头方案、服饰、场景和状态版本。正常运行时的 `build_image_prompt()` 按固定优先级组合两类数据：后端读取的质量词、角色性别人数标签 `1girl/1boy`、完整 `role/body/appearance` 锚点与冻结服饰/裸露事实；导演输出的 `camera/action/environment`。最终顺序为质量 → 主体 → 服饰事实 → 构图视角 → 姿势动作 → 精简环境。画面主体始终只有角色，玩家不增加第二个人数标签。`rating:*` 已退出协议和最终提示词。约 40 个语义单元仅是面向 SDXL 的编辑目标，不是后端计数、截断或拒绝规则；后端只本地压缩超长动作/环境短语。第一阶段运行时会复用本轮已读取的聊天历史和最终 Momo 提示词，图片任务优先于低优先级持久化任务。
+ImageJob 冻结角色、本轮回复、Momo 的镜头方案、服饰、场景和状态版本，后台不得重新读取最新 World。`build_image_prompt()` 按固定顺序组合：质量词 → 唯一角色性别人数标签 → 完整 `role/body/appearance` → 冻结服饰和裸露事实 → 构图视角 → 姿势动作 → 精简环境。`rating:*` 不进入最终提示词。
 
-生图服务地址、工作流和模型由 `config/settings.json` 的全局 `comfyui` 配置决定。`base_url` 可填写任意实际的 ComfyUI HTTP API 地址（包括反向代理路径）；为空时才回退到环境变量默认的 `http://127.0.0.1:8188`。服务对象在地址变化后的下一次请求关闭旧 HTTP 客户端并重新连接。`root_dir` 指向本地 ComfyUI 根目录，工作流从 `<root_dir>/ComfyUI/user/default/workflows` 读取；`GET /api/settings/comfyui/workflows` 只列出该目录直接包含的 JSON 文件，前端用下拉选择而非手写文件名。前端空值继承工作流节点默认值，明确填写才覆盖。存在 `config/workflow_adapters/<workflow-stem>.json` 时只能改映射声明的受控节点。
+ComfyUI 服务地址、工作流、模型和可选覆盖参数来自 `config/settings.json` 的全局 `comfyui` 配置。`base_url` 为空时才回退环境变量或 `http://127.0.0.1:8188`；保存新地址后下一次任务重建 HTTP 客户端。工作流从 `<root_dir>/ComfyUI/user/default/workflows` 读取。前端空值继承工作流默认值；复杂工作流存在 `config/workflow_adapters/<workflow-stem>.json` 时只修改映射节点。
 
-`ComfyUIService.submit_and_wait()` 先连接同一 `client_id` 的 `/ws`，再提交 `/prompt`；收到完成事件后只读一次 `/history/{prompt_id}`，随后根据 history 返回的 `filename`、`subfolder` 和 `type` 调用 `/view`。有 SaveImage 时优先 `type=output`，只有 PreviewImage 时使用 `type=temp`。二进制预览帧不替代最终图片。
+图片创建没有自由 prompt REST 旁路。正常图片只能由 `AgentLoop` 在安全 `turn.finalize` 后提交冻结 ImageJob；`backend/services/image_pipeline.py` 和 `backend/services/comfyui.py` 是被动执行器，不读取角色资料或当前 World 来补充语义。历史图片的 `/api/image/regenerate` 只复用该记录已经冻结的最终 prompt。
 
-聊天区可以本地隐藏或重新显示全部图片，不影响图片历史。每张历史图片均可通过 `POST /api/image/regenerate` 重新生成：后端只读取该图片记录中保存的最终 prompt，不重新读取当前服饰或场景；成功后替换同一条图片历史记录和聊天中的图片 URL，不新增聊天回合。旧图片文件保留在本地，避免未经确认删除用户数据。
+传输使用同一 `client_id` 的 `/ws` 等待完成事件，不恢复固定间隔轮询 `/history`。完成后只读取一次 `/history/{prompt_id}`，再通过 `/view` 下载最终图片。
 
-## 记忆和领域知识
+## Soul、记忆与长期上下文
 
-`config/knowledge/router.json` 根据当前输入和最近对话选择领域手册，不调用 LLM。领域原则分别维护在 `wardrobe.md`、`scene.md`、`photography.md`、`intimacy.md` 和 `recall.md`，不要重新塞回 `agent.md`。
+Momo 根据 Identity、Soul、长期经历和当前对话形成本轮立场。Soul 的情感倾向和说话语气决定对用户表达的当前基调；请求总体倾向和底线决定同意或拒绝的默认方向，Momo 再结合 Identity 与当前剧情完成本轮判断。Soul 是总体方向，不是具体请求清单；当前对话可以立即改变本轮态度，但普通单次情绪不直接改写持久 Soul。
 
-向量召回与长期记忆写入是两条独立链路：召回只为本轮提供参考；Momo 的 `memory_candidate` 只是候选，后台 `MemoryAgent` 审核、去重后才能刷新 `long_term.md`。实际刷新后，通过静默 `memory_updated` 消息通知前端。
+Momo 在 `turn.finalize` 可提交 `soul_candidate`，供 SoulAgent 审核深层自我认知、对用户情感、说话语气、请求总体倾向和底线的稳定变化。重大越界、决裂或明确新底线可以快速更新 Soul，普通示好与摩擦需要重复证据。MemoryAgent 和 SoulAgent 都不参与当前回合，不重写回复，也不修改 World 或图片。
+
+SoulAgent 内部按 `Identity＋剧情证据→自我认知→对用户的情感倾向→说话语气与请求总体倾向→底线` 的单向方法论推导，不输出分析过程，不加入反向一致性链，也不读取 `conversation_summary.md`。它输出 `changes` 对象，只包含结论实质变化的 Soul 栏目；未变化栏目由后端保留原文，避免整体重写漂移。只是新增相似例子、换一种说法、补充剧情细节或短暂情绪时不更新，低强度变化需要重复证据，高强度关系或观念转折可以立即更新。
+
+SoulAgent 的每个变化值都是一个中等密度字符串，后端将五个字段渲染为五段正文。Soul 不允许数组、项目符号、具体请求目录、行为实例、身体部位、场景或剧情流水账；每段保留结论、形成依据和对未来语言或判断的影响。旧版结构或虽有五段但短到无法指导主 Agent 的 Soul，在首次周期复核时必须完整重建，即使消息游标已到最新也由内容本身触发提炼，不能因没有新消息或模型返回“无需更新”而跳过；达到指导密度后才允许只更新实质变化栏目。JSON 或字段校验失败时只允许同一 SoulAgent 做一次格式修复，仍失败则保留原文件和游标并返回明确错误分类。写入前校验开始时的 Soul 内容哈希并原子替换，陈旧任务不得覆盖用户手动编辑；成功写入或手动保存后立即失效 Momo 的 System Prompt 缓存。`soul_turns_per_refresh` 控制周期复核，旧 `soul_turns_per_condense` 仅在设置读取边界迁移。
+
+长期记忆与 Soul 的周期刷新都由已完成回合数触发，不使用自然日窗口。两者在 `memory_runtime.json` 中分别维护已复核消息指纹游标，只读取各自游标之后的已完成文本消息；首次从旧机制迁移时，以 token 上限内的最近消息建立当前锚点，之后严格增量推进。一次复核即使没有产生文档变化也会提交游标并清零计数；没有尚未复核消息是“已是最新状态”，不是模型失败。日期命名的对话日记仅保留为可读记录，不再作为 MemoryAgent 或 SoulAgent 的刷新输入。
+
+长期记忆刷新由 MemoryAgent 一次完成新增、事实修订、重复合并、低价值归档和容量评估。模型只返回带稳定记忆 ID 的少量 `add/revise/merge/archive` 操作，确定性后端校验重要度、保护标志、单次收缩比例和旧投影哈希后才写入；它不能返回整份文档覆盖历史，也没有独立的长期记忆压缩任务。`long_term_max_tokens` 默认 5000，是 `long_term.md` 活跃投影的软目标：重要或受保护记忆优先保留，无法安全缩减时允许超限。结构化活跃索引保存在 `long_term_store.json`；被修订、合并、归档或手工替换的原记录追加到 `long_term_archive.jsonl`，操作审计追加到 `long_term_changes.jsonl`。已有纯 Markdown 角色只在实际刷新时导入索引，普通读取不迁移、不回写；手工编辑的 Markdown 始终是下一次刷新的权威基线。
+
+向量召回与长期记忆写入是独立链路。`long_term.md` 每轮从文件读取到动态上下文，因此更新后下一轮自然可见，不依赖 System Prompt 缓存失效。
+
+长期上下文由窗口内完整对话、窗口外 `conversation_summary.md` 连续摘要、`long_term.md` 稳定事实和按需向量细节组成。预算以首步真实 `System + 动态上下文 + tools + 摘要 + 最近对话` 请求估算：低于 `context.max_tokens` 时保留全部未压缩对话；达到该上限时，MemoryAgent 在 Momo 调用前滚动合并最旧的完整对话对，并把有效上下文压回约 `max_tokens * compress_at`。压缩输出有独立摘要预算，摘要正文和游标原子推进；失败结果不提交，且每个角色只允许一个在途压缩任务。
+
+故事运行在独立虚拟时空。真实系统日期、时钟和聊天技术时间戳不注入 Momo、World、MemoryAgent 或 SoulAgent，不参与剧情、状态、关系或里程碑推断。
+
+图片 Skill 固定加载的知识手册只有 `visual_prompting.md`。
 
 ## 服务地址和前端模式
 
-根目录 `.env` 的 `SERVER_PORT` 是后端端口唯一来源。`启动.bat` 每次启动都会重新构建 Vue 页面、关闭 reload，并用随机查询参数打开地址，避免复用旧前端页面；`开发启动.bat` 启动 FastAPI reload 与 Vite，`frontend/vite.config.js` 从同一 `.env` 读取代理端口。前端源码变化后也可运行 `构建前端.bat` 或在 `frontend/` 执行 `npm run build`。
+后端端口的唯一来源是根目录 `.env` 的 `SERVER_PORT`。启动脚本、前端代理和业务代码不得另行写死端口。
+
+角色“清除记录”以磁盘为事实源，并按角色失效进程缓存。清除前先清掉该角色的图库和会话缓存，随后取得该角色运行锁并等待已登记的后台写入结束，再按既有删除顺序清理目录；文件操作结束后再次失效，避免失败路径继续返回旧视图。前端只在接口明确成功后广播清除完成，图库读取同时使用 `Cache-Control: no-store`。图库缓存问题不改变 `VectorStore` 生命周期和原有角色数据删除顺序。
 
 ## 维护入口
 
-| 调整目标 | 首选位置 |
+| 修改目标 | 主要入口 |
 | --- | --- |
-| 角色回复与高层目标协议 | `config/agent.md`、`backend/agents/momo.py` |
-| 视觉状态理解和 ShotSpec | `config/image_director.md`、`backend/agents/image_director.py` |
-| 服饰槽位、层级和可见投影 | `backend/core/wardrobe.py` |
-| 状态提交和 Markdown 投影 | `backend/core/state.py` |
-| 领域规则与触发条件 | `config/knowledge/` |
-| 精简视觉标签知识与 few-shot | `config/knowledge/visual_prompting.md` |
-| ImageJob 和最终提示词 | `backend/core/image_job.py`、`backend/services/prompt_builder.py` |
-| ComfyUI 地址、工作流注入与传输 | `backend/services/generation_settings.py`、`backend/services/comfyui.py`、`config/workflow_adapters/` |
-| 角色人格 | `characters/<id>/identity.md`（仅用户明确要求时修改） |
+| Momo 工具协议与角色行为 | `config/agent.md`、`backend/agents/momo.py` |
+| LLM 请求兼容与供应商能力 | `backend/services/llm.py`、`backend/services/llm_compat.py`、`config/llm_profiles.json` |
+| ReAct 工具循环和终止事务 | `backend/core/agent_loop.py` |
+| World 操作、状态版本和投影 | `backend/core/world.py`、`backend/core/state.py`、`backend/core/wardrobe.py` |
+| 生图按需能力与镜头知识 | `config/skills/image_generation/SKILL.md`、`config/knowledge/visual_prompting.md` |
+| 图片冻结与提示词 | `backend/core/image_job.py`、`backend/services/prompt_builder.py` |
+| 回合持久化与后台任务 | `backend/core/runtime.py` |
+| 模型可观察返回日志与上下文占用 | `backend/services/llm.py`、`backend/agents/momo.py`、`frontend/src/components/StatusBar.vue` |
+| Soul、长期记忆、摘要压缩和向量 | `backend/agents/soul.py`、`backend/agents/memory.py`、`backend/core/long_term_memory.py`、`backend/core/memory_v3.py`、`backend/core/memory_policy.py`、`backend/core/context.py` |
+| ComfyUI 配置和传输 | `backend/services/comfyui.py`、`backend/config.py`、`config/workflow_adapters/` |
+
+## 旧用户数据读取边界
+
+新运行时不保留旧 Agent、旧输出字段或旧生图入口。为避免破坏 `characters/<id>/` 下已有数据，仅在读取边界保留三类保守迁移：旧 `status.md` 的平铺服饰转为分层 wardrobe、旧 profile 的平铺视觉字段转为 `visual_anchor`、旧聊天记录中泄漏的图片 prompt 在展示时清理。这些解析结果不能进入新的模型输出协议，也不能形成第二条状态或生图链路。
 
 ## 验证命令
 
+涉及对话、World 或生图链路时运行：
+
 ```powershell
-py -m compileall -q backend scripts
+py scripts/architecture_smoke.py
+py scripts/world_tool_probe.py
+py scripts/react_agent_loop_probe.py
 py scripts/wardrobe_layer_probe.py
 py scripts/turn_transaction_probe.py
-py scripts/architecture_smoke.py
-py scripts/memory_candidate_probe.py
+py scripts/long_term_memory_probe.py
+py scripts/soul_agent_probe.py
 py scripts/context_compression_probe.py
 py scripts/performance_cache_probe.py
 py scripts/llm_error_classification_probe.py
@@ -204,17 +225,12 @@ py scripts/runtime_conversation_probe.py
 py scripts/generation_settings_probe.py
 py scripts/workflow_adapter_probe.py
 py scripts/comfyui_transport_probe.py
+py scripts/settings_sync_probe.py
 py scripts/backend_smoke.py
-git diff --check
 ```
 
-`backend_smoke.py` 需要本地 ComfyUI；其余探针使用临时角色、假 LLM 或假 ComfyUI，不应读取或污染真实角色数据。
+`performance_cache_probe.py` 同时覆盖向量缓存，以及“已加载图库缓存、存在该角色后台写入时成功清除记录”的回归场景。
 
-亲密画面由导演在 `action_tags` 中选择一个实际发生的双方核心行为，并用短 `action_text` 补足双方接触或位置关系；普通日常旁白、轻微姿势或重复状态不单独触发生图。
-根目录 `data/` 是通用资料目录，角色运行数据只位于 `characters/<角色>/`；启动、列角色、切换角色和角色 API 都不会扫描、移动或删除 `data/` 的内容。
-提示词拼接顺序约束：后端最终构建必须按“质量词 → 主体（角色标签、外貌、体型）→ 服饰 → 构图视角 → 姿势动作 → 环境与光线”排列；质量词始终置于最前，不再生成 `rating:*`。
-提示词规则的归属保持单一：`config/image_director.md` 只定义输入、状态补丁、生图判定和 ShotSpec 契约；`config/knowledge/visual_prompting.md` 只提供提示词编辑方法、代表性动作与构图知识。两者不重复注入同一套审美规则，长度目标只作编辑参考，不作为后端拦截条件。
-业务知识文件目前仅作为保留资料，不再注入 MomoAgent 或 VisualContinuityAgent。两者分别使用角色协议、状态快照、对话上下文和 `config/knowledge/visual_prompting.md`；`config/knowledge/` 中的旧领域文件与路由配置暂不删除，后续可单独评估是否重新启用。
-亲密画面提示词新增“身体重点”编辑原则：导演先确定用户真正关注的身体部位，再保留少量与动作和裸露状态直接相关的器官描述，避免泛化姿势或全身解剖标签抢占画面重点。
-VisualContinuityAgent 的精简边界以数据契约为准：`image_director.md` 保留服饰短语数组、场景标签数组、完整初始场景和 `camera/action/environment` 的 JSON 示例；动作、构图和提示词审美只维护在 `visual_prompting.md`。未初始化快照向导演传递 `wardrobe=null`，不得把“尚未构建”投影成裸体。初始状态连续两次无法校验时，不发送回复、分割线或聊天记录，角色继续保持 `initialized=false`。
-MomoAgent 以 JSON 为正常协议；若上游成功返回了足够长的正常角色旁白/台词但未包 JSON，则将其降级为 `reply`（记忆候选为空、持久化为 true）继续正常的视觉链路。`<think>` 内容永不展示；只有思考块且包含策略拒绝，或普通文本本身是策略拒绝时，归类为内容策略拒绝，不得回退成角色回复。
+`settings_sync_probe.py` 在临时目录中验证 identity 保存会立即失效角色 System Prompt 缓存、profile 保存返回规范化结果，并验证不存在的角色不会因 identity PUT 被隐式创建。
+
+`backend_smoke.py` 需要本地 ComfyUI。提交前还要运行 `py -m compileall -q backend scripts`、`git diff --check` 和 `git status --short`。

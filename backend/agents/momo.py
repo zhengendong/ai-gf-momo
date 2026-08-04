@@ -1,30 +1,24 @@
-﻿"""
-Momo Agent — 实时对话
-一次 LLM 调用完成角色决策、剧情推进和自然回复
-"""
+"""The single controlling Momo ReAct Agent."""
+
+from __future__ import annotations
 
 import json
 import logging
 import re
-from typing import Optional
+from copy import deepcopy
+from dataclasses import dataclass, field
+from typing import Any
 
-from ..core.context import (
-    assemble_momo_prompt,
-    get_character_name,
-    load_identity,
-    load_soul,
-    load_long_term,
-)
-from ..models.schemas import AgentOutput
-from ..core.compressor import estimate_tokens, needs_compression
 from ..core.characters import get_active
+from ..core.compressor import estimate_tokens
+from ..core.context import get_character_name, load_identity, load_soul
+from ..core.memory_policy import context_settings
+from ..models.schemas import AgentStep, AgentToolCall
 from ..services.llm import is_content_policy_block
+from ..tools.agent_tools import agent_tool_schemas, internal_tool_name
 from ..utils.helpers import read_markdown
 
 logger = logging.getLogger(__name__)
-
-
-_PLAIN_REPLY_MIN_CHARS = 16
 
 
 def _looks_like_policy_refusal(text: str) -> bool:
@@ -42,70 +36,49 @@ def _looks_like_policy_refusal(text: str) -> bool:
     ))
 
 
-def _looks_like_plain_roleplay_reply(text: str) -> bool:
-    """Accept substantive role-play prose, but never provider diagnostics."""
-    value = str(text or "").strip()
-    if len(value) < _PLAIN_REPLY_MIN_CHARS or _looks_like_policy_refusal(value):
-        return False
-    normalized = value.lower()
-    diagnostic_markers = (
-        "traceback", "http status", "invalid request", "api error", "error:",
-        "exception", "jsondecodeerror",
-    )
-    return bool(re.search(r"[\u4e00-\u9fffA-Za-z]", value)) and not any(
-        marker in normalized for marker in diagnostic_markers
-    )
-
-
 class MomoOutputError(ValueError):
-    """A model reply that cannot be used as the character JSON contract."""
+    """A model response that cannot be parsed as one Agent tool action."""
 
     def __init__(self, code: str, message: str):
         super().__init__(message)
         self.code = code
 
 
+@dataclass
+class MomoTurn:
+    """Provider-native message chain owned by one Momo turn."""
+
+    messages: list[dict[str, Any]] = field(default_factory=list)
+    context_usage: dict[str, Any] = field(default_factory=dict)
+
+
 class MomoAgent:
-    """实时对话 Agent"""
+    """Load one character identity and execute bounded ReAct steps."""
 
     def __init__(self, llm_client):
-        """
-        Args:
-            llm_client: LLM 客户端，需支持 chat(system, user) → str
-        """
         self.llm = llm_client
         self._system_prompts: dict[str, str] = {}
 
-    def system_prompt(self, character: str = None) -> str:
-        """
-        构建 system prompt：
-        agent.md (协议/规则/输出格式)
-        + identity.md → ## 你的身份
-        + soul.md     → ## 你的灵魂
-        + long_term.md → ## 你的记忆
-        """
+    def system_prompt(self, character: str | None = None) -> str:
+        """Build the stable protocol, identity, and Soul decision prompt."""
         char = character or get_active()
         cache_key = f"system:{char}"
         if cache_key not in self._system_prompts:
             try:
-                base = read_markdown(self._agent_path)
-                base = base.replace("{name}", get_character_name(char))
-
-                identity = load_identity(char)
-                soul = load_soul(char)
-                long_term = load_long_term(char)
-
+                base = read_markdown(self._agent_path).replace("{name}", get_character_name(char))
                 parts = [base.strip()]
-                if identity:
-                    parts.append(f"\n\n## 你的身份\n\n{identity.strip()}")
-                if soul:
-                    parts.append(f"\n\n## 你的灵魂\n\n{soul.strip()}")
-                if long_term:
-                    parts.append(f"\n\n## 你的记忆\n\n{long_term.strip()}")
+                for title, content in (
+                    ("你的身份", load_identity(char)),
+                    ("你的 Soul（人格决策与关系立场）", load_soul(char)),
+                ):
+                    if content:
+                        parts.append(f"\n\n## {title}\n\n{content.strip()}")
                 self._system_prompts[cache_key] = "\n".join(parts)
-            except Exception as e:
-                logger.error(f"加载 system prompt 失败: {e}")
-                self._system_prompts[cache_key] = f"你是{char}，一个沉浸式AI伴侣。请用JSON格式回复。"
+            except Exception as exc:
+                logger.error("加载 Momo system prompt 失败: %s", exc)
+                self._system_prompts[cache_key] = (
+                    f"你是{char}。根据上下文自主选择并调用一个已注册工具。"
+                )
         return self._system_prompts[cache_key]
 
     @property
@@ -113,167 +86,121 @@ class MomoAgent:
         from ..config import settings
         return settings.agent_file
 
-    def reload_system_prompt(self, character: str = None):
-        """热重载 system prompt"""
+    def reload_system_prompt(self, character: str | None = None):
+        """Invalidate cached protocol, identity, or Soul prompts after edits."""
         if character:
             self._system_prompts.pop(f"system:{character}", None)
         else:
             self._system_prompts.clear()
 
-    async def process(
-        self,
-        user_message: str,
-        character: str = None,
-        chat_history: str = "",
-        conversation_summary: str = "",
-        recalled_memories: str = "",
-        business_knowledge: str = "",
-        interaction_mode: str = "chat",
-        prepared_prompt: str | None = None,
-    ) -> AgentOutput:
-        """
-        处理用户消息
+    def begin_turn(self, *, character: str, prompt: str) -> MomoTurn:
+        return MomoTurn(messages=[
+            {"role": "system", "content": self.system_prompt(character)},
+            {"role": "user", "content": prompt},
+        ])
 
-        Args:
-            user_message: 用户输入
-            chat_history: 最近对话历史
-            conversation_summary: 旧对话摘要
-            recalled_memories: 向量库召回的相关历史片段
-
-        Returns:
-            AgentOutput
-        """
-        character = character or get_active()
-        system_prompt = self.system_prompt(character)
-        # Business manuals are visual-continuity inputs, not role-dialogue inputs.
-        # Keep the keyword for compatibility with older callers, but never inject it.
-        _ = business_knowledge
-
-        # 1. 检查上下文窗口
-        prompt = prepared_prompt or assemble_momo_prompt(
-            character, user_message,
-            chat_history=chat_history,
-            conversation_summary=conversation_summary,
-            recalled_memories=recalled_memories,
-            interaction_mode=interaction_mode,
+    @staticmethod
+    def _measure_context(turn: MomoTurn, tools: list[dict]) -> None:
+        """Estimate the exact input shape sent in the next Momo tool step."""
+        request_text = json.dumps(
+            {"messages": turn.messages, "tools": tools},
+            ensure_ascii=False,
+            separators=(",", ":"),
         )
-        total_tokens = estimate_tokens(system_prompt + prompt)
+        cfg = context_settings()
+        used_tokens = estimate_tokens(request_text)
+        max_tokens = int(cfg["max_tokens"])
+        turn.context_usage = {
+            "used_tokens": used_tokens,
+            "max_tokens": max_tokens,
+            "ratio": round(used_tokens / max_tokens, 4) if max_tokens else 0.0,
+            "compress_at": float(cfg["compress_at"]),
+            "compact_to_tokens": int(max_tokens * float(cfg["compress_at"])),
+            "estimated": True,
+        }
+        if used_tokens > max_tokens:
+            raise MomoOutputError(
+                "context_rejected",
+                f"estimated context {used_tokens} exceeds configured ceiling {max_tokens}",
+            )
 
-        # 2. build_context_window already trims recent history before this point.
-        # Do not run another LLM summarization in the live reply path.
-        if needs_compression(total_tokens):
-            logger.warning(f"上下文接近上限 ({total_tokens} tokens)，历史压缩由后台任务处理")
-            if prepared_prompt is None:
-                prompt = assemble_momo_prompt(
-                    character, user_message,
-                    chat_history="",
-                    conversation_summary=conversation_summary,
-                    recalled_memories=recalled_memories,
-                    interaction_mode=interaction_mode,
-                )
+    @staticmethod
+    def observe(turn: MomoTurn, call_id: str, observation: dict[str, Any]) -> None:
+        """Append a native tool result for the exact assistant call it answers."""
+        turn.messages.append({
+            "role": "tool",
+            "tool_call_id": call_id,
+            "content": json.dumps(observation, ensure_ascii=False),
+        })
 
-        # 3. 调用 LLM
-        try:
-            raw = await self.llm.chat_prompt(system=system_prompt, user=prompt)
-            output = self._parse_output(raw)
-        except Exception as e:
-            logger.error(f"Momo Agent 调用失败: {e}")
-            raise
-
-        return output
-
-    async def repair_output(
+    async def step(
         self,
         *,
-        character: str,
-        user_message: str,
-        status: str,
-        output: AgentOutput,
-        issues: list[str],
-    ) -> AgentOutput:
-        """Repair only the character-facing JSON contract."""
-        payload = {
-            "current_user_message": user_message,
-            "current_status": status,
-            "invalid_output": output.model_dump(),
-            "validation_issues": issues,
-            "instruction": (
-                "Return one corrected complete JSON outcome. Preserve the character's decision and voice, "
-                "and return only reply, memory_candidate and persist_context. Do not explain."
-            ),
-        }
-        raw = await self.llm.chat_prompt(
-            system=self.system_prompt(character),
-            user=json.dumps(payload, ensure_ascii=False, indent=2),
-            temperature=0.3,
+        turn: MomoTurn,
+        active_skills: set[str] | None = None,
+        initializing: bool = False,
+        interaction_mode: str = "chat",
+    ) -> AgentStep:
+        """Run one ReAct iteration and return exactly one bounded tool call."""
+        tools = agent_tool_schemas(
+            active_skills,
+            initializing=initializing,
+            interaction_mode=interaction_mode,
         )
-        return self._parse_output(raw)
-
-    def _parse_output(self, raw: str) -> AgentOutput:
-        """解析 LLM 输出的 JSON"""
+        self._measure_context(turn, tools)
+        message = await self.llm.tool_call(messages=turn.messages, tools=tools)
         try:
-            raw_text = str(raw or "").strip()
-            think_blocks = re.findall(r"<think>(.*?)</think>", raw_text, flags=re.DOTALL | re.IGNORECASE)
-            # Never expose a model's hidden reasoning as role-play text.
-            text = re.sub(r"<think>.*?</think>", "", raw_text, flags=re.DOTALL | re.IGNORECASE).strip()
-            if not text:
-                code = "content_blocked" if _looks_like_policy_refusal("\n".join(think_blocks)) else "output_format_invalid"
-                raise MomoOutputError(code, "model returned no displayable content outside think block")
-            # 去掉可能的 markdown 代码块标记
-            if text.startswith("`"):
-                lines = text.split("\n")
-                text = "\n".join(lines[1:-1]) if len(lines) > 2 else text
-            # Some OpenAI-compatible endpoints prepend a short explanation even
-            # when the model was instructed to return JSON only. Recover the
-            # object without accepting arbitrary prose as a role reply.
-            if not text.startswith("{"):
-                start = text.find("{")
-                end = text.rfind("}")
-                if start >= 0 and end > start:
-                    text = text[start:end + 1]
-            if not text.startswith("{"):
-                if _looks_like_plain_roleplay_reply(text):
-                    logger.warning("Momo returned plain role-play text; using it as reply without JSON metadata")
-                    return AgentOutput(
-                        reply=text,
-                        state_ops=[],
-                        image_goal=None,
-                        effects=[],
-                        image_intent=None,
-                        memory_candidate=None,
-                        photo_prompt=None,
-                        state_updates=None,
-                        immediate_memory=None,
-                        persist_context=True,
-                    )
-                code = "content_blocked" if _looks_like_policy_refusal(raw_text) else "output_format_invalid"
-                raise MomoOutputError(code, "model returned non-JSON non-roleplay text")
-            data = json.loads(text)
-            if not isinstance(data, dict):
-                raise ValueError("Momo output must be a JSON object")
-            reply = str(data.get("reply") or "").strip()
-            if not reply:
-                raise ValueError("Momo output requires a non-empty reply")
-            return AgentOutput(
-                reply=reply,
-                # State fields remain readable on AgentOutput for old API
-                # callers, but the live MomoAgent no longer owns continuity.
-                state_ops=[],
-                # Image timing belongs to VisualContinuityAgent. Ignore an
-                # image_goal emitted by an older cached model prompt.
-                image_goal=None,
-                effects=[],
-                image_intent=None,
-                memory_candidate=data.get("memory_candidate"),
-                photo_prompt=None,
-                state_updates=None,
-                immediate_memory=data.get("immediate_memory"),
-                persist_context=data.get("persist_context", True),
+            step = self._parse_native_step(message)
+        except MomoOutputError as first_error:
+            logger.warning(
+                "Momo tool-call parse failed; retrying without replaying malformed assistant message: %s",
+                first_error,
             )
-        except MomoOutputError:
-            raise
-        except (json.JSONDecodeError, KeyError, ValueError) as e:
-            raw_preview = str(raw or "")[:200]
-            logger.warning(f"解析 Agent 输出失败: {e}, raw={raw_preview}")
-            code = "content_blocked" if _looks_like_policy_refusal(raw_preview) else "output_format_invalid"
-            raise MomoOutputError(code, f"invalid Momo output: {e}") from e
+            turn.messages.append({"role": "user", "content": (
+                f"# 协议修复\n上次输出无法作为工具调用解析：{first_error}。"
+                "重新决定当前同一步，并且只调用一个当前已注册的工具。"
+            )})
+            self._measure_context(turn, tools)
+            message = await self.llm.tool_call(
+                messages=turn.messages,
+                tools=tools,
+                temperature=0.3,
+            )
+            step = self._parse_native_step(message)
+        turn.messages.append(deepcopy(message))
+        return step
+
+    def _parse_native_step(self, message: dict) -> AgentStep:
+        """Parse exactly one provider-native function call."""
+        if not isinstance(message, dict):
+            raise MomoOutputError("output_format_invalid", "model message must be an object")
+        content = message.get("content")
+        calls = message.get("tool_calls")
+        if not isinstance(calls, list) or len(calls) != 1:
+            code = "content_blocked" if _looks_like_policy_refusal(str(content or "")) else "output_format_invalid"
+            raise MomoOutputError(code, "model returned no unambiguous Agent tool call")
+
+        call = calls[0]
+        function = call.get("function") if isinstance(call, dict) else None
+        if not isinstance(function, dict):
+            raise MomoOutputError("output_format_invalid", "tool call requires a function object")
+        provider_name = str(function.get("name") or "").strip()
+        try:
+            tool = internal_tool_name(provider_name)
+        except ValueError as exc:
+            raise MomoOutputError("output_format_invalid", str(exc)) from exc
+
+        arguments = function.get("arguments")
+        if isinstance(arguments, str):
+            try:
+                arguments = json.loads(arguments)
+            except json.JSONDecodeError as exc:
+                raise MomoOutputError("output_format_invalid", "tool arguments are not valid JSON") from exc
+        if not isinstance(arguments, dict):
+            raise MomoOutputError("output_format_invalid", "tool arguments must be an object")
+        call_id = str(call.get("id") or "").strip()
+        if not call_id:
+            raise MomoOutputError("output_format_invalid", "tool call requires an id")
+        return AgentStep(
+            tool_call=AgentToolCall(tool=tool, arguments=arguments, call_id=call_id),
+        )

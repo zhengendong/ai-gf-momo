@@ -3,6 +3,6 @@ Agent 模块
 """
 from .momo import MomoAgent
 from .memory import MemoryAgent
-from .image_director import VisualContinuityAgent
+from .soul import SoulAgent
 
-__all__ = ["MomoAgent", "MemoryAgent", "VisualContinuityAgent"]
+__all__ = ["MomoAgent", "MemoryAgent", "SoulAgent"]

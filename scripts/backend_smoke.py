@@ -19,16 +19,33 @@ async def main():
     from backend.core.characters import get_active
     from backend.main import app
     from backend.services.comfyui import comfyui_service
+    from backend.core.image_job import build_image_job
+    from backend.core.wardrobe import empty_wardrobe
     from backend.tools.image_tool import ImageTool
 
     character = get_active()
     image_tool = ImageTool(comfyui_service)
-    workflow, prompt = image_tool.build_workflow(
-        character=character,
-        prompt="1girl, solo, smile",
-        width=1024,
-        height=1024,
+    job = build_image_job(
+        character,
+        "smoke test",
+        render_intent="验证新 ImageJob 到 ComfyUI workflow 的构建链路",
+        shot={
+            "camera": {"view": "medium_shot", "angle": "front_view", "pov": False},
+            "action": {"tags": ["smile"], "text": None},
+            "environment": "test room",
+        },
+        state_snapshot={
+            "version": 0,
+            "initialized": True,
+            "wardrobe": empty_wardrobe(),
+            "scene": {
+                "story_time": "test time",
+                "location": "test room",
+                "visual_environment": ["plain test room"],
+            },
+        },
     )
+    workflow, prompt = image_tool.build_job_workflow(job)
     comfyui_available = await comfyui_service.check_status()
 
     result = {

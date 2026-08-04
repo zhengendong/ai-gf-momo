@@ -1,4 +1,4 @@
-"""Probe MemoryAgent condensation with an isolated temporary character."""
+"""Probe factual MemoryAgent condensation with an isolated temporary character."""
 
 from __future__ import annotations
 
@@ -26,8 +26,22 @@ class FakeLLM:
     async def chat_prompt(self, system: str, user: str, **kwargs) -> str:
         self.user_prompt = user
         return json.dumps({
-            "soul": "# 探针的灵魂\n\n## 自我认知\n- 会认真记住测试员的重要偏好。\n",
-            "long_term": "# 探针的长期记忆\n\n## 用户偏好\n- 测试员喜欢蓝莓暗号。\n\n## 重要事件\n- 测试员要求验证长期记忆沉淀。\n",
+            "operations": [
+                {
+                    "op": "add",
+                    "text": "测试员喜欢蓝莓暗号。",
+                    "section": "用户偏好",
+                    "importance": 4,
+                    "protected": False,
+                },
+                {
+                    "op": "add",
+                    "text": "测试员要求验证长期记忆刷新。",
+                    "section": "重要事件",
+                    "importance": 3,
+                    "protected": False,
+                },
+            ],
         }, ensure_ascii=False)
 
 
@@ -44,6 +58,7 @@ async def main():
         write(char_dir / "profile.json", json.dumps({"name": "记忆探针"}, ensure_ascii=False))
         write(char_dir / "identity.md", "你叫记忆探针，只用于测试。")
         write(char_dir / "user.json", json.dumps({"user_pet_name": "测试员"}, ensure_ascii=False))
+        write(char_dir / "memory" / "soul.md", "# 探针的灵魂\n\n- 保持原样。\n")
         write(char_dir / "memory" / "chat_history.json", json.dumps({
             "messages": [
                 {"role": "user", "type": "text", "content": "请记住我喜欢蓝莓暗号。"},
@@ -52,13 +67,18 @@ async def main():
         }, ensure_ascii=False, indent=2))
 
         llm = FakeLLM()
-        result = await MemoryAgent(llm).condense(CHARACTER, days=1)
+        original_soul = (char_dir / "memory" / "soul.md").read_text(encoding="utf-8")
+        result = await MemoryAgent(llm).condense(
+            CHARACTER,
+            "### 用户\n请记住我喜欢蓝莓暗号。\n\n### 角色\n我记住了，蓝莓是你的暗号。",
+            target="long_term",
+        )
         soul = (char_dir / "memory" / "soul.md").read_text(encoding="utf-8")
         long_term = (char_dir / "memory" / "long_term.md").read_text(encoding="utf-8")
         print(json.dumps({
             "result_keys": sorted(result.keys()),
             "prompt_included_today_chat": "蓝莓" in llm.user_prompt,
-            "soul_written": "认真记住" in soul,
+            "soul_unchanged": soul == original_soul,
             "long_term_written": "蓝莓暗号" in long_term,
         }, ensure_ascii=False, indent=2))
 

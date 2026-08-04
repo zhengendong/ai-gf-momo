@@ -49,7 +49,7 @@
       <button class="manual-button" :disabled="disabled || !concept.trim()" @click="startManual">
         按构想构建
       </button>
-      <p class="hint">新场景会自动同步场景与穿着，不会强制生图。</p>
+      <p class="hint">新场景会同步场景与穿着，并基于提交后的 World 生成画面。</p>
     </div>
   </section>
 </template>

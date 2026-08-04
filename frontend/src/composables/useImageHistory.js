@@ -28,7 +28,7 @@ export function useImageHistory() {
     try {
       const qs = new URLSearchParams({ limit: String(limit) })
       if (character) qs.set('character', character)
-      const res = await fetch(`${API_BASE}/image/history?${qs.toString()}`)
+      const res = await fetch(`${API_BASE}/image/history?${qs.toString()}`, { cache: 'no-store' })
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
       const data = await res.json()
       images.value = data.items || []

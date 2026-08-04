@@ -4,12 +4,12 @@
 
 from .schemas import (
     StreamChunk, AgentOutput,
-    ImageGenerationRequest, ImageGenerationResponse,
+    ImageRegenerationResponse,
     CharacterProfile, AppSettings,
 )
 
 __all__ = [
     "StreamChunk", "AgentOutput",
-    "ImageGenerationRequest", "ImageGenerationResponse",
+    "ImageRegenerationResponse",
     "CharacterProfile", "AppSettings",
 ]

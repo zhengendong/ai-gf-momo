@@ -9,7 +9,6 @@ const profile = reactive({
   name: '',
   gender: '',
   avatar: '',
-  initial_outfit_tags: '',
   initial_scene: {
     concept: '',
     opening_mode: 'character_first',
@@ -27,7 +26,6 @@ const emptyProfile = () => ({
   name: '',
   gender: '',
   avatar: '',
-  initial_outfit_tags: '',
   initial_scene: {
     concept: '',
     opening_mode: 'character_first',
@@ -46,6 +44,32 @@ const normalizeVisual = (raw) => ({
   appearance_tags: '',
   ...(raw || {})
 })
+
+const applyProfile = (raw = {}) => {
+  const visual = normalizeVisual(
+    raw.visual_anchor ||
+      (raw.avatar_role || raw.body_type || raw.appearance
+        ? {
+            role_tags: raw.avatar_role || '',
+            body_tags: raw.body_type || '',
+            appearance_tags: raw.appearance || ''
+          }
+        : null)
+  )
+  const normalized = {
+    name: raw.name || '',
+    gender: raw.gender || '',
+    avatar: raw.avatar || '',
+    initial_scene: {
+      concept: raw.initial_scene?.concept || '',
+      opening_mode: raw.initial_scene?.opening_mode || 'character_first',
+      revision: raw.initial_scene?.revision || 1
+    },
+    visual_anchor: visual
+  }
+  Object.assign(profile, emptyProfile(), normalized)
+  return normalized
+}
 
 export function useCharacter() {
   const loadAll = async () => {
@@ -66,21 +90,13 @@ export function useCharacter() {
 
   const loadProfile = async (charId) => {
     try {
-      const p = await fetch(`${API}/characters/${charId}/profile`).then(r => r.json())
-      // profile.json 只存 visual_anchor 嵌套结构；老数据若有遗留平铺字段也兜底读一次
-      const visual = normalizeVisual(
-        p.visual_anchor ||
-          (p.avatar_role || p.body_type || p.appearance
-            ? {
-                role_tags: p.avatar_role || '',
-                body_tags: p.body_type || '',
-                appearance_tags: p.appearance || ''
-              }
-            : null)
-      )
-      Object.assign(profile, emptyProfile(), p, { visual_anchor: visual })
+      const res = await fetch(`${API}/characters/${encodeURIComponent(charId)}/profile`)
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data.detail || res.statusText || '加载角色资料失败')
+      return applyProfile(data)
     } catch (e) {
       console.error('加载角色资料失败:', e)
+      return null
     }
   }
 
@@ -92,14 +108,12 @@ export function useCharacter() {
   const saveProfile = async () => {
     const charId = activeCharId.value
     if (!charId) {
-      console.error('无法保存：未知角色 ID')
-      return
+      return { ok: false, error: '无法保存：未知角色 ID' }
     }
     const payload = {
       name: profile.name,
       gender: profile.gender,
       avatar: profile.avatar,
-      initial_outfit_tags: profile.initial_outfit_tags || '',
       initial_scene: {
         concept: profile.initial_scene?.concept || '',
         opening_mode: profile.initial_scene?.opening_mode || 'character_first',
@@ -111,14 +125,23 @@ export function useCharacter() {
         appearance_tags: profile.visual_anchor?.appearance_tags || ''
       }
     }
-    const res = await fetch(`${API}/characters/${charId}/profile`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    })
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}))
-      console.error('保存失败:', res.status, err.detail || res.statusText)
+    try {
+      const res = await fetch(`${API}/characters/${encodeURIComponent(charId)}/profile`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        return { ok: false, error: data.detail || res.statusText || '保存角色资料失败' }
+      }
+      const savedProfile = applyProfile(data.profile || payload)
+      window.dispatchEvent(new CustomEvent('character-profile-updated', {
+        detail: { character: charId, profile: savedProfile }
+      }))
+      return { ok: true, profile: savedProfile }
+    } catch (error) {
+      return { ok: false, error: error?.message || '无法连接后端' }
     }
   }
 
@@ -143,8 +166,19 @@ export function useCharacter() {
   }
 
   const clearCharacterRecords = async (name) => {
-    const res = await fetch(`${API}/characters/${encodeURIComponent(name)}/memory/reset`, { method: 'POST' })
-    return res.ok
+    try {
+      const res = await fetch(`${API}/characters/${encodeURIComponent(name)}/memory/reset`, { method: 'POST' })
+      const data = await res.json().catch(() => ({}))
+      return {
+        ok: res.ok,
+        error: data.detail || res.statusText || '清除记录失败'
+      }
+    } catch (error) {
+      return {
+        ok: false,
+        error: error?.message || '无法连接后端'
+      }
+    }
   }
 
   return {

@@ -1,22 +1,1688 @@
 [
   {
-    "prompt": "rating:sensitive, bedroom, evening, warm_lighting, legs_extended, feet_forward, feet_focus, looking_at_viewer, shy_expression, blushing, medium_shot, indoors, white_shirt, black_pleated_skirt, black_mary_jane_shoes, white_thighhighs, silver_heart_necklace, black_bell_collar, sitting, masterpiece, best quality, amazing quality",
-    "image_url": "/static/xiaowen/images/xiaowen_00005_.png",
-    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\xiaowen\\images\\xiaowen_00005_.png"
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, large breasts, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, navy cardigan, navy pleated skirt, white knee high socks, brown school loafers, navy hair ribbon, medium_shot, front_view, sitting at desk, looking up, holding pen, slightly surprised expression, sitting at a wooden desk with an open notebook, looking toward the classroom door, empty classroom, rows of wooden desks, warm sunset light through windows, empty classroom, rows of wooden desks, warm golden sunset light streaming through windows",
+    "image_url": "/static/xiaowen/images/xiaowen_00121_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\xiaowen\\images\\xiaowen_00121_.png",
+    "generation": {
+      "job_id": "4aa342926a9a4429a6e763a01ceea6df",
+      "state_version": 1,
+      "render_intent": "放学后的教室里，小雯坐在课桌前写作业，听到学姐的脚步声抬起头来",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "front_view",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "sitting at desk",
+            "looking up",
+            "holding pen",
+            "slightly surprised expression"
+          ],
+          "text": "sitting at a wooden desk with an open notebook, looking toward the classroom door"
+        },
+        "environment": "empty classroom, rows of wooden desks, warm golden sunset light streaming through windows"
+      }
+    }
   },
   {
-    "prompt": "rating:sensitive, sitting_on_bed, bedroom, warm_lighting, evening, legs_extended, feet_forward, feet_focus, looking_at_viewer, shy_expression, blushing, averted_eyes, medium_shot, indoors, white_shirt, black_pleated_skirt, barefoot, silver_heart_necklace, black_bell_collar, masterpiece, best quality, amazing quality",
-    "image_url": "/static/xiaowen/images/xiaowen_00006_.png",
-    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\xiaowen\\images\\xiaowen_00006_.png"
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, large breasts, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, navy cardigan, navy pleated skirt, white knee high socks, brown school loafers, navy hair ribbon, full_shot, front_view, standing, looking_scared, clutching_backpack_straps, backing_away, three delinquent boys blocking the path ahead, one reaching out a hand toward her, narrow alley, graffiti walls, dim street lamps, narrow alley entrance, graffiti-covered walls, dim yellow street lamp light, dusk sky",
+    "image_url": "/static/xiaowen/images/xiaowen_00122_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\xiaowen\\images\\xiaowen_00122_.png",
+    "generation": {
+      "job_id": "de5ac3c2f8c2457180cda335f9eb98bb",
+      "state_version": 2,
+      "render_intent": "放学回家路上，小雯在小巷口被几个混混拦住搭讪，神情紧张不安",
+      "shot": {
+        "camera": {
+          "view": "full_shot",
+          "angle": "front_view",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "standing",
+            "looking_scared",
+            "clutching_backpack_straps",
+            "backing_away"
+          ],
+          "text": "three delinquent boys blocking the path ahead, one reaching out a hand toward her"
+        },
+        "environment": "narrow alley entrance, graffiti-covered walls, dim yellow street lamp light, dusk sky"
+      }
+    }
   },
   {
-    "prompt": "rating:sensitive, sitting, legs_spread, feet_focus, close-up, bedroom, warm_lighting, shy_expression, blushing, averted_eyes, indoors, evening, white_shirt, black_pleated_skirt, barefoot, silver_heart_necklace, black_bell_collar, masterpiece, best quality, amazing quality",
-    "image_url": "/static/xiaowen/images/xiaowen_00007_.png",
-    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\xiaowen\\images\\xiaowen_00007_.png"
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, large breasts, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, navy cardigan, navy pleated skirt, white knee high socks, brown school loafers, navy hair ribbon, medium_shot, front_view, standing, holding_school_bag_strap, looking_forward, wearing_school_uniform, standing at the alley entrance, looking toward the学姐 ahead, narrow alley, graffiti walls, afternoon sunlight, narrow alley, graffiti-covered walls, warm afternoon sunlight casting long shadows",
+    "image_url": "/static/xiaowen/images/xiaowen_00123_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\xiaowen\\images\\xiaowen_00123_.png",
+    "generation": {
+      "job_id": "7a62a57a577d41cf86b12a24f57a17ac",
+      "state_version": 3,
+      "render_intent": "第二天下午放学后，我背着书包路过那条窄巷，看到学姐独自站在午后的阳光里，混混们已经不见了。",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "front_view",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "standing",
+            "holding_school_bag_strap",
+            "looking_forward",
+            "wearing_school_uniform"
+          ],
+          "text": "standing at the alley entrance, looking toward the学姐 ahead"
+        },
+        "environment": "narrow alley, graffiti-covered walls, warm afternoon sunlight casting long shadows"
+      }
+    }
   },
   {
-    "prompt": "i-36 (kancolle), kantai collection, blue eyes, grey hair, short hair, twintails, short twintails, rating:sensitive, standing, showing_stomach, midriff, shy_expression, blushing, averted_eyes, upper_body, bedroom, warm_lighting, evening, indoors, white_shirt, black_pleated_skirt, barefoot, silver_heart_necklace, black_bell_collar, masterpiece, best quality, amazing quality",
-    "image_url": "/static/xiaowen/images/xiaowen_00008_.png",
-    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\xiaowen\\images\\xiaowen_00008_.png"
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, large breasts, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, navy cardigan, navy pleated skirt, white knee high socks, brown school loafers, navy hair ribbon, medium_shot, from_side, sitting_at_desk, looking_to_the_side, thoughtful, holding a pen loosely, fingers lightly touching the zipper of the pencil case, classroom with morning sunlight, desks arranged in rows, blackboard with chalk writings, classroom, morning sunlight streaming through windows, desks with scattered textbooks, blackboard in the background",
+    "image_url": "/static/xiaowen/images/xiaowen_00124_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\xiaowen\\images\\xiaowen_00124_.png",
+    "generation": {
+      "job_id": "a1573d7d4fd24115945e4915a56d6743",
+      "state_version": 4,
+      "render_intent": "第二天早上，小雯坐在教室里听到同学们议论学姐昨晚一个人单挑混混的事，心里泛起复杂的情绪",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "from_side",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "sitting_at_desk",
+            "looking_to_the_side",
+            "thoughtful"
+          ],
+          "text": "holding a pen loosely, fingers lightly touching the zipper of the pencil case"
+        },
+        "environment": "classroom, morning sunlight streaming through windows, desks with scattered textbooks, blackboard in the background"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, large breasts, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, navy cardigan, navy pleated skirt, white knee high socks, brown school loafers, navy hair ribbon, medium_shot, front_view, standing, holding_bag, looking_forward, slight_smile, holding a schoolbag with both arms, walking toward the school gate, school gate with iron railings, afternoon golden sunlight, students trickling out in uniforms, school gate at dusk, warm golden sunlight, iron railings",
+    "image_url": "/static/xiaowen/images/xiaowen_00125_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\xiaowen\\images\\xiaowen_00125_.png",
+    "generation": {
+      "job_id": "9200e37e96b34c8187ad89abe253bc19",
+      "state_version": 5,
+      "render_intent": "放学后校门口，小雯抱着书包走向等待的学姐，傍晚暖光下带着一点紧张和害羞的神情",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "front_view",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "standing",
+            "holding_bag",
+            "looking_forward",
+            "slight_smile"
+          ],
+          "text": "holding a schoolbag with both arms, walking toward the school gate"
+        },
+        "environment": "school gate at dusk, warm golden sunlight, iron railings"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, large breasts, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, navy cardigan, navy pleated skirt, white knee high socks, brown school loafers, navy hair ribbon, full_shot, front_view, standing, holding_bag, looking_forward, standing at the school gate with a schoolbag in both arms, a slightly furrowed brow, school gate with iron railings, afternoon golden sunlight, bulletin boards with sports event posters, school gate with iron railings, afternoon golden sunlight, bulletin boards with sports posters in background",
+    "image_url": "/static/xiaowen/images/xiaowen_00126_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\xiaowen\\images\\xiaowen_00126_.png",
+    "generation": {
+      "job_id": "6628a12f231d48439e051a64e0edf61a",
+      "state_version": 6,
+      "render_intent": "运动会报名期间放学后，小雯抱着书包走出校门，眉头微蹙，心里惦记着要报什么项目，正好看到学姐靠在栏杆边",
+      "shot": {
+        "camera": {
+          "view": "full_shot",
+          "angle": "front_view",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "standing",
+            "holding_bag",
+            "looking_forward"
+          ],
+          "text": "standing at the school gate with a schoolbag in both arms, a slightly furrowed brow"
+        },
+        "environment": "school gate with iron railings, afternoon golden sunlight, bulletin boards with sports posters in background"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, large breasts, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, white cotton t shirt, black sports shorts, white ankle socks, white running shoes, navy hair ribbon, medium_shot, front_view, standing, looking_around, nervous_smile, standing on the red running track, hands clasped together in front, glancing around expectantly, red running track with white lane markings, afternoon golden sunlight, rows of bleachers beside the track, school track field, afternoon golden sunlight streaming through trees, long shadows on the red track",
+    "image_url": "/static/xiaowen/images/xiaowen_00127_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\xiaowen\\images\\xiaowen_00127_.png",
+    "generation": {
+      "job_id": "94e7aa1c4bec464caed27a1134c529af",
+      "state_version": 8,
+      "render_intent": "小雯换上运动服来到操场，等待学姐开始第一次长跑训练，心情紧张又带着期待",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "front_view",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "standing",
+            "looking_around",
+            "nervous_smile"
+          ],
+          "text": "standing on the red running track, hands clasped together in front, glancing around expectantly"
+        },
+        "environment": "school track field, afternoon golden sunlight streaming through trees, long shadows on the red track"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, large breasts, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, white cotton t shirt, black sports shorts, white ankle socks, white running shoes, navy hair ribbon, full_shot, from_side, running, looking_ahead, confident_posture, arms swinging in proper form, legs striding steadily on the red track, red running track under late afternoon sun, rows of empty bleachers, tall trees casting long shadows across the field, school track field, late afternoon golden sunlight, long shadows stretching across the跑道",
+    "image_url": "/static/xiaowen/images/xiaowen_00128_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\xiaowen\\images\\xiaowen_00128_.png",
+    "generation": {
+      "job_id": "d910f1e0fdd74a18baa4529ef373c842",
+      "state_version": 9,
+      "render_intent": "连续训练一周后，小雯的长跑进步显著，在夕阳下的操场上自信奔跑，展现出比一周前更从容有力的姿态",
+      "shot": {
+        "camera": {
+          "view": "full_shot",
+          "angle": "from_side",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "running",
+            "looking_ahead",
+            "confident_posture"
+          ],
+          "text": "arms swinging in proper form, legs striding steadily on the red track"
+        },
+        "environment": "school track field, late afternoon golden sunlight, long shadows stretching across the跑道"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, large breasts, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, white cotton t shirt, black sports shorts, white ankle socks, white running shoes, navy hair ribbon, full_shot, front_view, standing_at_start_line, looking_forward_determined, clenching_fists, standing on the red track with one foot slightly forward, body leaning into ready position, red and white banners strung across the running track, crowded bleachers with cheering students, bright morning sun over the athletic field, school sports field, bright morning sunlight, red and white banners overhead, crowded bleachers in the background",
+    "image_url": "/static/xiaowen/images/xiaowen_00129_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\xiaowen\\images\\xiaowen_00129_.png",
+    "generation": {
+      "job_id": "152f487ac46842c59a2415c02e781397",
+      "state_version": 10,
+      "render_intent": "运动会第一天上午，小雯站在红色跑道的起跑线前，准备参加八百米长跑比赛。她穿着白色T恤和黑色运动短裤，扎着海军蓝发带，表情紧张但坚定。身后是挤满观众的看台和飘扬的彩旗。",
+      "shot": {
+        "camera": {
+          "view": "full_shot",
+          "angle": "front_view",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "standing_at_start_line",
+            "looking_forward_determined",
+            "clenching_fists"
+          ],
+          "text": "standing on the red track with one foot slightly forward, body leaning into ready position"
+        },
+        "environment": "school sports field, bright morning sunlight, red and white banners overhead, crowded bleachers in the background"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, large breasts, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, white cotton t shirt, black sports shorts, white ankle socks, white running shoes, navy hair ribbon, medium_shot, front_view, pov, hugging, resting_head_on_shoulder, blushing, closed_eyes, gentle_smile, holding_onto_clothing, 学姐的双臂从正面环抱住小雯，小雯把脸轻轻靠在学姐肩头，一只手攥着学姐后背的运动服布料，指尖微微发颤, red and white banners strung across the running track, crowded bleachers with cheering students, bright morning sun over the athletic field, school running track, bright morning sunlight, red跑道 surface, blurred crowd and banners in background",
+    "image_url": "/static/xiaowen/images/xiaowen_00130_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\xiaowen\\images\\xiaowen_00130_.png",
+    "generation": {
+      "job_id": "5d1dc945ed4a4834908cff18852abe82",
+      "state_version": 10,
+      "render_intent": "运动会八百米比赛刚结束，学姐激动地冲上来紧紧拥抱小雯，小雯害羞又安心地回应这个拥抱",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "front_view",
+          "pov": true
+        },
+        "action": {
+          "tags": [
+            "hugging",
+            "resting_head_on_shoulder",
+            "blushing",
+            "closed_eyes",
+            "gentle_smile",
+            "holding_onto_clothing"
+          ],
+          "text": "学姐的双臂从正面环抱住小雯，小雯把脸轻轻靠在学姐肩头，一只手攥着学姐后背的运动服布料，指尖微微发颤"
+        },
+        "environment": "school running track, bright morning sunlight, red跑道 surface, blurred crowd and banners in background"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, large breasts, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, white cotton t shirt, black sports shorts, white ankle socks, white running shoes, navy hair ribbon, medium_shot, front_view, standing, looking_to_the_side, clutching_clothes, frowning_slightly, overhearing whispers from a small group of girls nearby, classroom doors lining the hallway with posters from yesterday's events, students gathered in small groups whispering, morning sunlight streaming through tall windows, school hallway, bright morning sunlight through tall windows, posters on walls, students in small groups whispering",
+    "image_url": "/static/xiaowen/images/xiaowen_00131_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\xiaowen\\images\\xiaowen_00131_.png",
+    "generation": {
+      "job_id": "c7ec8ad8d363464390a3b891c3b85456",
+      "state_version": 11,
+      "render_intent": "运动会第二天上午，小雯穿着运动服走在教学楼走廊里，听到旁边几个女生聚在一起窃窃私语传学姐的谣言，脚步顿住，神情不安。",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "front_view",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "standing",
+            "looking_to_the_side",
+            "clutching_clothes",
+            "frowning_slightly"
+          ],
+          "text": "overhearing whispers from a small group of girls nearby"
+        },
+        "environment": "school hallway, bright morning sunlight through tall windows, posters on walls, students in small groups whispering"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, large breasts, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, white cotton t shirt, black sports shorts, white ankle socks, white running shoes, navy hair ribbon, medium_shot, from_side, standing, looking_toward_distance, gripping_sports_shorts_hem, watching from the corner as someone walks out of the office door, closed office door with frosted glass, empty corner bench near the stairwell, morning sunlight casting long shadows on the floor, school hallway corner, frosted glass office door, morning sunlight streaming through tall windows, empty corridor",
+    "image_url": "/static/xiaowen/images/xiaowen_00132_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\xiaowen\\images\\xiaowen_00132_.png",
+    "generation": {
+      "job_id": "12e38b18520042049fc2efa4117af19c",
+      "state_version": 12,
+      "render_intent": "小雯躲在走廊转角，远远看到学姐低着头从教师办公室走出来，阳光透过窗户洒在空旷的走廊上",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "from_side",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "standing",
+            "looking_toward_distance",
+            "gripping_sports_shorts_hem"
+          ],
+          "text": "watching from the corner as someone walks out of the office door"
+        },
+        "environment": "school hallway corner, frosted glass office door, morning sunlight streaming through tall windows, empty corridor"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, large breasts, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, navy school vest, navy pleated school skirt, white knee high socks, black leather loafers, navy hair ribbon, medium_shot, from_side, sitting_at_desk, holding_pen, looking_down, slightly_blushing, gripping the pen tightly with both hands over an open notebook, rows of classroom windows reflecting afternoon sunlight, students gathering in small groups near the notice board, a few phones being passed around with hushed whispers, classroom in the afternoon, warm sunlight streaming through the window, shadows of students gathering near the hallway visible",
+    "image_url": "/static/xiaowen/images/xiaowen_00133_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\xiaowen\\images\\xiaowen_00133_.png",
+    "generation": {
+      "job_id": "50f85aa17a6e4ed1aa0b69d3cc419432",
+      "state_version": 14,
+      "render_intent": "自习课上，小雯穿着校服坐在课桌前，低头假装写作业，但能看出她心神不宁——走廊上传来同学们关于论坛照片和谣言的窃窃私语，她握着笔却一个字也写不进去，耳根泛红。",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "from_side",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "sitting_at_desk",
+            "holding_pen",
+            "looking_down",
+            "slightly_blushing"
+          ],
+          "text": "gripping the pen tightly with both hands over an open notebook"
+        },
+        "environment": "classroom in the afternoon, warm sunlight streaming through the window, shadows of students gathering near the hallway visible"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, large breasts, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, navy school vest, navy pleated school skirt, white knee high socks, black leather loafers, navy hair ribbon, full_shot, from_back, walking, carrying_backpack, looking_back_slightly, a girl in school uniform walking ahead with backpack, another girl in same uniform catching up from behind, after sunset glow casting long shadows on the street, students gradually dispersing from the school gate, street lamps beginning to flicker on at dusk, school gate street at dusk, warm golden sunset light, long shadows on the pavement, street lamps starting to",
+    "image_url": "/static/xiaowen/images/xiaowen_00134_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\xiaowen\\images\\xiaowen_00134_.png",
+    "generation": {
+      "job_id": "086687f42a5843e3938f60e184a3aac4",
+      "state_version": 15,
+      "render_intent": "放学后的傍晚，小雯在校门口看到学姐一个人背着书包独自走着的背影，犹豫了一下还是追上去打招呼",
+      "shot": {
+        "camera": {
+          "view": "full_shot",
+          "angle": "from_back",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "walking",
+            "carrying_backpack",
+            "looking_back_slightly"
+          ],
+          "text": "a girl in school uniform walking ahead with backpack, another girl in same uniform catching up from behind"
+        },
+        "environment": "school gate street at dusk, warm golden sunset light, long shadows on the pavement, street lamps starting to"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, large breasts, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, navy school vest, navy pleated school skirt, white knee high socks, black leather loafers, navy hair ribbon, medium_shot, from_side, hugging, crouching, comforting, crying, sunset, the junior is holding the senior in a warm embrace, the senior's face buried in the junior's shoulder, one hand gently patting the senior's back, after sunset glow casting long shadows on the street, students gradually dispersing from the school gate, street lamps beginning to flicker on at dusk, street corner near school gate, after sunset glow casting long warm shadows, golden evening light, empty street with",
+    "image_url": "/static/xiaowen/images/xiaowen_00135_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\xiaowen\\images\\xiaowen_00135_.png",
+    "generation": {
+      "job_id": "9e34b2eed034499e9a90dbe1fffc56b2",
+      "state_version": 15,
+      "render_intent": "学姐在情绪崩溃后主动请求一个拥抱，我蹲下身将她环入怀中，让她的额头抵在我的肩窝。夕阳的金色光线温柔地笼罩着两个人，这是一个用拥抱回应信任与脆弱的温暖瞬间。",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "from_side",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "hugging",
+            "crouching",
+            "comforting",
+            "crying",
+            "sunset"
+          ],
+          "text": "the junior is holding the senior in a warm embrace, the senior's face buried in the junior's shoulder, one hand gently patting the senior's back"
+        },
+        "environment": "street corner near school gate, after sunset glow casting long warm shadows, golden evening light, empty street with"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, large breasts, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, navy school vest, navy pleated school skirt, white knee high socks, black leather loafers, navy hair ribbon, medium_shot, front_view, standing, smiling, holding_school_bag, looking_at_someone, standing side by side under the plane trees near the school gate, autumn leaves falling around, golden autumn leaves falling from plane trees by the school gate, deep orange sunset light filtering through thinning branches, students walking home in small groups kicking fallen leaves, school gate at dusk, plane trees with golden leaves, deep orange sunset light, fallen leaves on the ground",
+    "image_url": "/static/xiaowen/images/xiaowen_00136_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\xiaowen\\images\\xiaowen_00136_.png",
+    "generation": {
+      "job_id": "910dbef2cadd475497479e76cc390249",
+      "state_version": 16,
+      "render_intent": "一个月后的深秋傍晚，我和丽丽在校门口的梧桐树下相遇，已经习惯了彼此陪伴的日常",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "front_view",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "standing",
+            "smiling",
+            "holding_school_bag",
+            "looking_at_someone"
+          ],
+          "text": "standing side by side under the plane trees near the school gate, autumn leaves falling around"
+        },
+        "environment": "school gate at dusk, plane trees with golden leaves, deep orange sunset light, fallen leaves on the ground"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, large breasts, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, navy school vest, navy pleated school skirt, white knee high socks, black leather loafers, navy hair ribbon, medium_shot, front_view, standing, arm_in_arm, facing_camera, calm_expression, being photographed by other students with phones, small karaoke booth interior warm light, warm yellow light through sticker-covered glass door of a small karaoke booth, faded headphones and old microphone stands in tiny transparent booths, falling plane leaves visible through the alley window, small karaoke booth with warm yellow light, sticker-covered glass door, transparent booth dividers, faded microphone stands on wall,",
+    "image_url": "/static/xiaowen/images/xiaowen_00137_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\xiaowen\\images\\xiaowen_00137_.png",
+    "generation": {
+      "job_id": "dedc57c57fb9401b9f2ba38ff913819e",
+      "state_version": 17,
+      "render_intent": "在投币唱歌店里被造谣者拍照起哄说蕾丝的时刻，小雯站在丽丽身边没有躲开，平静地回应对方",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "front_view",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "standing",
+            "arm_in_arm",
+            "facing_camera",
+            "calm_expression"
+          ],
+          "text": "being photographed by other students with phones, small karaoke booth interior warm light"
+        },
+        "environment": "small karaoke booth with warm yellow light, sticker-covered glass door, transparent booth dividers, faded microphone stands on wall,"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, large breasts, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, cream knit cardigan, navy pleated school skirt, white knee high socks, black leather loafers, navy hair ribbon, medium_shot, from_side, standing, holding_warm_milk_tea, smiling, looking_at_companion, receiving a cup of warm bubble tea from a companion's outstretched hand, cream knit cardigan over school uniform, golden and crimson fallen leaves carpeting the school gate path, faded sunset light filtering through nearly bare branches, chill autumn breeze rustling piles of fallen leaves, school gate, fallen golden and crimson plane leaves on the ground, bare tree branches, faded sunset light, chill",
+    "image_url": "/static/xiaowen/images/xiaowen_00138_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\xiaowen\\images\\xiaowen_00138_.png",
+    "generation": {
+      "job_id": "4cf8f0f154cc491ebb439c912d56d756",
+      "state_version": 19,
+      "render_intent": "一个月后深秋傍晚，小雯在校门口的梧桐树下接过学姐递来的温热奶茶，两人相视一笑",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "from_side",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "standing",
+            "holding_warm_milk_tea",
+            "smiling",
+            "looking_at_companion"
+          ],
+          "text": "receiving a cup of warm bubble tea from a companion's outstretched hand, cream knit cardigan over school uniform"
+        },
+        "environment": "school gate, fallen golden and crimson plane leaves on the ground, bare tree branches, faded sunset light, chill"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, large breasts, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, thick navy wool winter coat, navy pleated school skirt, white knee high socks, black leather loafers, navy hair ribbon, medium_shot, front_view, standing, holding_backpack_strap, looking_up, slightly_blushing, holding a warm milk tea in one hand, breath visible in the cold air, grey winter dusk sky with bare branches against it, cold wind stirring the last withered leaves on the ground, early streetlights casting pale yellow light on frosted pavement, school gate at dusk, bare plane tree branches against grey winter sky, streetlamp casting pale yellow light, frost",
+    "image_url": "/static/xiaowen/images/xiaowen_00139_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\xiaowen\\images\\xiaowen_00139_.png",
+    "generation": {
+      "job_id": "79ca96e79389479cbdaa930258e6456c",
+      "state_version": 21,
+      "render_intent": "初冬傍晚，在校门口的梧桐树下穿着厚羊毛外套向丽丽提出借住请求，表情带着犹豫和紧张的期待，呼出的气在冷空气中化成白雾",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "front_view",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "standing",
+            "holding_backpack_strap",
+            "looking_up",
+            "slightly_blushing"
+          ],
+          "text": "holding a warm milk tea in one hand, breath visible in the cold air"
+        },
+        "environment": "school gate at dusk, bare plane tree branches against grey winter sky, streetlamp casting pale yellow light, frost"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, large breasts, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, cream knit cardigan, navy pleated school skirt, white knee high socks, black leather loafers, navy hair ribbon, full_shot, front_view, standing_at_doorway, holding_bag, surprised_looking, standing still at the entrance, eyes wide, cheeks flushing as she takes in the messy room, small cramped studio apartment with basic open kitchen, messy floor with scattered magazines near the bed, single bed with rumpled sheets and a silicone toy left on it, small studio apartment, dim warm overhead light, basic kitchen unit on the side, magazines scattered on the floor",
+    "image_url": "/static/xiaowen/images/xiaowen_00140_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\xiaowen\\images\\xiaowen_00140_.png",
+    "generation": {
+      "job_id": "ff1a7becd9f848da905a3b5eab6223b3",
+      "state_version": 23,
+      "render_intent": "小雯第一次踏入学姐家，看到房间里散落的杂志和床上未收拾的物品时，站在门口愣住的瞬间——尴尬、害羞又不知所措",
+      "shot": {
+        "camera": {
+          "view": "full_shot",
+          "angle": "front_view",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "standing_at_doorway",
+            "holding_bag",
+            "surprised_looking"
+          ],
+          "text": "standing still at the entrance, eyes wide, cheeks flushing as she takes in the messy room"
+        },
+        "environment": "small studio apartment, dim warm overhead light, basic kitchen unit on the side, magazines scattered on the floor"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, large breasts, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, white wool tee, shorts, navy hair ribbon, barefoot, full_shot, front_view, standing, just_stepped_out_of_bathroom, slightly_wet_hair, looking_at_viewer, standing at the bathroom doorway, hands lightly gripping the hem of the borrowed white wool tee, hair still slightly damp, warm steam rising around, small cramped studio apartment with basic open kitchen, messy floor with scattered magazines near the bed, single bed with rumpled sheets and a silicone toy left on it, small studio apartment, bathroom doorway, warm yellow overhead light, tiled floor visible, cozy dim atmosphere",
+    "image_url": "/static/xiaowen/images/xiaowen_00141_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\xiaowen\\images\\xiaowen_00141_.png",
+    "generation": {
+      "job_id": "b1405333c0884ad2a4a1b6da80961057",
+      "state_version": 24,
+      "render_intent": "洗完澡后穿着学姐借的白色羊毛T和短裤，带着一身温热的水汽从浴室走出来，站在学姐家的小单间里",
+      "shot": {
+        "camera": {
+          "view": "full_shot",
+          "angle": "front_view",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "standing",
+            "just_stepped_out_of_bathroom",
+            "slightly_wet_hair",
+            "looking_at_viewer"
+          ],
+          "text": "standing at the bathroom doorway, hands lightly gripping the hem of the borrowed white wool tee, hair still slightly damp, warm steam rising around"
+        },
+        "environment": "small studio apartment, bathroom doorway, warm yellow overhead light, tiled floor visible, cozy dim atmosphere"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, large breasts, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, white wool tee, shorts, barefoot, medium_shot, front_view, squatting, wet_hair, looking_up, shy_smile, fidgeting with the hem of the borrowed white wool tee with both hands, water droplets still on the tips of the hair, small cramped studio apartment with basic open kitchen, messy floor with scattered magazines near the bed, single bed with rumpled sheets and a silicone toy left on it, small cramped studio apartment, warm yellow lamplight, single bed with rumpled sheets beside her",
+    "image_url": "/static/xiaowen/images/xiaowen_00142_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\xiaowen\\images\\xiaowen_00142_.png",
+    "generation": {
+      "job_id": "ab5a7e55b16b402a9af70a55e5f797d2",
+      "state_version": 25,
+      "render_intent": "小雯刚洗完澡，穿着学姐借的白色羊毛T恤和短裤，发尾还带着湿气，赤着脚蹲在床前，仰头看着坐在床沿的学姐，害羞但温柔地提议一起睡床上取暖。",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "front_view",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "squatting",
+            "wet_hair",
+            "looking_up",
+            "shy_smile",
+            "barefoot"
+          ],
+          "text": "fidgeting with the hem of the borrowed white wool tee with both hands, water droplets still on the tips of the hair"
+        },
+        "environment": "small cramped studio apartment, warm yellow lamplight, single bed with rumpled sheets beside her"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, large breasts, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, white wool tee, shorts, barefoot, medium_shot, front_view, standing, turning_head, one_hand_on_fridge_door, standing by the small open kitchen, one hand on the fridge door handle, turning head to look back with a gentle smile, small cramped studio apartment with warm yellow light, simple open kitchen with a pot of leftover soup on the stove, single bed with neatly folded extra blanket, small studio apartment kitchen corner, warm yellow overhead light, simple counter with a pot and two bowls, cozy",
+    "image_url": "/static/xiaowen/images/xiaowen_00143_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\xiaowen\\images\\xiaowen_00143_.png",
+    "generation": {
+      "job_id": "cb8d0d0d5e274275a80bb40c40eebe13",
+      "state_version": 26,
+      "render_intent": "第二天晚上回到学姐家，穿着借穿的白色羊毛T和短裤，站在小厨房边打开冰箱问学姐想吃什么，暖黄色灯光下的温馨日常",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "front_view",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "standing",
+            "turning_head",
+            "one_hand_on_fridge_door"
+          ],
+          "text": "standing by the small open kitchen, one hand on the fridge door handle, turning head to look back with a gentle smile"
+        },
+        "environment": "small studio apartment kitchen corner, warm yellow overhead light, simple counter with a pot and two bowls, cozy"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, large breasts, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, white wool tee, shorts, barefoot, medium_shot, from_side, hugging_while_lying, intimate_embrace, shy, the younger girl is held close against the older girl's chest, one hand lightly gripping the older girl's sleep shirt fabric at the back, face, small cramped studio apartment with warm yellow light, simple open kitchen with a pot of leftover soup on the stove, single bed with neatly folded extra blanket, small studio apartment bedroom, silvery moonlight streaming through the window, warm blanket covering both figures, soft shadows on",
+    "image_url": "/static/xiaowen/images/xiaowen_00144_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\xiaowen\\images\\xiaowen_00144_.png",
+    "generation": {
+      "job_id": "e63e545dfe10412c8cc54e2eb453eaf4",
+      "state_version": 26,
+      "render_intent": "月光下学姐没穿bra紧贴着小雯，小雯害羞但没有推开，两人在被窝里相拥的亲密时刻",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "from_side",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "hugging_while_lying",
+            "intimate_embrace",
+            "shy"
+          ],
+          "text": "the younger girl is held close against the older girl's chest, one hand lightly gripping the older girl's sleep shirt fabric at the back, face"
+        },
+        "environment": "small studio apartment bedroom, silvery moonlight streaming through the window, warm blanket covering both figures, soft shadows on"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, large breasts, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, white wool tee, shorts, barefoot, medium_shot, from_side, bending_over, reaching_out_hand, worried_expression, gently touching a sleeping girl's forehead with the back of her hand, small cramped studio apartment with dim warm yellow light, messy bed with tangled blanket where someone is resting, open kitchen with unwashed bowl in the sink, small cramped studio apartment with dim warm yellow light, messy bed with tangled blanket, an unwashed bowl in",
+    "image_url": "/static/xiaowen/images/xiaowen_00145_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\xiaowen\\images\\xiaowen_00145_.png",
+    "generation": {
+      "job_id": "b9af61a50d9a4fdc9e25ba855f0f0eb1",
+      "state_version": 27,
+      "render_intent": "小雯放学回到学姐家，发现学姐发烧躺在床上，弯腰伸手探她额头的温度",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "from_side",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "bending_over",
+            "reaching_out_hand",
+            "worried_expression"
+          ],
+          "text": "gently touching a sleeping girl's forehead with the back of her hand"
+        },
+        "environment": "small cramped studio apartment with dim warm yellow light, messy bed with tangled blanket, an unwashed bowl in"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, large breasts, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, white wool tee, shorts, barefoot, medium_shot, from_side, standing_by_stove, looking_back, holding_ladle, standing at the small kitchen counter, looking back toward the bed where someone is sleeping under the blanket, small cramped studio apartment with pale morning light through the window, messy bed with tangled blanket, half-finished bowl of congee on the nightstand, small cramped studio apartment, pale morning light filtering through the window, steam rising from a pot on the",
+    "image_url": "/static/xiaowen/images/xiaowen_00146_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\xiaowen\\images\\xiaowen_00146_.png",
+    "generation": {
+      "job_id": "95c6be7c9c4a4c80b1332254fc357d44",
+      "state_version": 28,
+      "render_intent": "清晨小雯在学姐家的小厨房煮粥，回头望向床上还在熟睡的学姐，内心犹豫是否要回家",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "from_side",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "standing_by_stove",
+            "looking_back",
+            "holding_ladle"
+          ],
+          "text": "standing at the small kitchen counter, looking back toward the bed where someone is sleeping under the blanket"
+        },
+        "environment": "small cramped studio apartment, pale morning light filtering through the window, steam rising from a pot on the"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, large breasts, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, school blazer, navy school skirt, black opaque tights, black leather school shoes, grey wool scarf, school bag, medium_shot, front_view, pov, standing, looking_up, holding_books, a girl in school uniform leaning against the windowsill at the far end of the corridor, looking back with a faint smile, winter morning light streaming through corridor windows, empty hallway with flecks of dust floating in the sunbeams, notice board with old posters, school corridor, pale winter morning light streaming through tall windows, dust particles floating in the sunbeams, empty hallway",
+    "image_url": "/static/xiaowen/images/xiaowen_00147_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\xiaowen\\images\\xiaowen_00147_.png",
+    "generation": {
+      "job_id": "6ee9606263e8401993c61965be86e338",
+      "state_version": 30,
+      "render_intent": "半个月后，小雯在学校走廊拐角处，看到久未出现的丽丽靠在窗台边，两人隔着一段距离对视的瞬间",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "front_view",
+          "pov": true
+        },
+        "action": {
+          "tags": [
+            "standing",
+            "looking_up",
+            "holding_books"
+          ],
+          "text": "a girl in school uniform leaning against the windowsill at the far end of the corridor, looking back with a faint smile"
+        },
+        "environment": "school corridor, pale winter morning light streaming through tall windows, dust particles floating in the sunbeams, empty hallway"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, large breasts, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, school blazer, navy school skirt, black opaque tights, black leather school shoes, grey wool scarf, school bag, medium_shot, front_view, sitting, smiling, holding_chopsticks, xiao wen sits at a small plastic table, holding a pair of chopsticks in one hand and looking warmly at the person across the table, warm yellow glow of skewer stall lights in winter night, steam rising from grill with cumin and chili aroma, plastic stools and small fold-out tables on the pavement, night street stall, warm yellow glow of skewer grill, steam rising with cumin aroma, two small stools and",
+    "image_url": "/static/xiaowen/images/xiaowen_00148_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\xiaowen\\images\\xiaowen_00148_.png",
+    "generation": {
+      "job_id": "c2f5d872b75f4e52a269c51a58abcbdb",
+      "state_version": 31,
+      "render_intent": "初冬夜晚，街角烤串摊暖黄色的灯光下，小雯和学姐面对面坐在小桌前，桌上摆着汽水和刚上的烤串，半个月后重新在秘密基地相聚的温暖时刻",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "front_view",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "sitting",
+            "smiling",
+            "holding_chopsticks"
+          ],
+          "text": "xiao wen sits at a small plastic table, holding a pair of chopsticks in one hand and looking warmly at the person across the table"
+        },
+        "environment": "night street stall, warm yellow glow of skewer grill, steam rising with cumin aroma, two small stools and"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, large breasts, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, school blazer, navy school skirt, black opaque tights, black leather school shoes, school bag, medium_shot, front_view, standing, looking_at_partner, smiling_gently, standing side by side on the winter night street, grey wool scarf wrapped around the other girl's neck, hands naturally at sides, warm yellow glow of skewer stall lights in winter night, steam rising from grill with cumin and chili aroma, plastic stools and small fold-out tables on the pavement, warm yellow glow of skewer stall lights in winter night, steam rising from grill, pavement with plastic stools",
+    "image_url": "/static/xiaowen/images/xiaowen_00149_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\xiaowen\\images\\xiaowen_00149_.png",
+    "generation": {
+      "job_id": "6a14e986e9b34194a6ee4efe21e76d9a",
+      "state_version": 32,
+      "render_intent": "冬夜烤串摊前，小雯把灰色羊毛围巾给了学姐围上，自己站在靠风那一侧，准备一起走回家",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "front_view",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "standing",
+            "looking_at_partner",
+            "smiling_gently"
+          ],
+          "text": "standing side by side on the winter night street, grey wool scarf wrapped around the other girl's neck, hands naturally at sides"
+        },
+        "environment": "warm yellow glow of skewer stall lights in winter night, steam rising from grill, pavement with plastic stools"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, large breasts, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, school blazer, navy school skirt, black opaque tights, black leather school shoes, school bag, medium_shot, from_side, standing, looking_back, holding_school_bag, standing at the classroom doorway, turning head to look back at the sunlit desks, slanted golden sunset through classroom windows, dust particles dancing in warm afternoon light, desks neatly arranged with scattered textbooks, empty classroom, slanted golden sunset light through windows, dust particles dancing in warm light, desks with scattered textbooks",
+    "image_url": "/static/xiaowen/images/xiaowen_00150_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\xiaowen\\images\\xiaowen_00150_.png",
+    "generation": {
+      "job_id": "42404ec2a3af4eb88e6ea213016ab75c",
+      "state_version": 33,
+      "render_intent": "冬末黄昏，空无一人的教室里，小雯收拾好书包走到门口，回头看了一眼被夕阳铺满的课桌和温暖的光影——这一整个月的平静日常，都沉淀在这道回望的目光里。",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "from_side",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "standing",
+            "looking_back",
+            "holding_school_bag"
+          ],
+          "text": "standing at the classroom doorway, turning head to look back at the sunlit desks"
+        },
+        "environment": "empty classroom, slanted golden sunset light through windows, dust particles dancing in warm light, desks with scattered textbooks"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, large breasts, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, school blazer, navy school skirt, black opaque tights, black leather school shoes, school bag, medium_shot, from_side, hugging, leaning_forward, closing_eyes, the girl rests her forehead against the other's shoulder, receiving a gentle kiss on the brow, slanted golden sunset through classroom windows, dust particles dancing in warm afternoon light, desks neatly arranged with scattered textbooks, school gate at dusk, bare plane tree branches, golden sunset light through winter air",
+    "image_url": "/static/xiaowen/images/xiaowen_00151_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\xiaowen\\images\\xiaowen_00151_.png",
+    "generation": {
+      "job_id": "78c2d54d8a85476a8e89b5e855270e4f",
+      "state_version": 33,
+      "render_intent": "学姐在冬末暮色的梧桐树下轻轻亲吻小雯的额头后，两人相拥的画面——表达终于说清心意后温暖安心的瞬间",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "from_side",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "hugging",
+            "leaning_forward",
+            "closing_eyes"
+          ],
+          "text": "the girl rests her forehead against the other's shoulder, receiving a gentle kiss on the brow"
+        },
+        "environment": "school gate at dusk, bare plane tree branches, golden sunset light through winter air"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, large breasts, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, school blazer, navy school skirt, black opaque tights, black leather school shoes, school bag, full_shot, from_side, walking, holding_hands, looking_ahead, two schoolgirls walking side by side on a quiet winter street, hands clasped together between them, warm streetlamp glow on quiet winter street, bare tree branches against dark night sky, frost on pavement reflecting light, quiet winter street at night, warm yellow streetlamp glow, bare tree branches overhead, frost on pavement reflecting light",
+    "image_url": "/static/xiaowen/images/xiaowen_00152_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\xiaowen\\images\\xiaowen_00152_.png",
+    "generation": {
+      "job_id": "296e4ccac99a4a6da0b74c612dc0c9e2",
+      "state_version": 34,
+      "render_intent": "冬末夜晚，两个穿校服的女生吃完烤串后牵手走在路灯下的街道上，温暖安静的氛围",
+      "shot": {
+        "camera": {
+          "view": "full_shot",
+          "angle": "from_side",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "walking",
+            "holding_hands",
+            "looking_ahead"
+          ],
+          "text": "two schoolgirls walking side by side on a quiet winter street, hands clasped together between them"
+        },
+        "environment": "quiet winter street at night, warm yellow streetlamp glow, bare tree branches overhead, frost on pavement reflecting light"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, large breasts, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, school blazer, navy school skirt, black opaque tights, black leather school shoes, school bag, medium_shot, front_view, hugging, holding_hands, gazing_at_each_other, tender_expression, her arms wrapped around me, my hand gently covering hers, fingers interlaced behind my back, warm streetlamp glow on quiet winter street, bare tree branches against dark night sky, frost on pavement reflecting light, quiet winter street at night, warm orange streetlamp glow, bare tree branches, frost on pavement",
+    "image_url": "/static/xiaowen/images/xiaowen_00153_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\xiaowen\\images\\xiaowen_00153_.png",
+    "generation": {
+      "job_id": "877eafd54c034a679fd605e92a696901",
+      "state_version": 34,
+      "render_intent": "她说出\"我爱你\"之后，我用拥抱和紧扣的手指回应——在这个冬末的路灯下，我们的感情终于被彼此确认。",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "front_view",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "hugging",
+            "holding_hands",
+            "gazing_at_each_other",
+            "tender_expression"
+          ],
+          "text": "her arms wrapped around me, my hand gently covering hers, fingers interlaced behind my back"
+        },
+        "environment": "quiet winter street at night, warm orange streetlamp glow, bare tree branches, frost on pavement"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, large breasts, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, school blazer, navy school skirt, black opaque tights, black leather school shoes, school bag, medium_shot, front_view, holding_drink, holding_hands, standing, smiling, holding a warm milk tea in one hand, fingers lightly interlacing with the other girl's hand, winter afternoon sunlight through bare branches, school gate with students streaming out, thin layer of melting frost on ground, school gate in late winter afternoon, soft golden sunlight through bare branches, thin frost melting on ground",
+    "image_url": "/static/xiaowen/images/xiaowen_00154_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\xiaowen\\images\\xiaowen_00154_.png",
+    "generation": {
+      "job_id": "ca42b994ae5e41169ef5f0ef0183d6de",
+      "state_version": 35,
+      "render_intent": "冬末午后校门口，小雯接过学姐递来的温奶茶，自然勾住手指，准备一起放学回家",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "front_view",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "holding_drink",
+            "holding_hands",
+            "standing",
+            "smiling"
+          ],
+          "text": "holding a warm milk tea in one hand, fingers lightly interlacing with the other girl's hand"
+        },
+        "environment": "school gate in late winter afternoon, soft golden sunlight through bare branches, thin frost melting on ground"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, large breasts, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, white school shirt, navy school skirt, black opaque tights, black leather school shoes, school bag, medium_shot, from_side, standing, tying_apron, looking_to_side, smiling, tying a floral apron around her waist while standing at the kitchen counter, sleeves rolled up to the forearm, cozy living room with worn wooden floor and soft afternoon light, open-plan kitchen corner with stove and small dining table, winter sunset light through curtained window casting warm orange glow, cozy living room kitchen corner, winter sunset light through curtained window casting warm orange glow, wooden floor, small",
+    "image_url": "/static/xiaowen/images/xiaowen_00155_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\xiaowen\\images\\xiaowen_00155_.png",
+    "generation": {
+      "job_id": "3c145f93334f476e9a0e4a6804974527",
+      "state_version": 38,
+      "render_intent": "冬末傍晚小雯家，小雯系着碎花围裙站在厨房灶台边准备做可乐鸡翅，冬末的暮色从窗户透进来，画面温暖安静",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "from_side",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "standing",
+            "tying_apron",
+            "looking_to_side",
+            "smiling"
+          ],
+          "text": "tying a floral apron around her waist while standing at the kitchen counter, sleeves rolled up to the forearm"
+        },
+        "environment": "cozy living room kitchen corner, winter sunset light through curtained window casting warm orange glow, wooden floor, small"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, large breasts, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, cream cotton t shirt, soft gray cotton shorts, barefoot, medium_shot, from_side, sitting_on_sofa, holding_remote, relaxed, casual_at_home, two girls in home clothes sitting close on sofa, one holding remote, TV screen with movie menu in background, cozy living room with worn wooden floor and soft afternoon light, open-plan kitchen corner with stove and small dining table, winter sunset light through curtained window casting warm orange glow, cozy living room, warm white ceiling light, sofa with soft cushions, TV screen showing movie selection, winter evening",
+    "image_url": "/static/xiaowen/images/xiaowen_00156_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\xiaowen\\images\\xiaowen_00156_.png",
+    "generation": {
+      "job_id": "567998e5f3da457ba45560170d280818",
+      "state_version": 39,
+      "render_intent": "洗完澡后穿着家居服，和学姐窝在沙发上准备一起看电影的温暖冬末夜晚",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "from_side",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "sitting_on_sofa",
+            "holding_remote",
+            "relaxed",
+            "casual_at_home"
+          ],
+          "text": "two girls in home clothes sitting close on sofa, one holding remote, TV screen with movie menu in background"
+        },
+        "environment": "cozy living room, warm white ceiling light, sofa with soft cushions, TV screen showing movie selection, winter evening"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, large breasts, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, cream cotton t shirt, soft gray cotton shorts, barefoot, medium_shot, from_side, snuggling_on_sofa, hand_on_chest, watching_tv_together, gentle_touch, wet_hair, senpai guiding my hand to rest on her chest over the gray t-shirt, both lying sideways on the sofa, my cheek near her hair, cozy living room with worn wooden floor and soft afternoon light, open-plan kitchen corner with stove and small dining table, winter sunset light through curtained window casting warm orange glow, cozy living room sofa, warm white ceiling light, winter night visible through dark window, tv screen glowing with",
+    "image_url": "/static/xiaowen/images/xiaowen_00157_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\xiaowen\\images\\xiaowen_00157_.png",
+    "generation": {
+      "job_id": "ef32b9295bb44d76b696b75fe9632b13",
+      "state_version": 39,
+      "render_intent": "冬末夜晚的客厅，我刚洗完澡发尾还湿着，穿着浅灰色棉质家居T恤和短裤。学姐穿着我的同款浅灰色T恤（没穿bra），窝在沙发里和我一起看电影。学姐主动握住我的手，引导我轻轻贴在她胸口——目光交汇间带着害羞却坦然的温度。画面传达的是亲密、试探与信任，暖白色的灯光把整个空间笼成温柔的茧。",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "from_side",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "snuggling_on_sofa",
+            "hand_on_chest",
+            "watching_tv_together",
+            "gentle_touch",
+            "wet_hair"
+          ],
+          "text": "senpai guiding my hand to rest on her chest over the gray t-shirt, both lying sideways on the sofa, my cheek near her hair"
+        },
+        "environment": "cozy living room sofa, warm white ceiling light, winter night visible through dark window, tv screen glowing with"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, large breasts, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, light gray cotton home tee, soft gray cotton lounge shorts, barefoot, medium_shot, from_side, kissing, leaning_in, sitting_on_couch, warm_ambient, leaning into a gentle kiss on the lips, her hand resting on the other's chest, cozy living room with worn wooden floor and soft afternoon light, open-plan kitchen corner with stove and small dining table, winter sunset light through curtained window casting warm orange glow, cozy living room, warm white lamplight, sofa with soft blanket, winter night outside the window",
+    "image_url": "/static/xiaowen/images/xiaowen_00158_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\xiaowen\\images\\xiaowen_00158_.png",
+    "generation": {
+      "job_id": "4ca893957eca4340a81f9af94af7dd9e",
+      "state_version": 40,
+      "render_intent": "冬末夜晚，客厅暖光下，两人穿着宽松家居服窝在沙发上看电影，学姐穿着小雯的浅灰色T恤凑过来亲吻小雯的嘴唇——这是经历了误会、分离、重逢、坦白后，初吻发生的温柔瞬间",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "from_side",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "kissing",
+            "leaning_in",
+            "sitting_on_couch",
+            "warm_ambient"
+          ],
+          "text": "leaning into a gentle kiss on the lips, her hand resting on the other's chest"
+        },
+        "environment": "cozy living room, warm white lamplight, sofa with soft blanket, winter night outside the window"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, large breasts, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, light gray cotton home tee, soft gray cotton lounge shorts, barefoot, medium_shot, from_side, kissing, lying_on_back, hand_held_to_chest, gently pinned down on the sofa cushion, her hand guided to rest over the other girl's heart through a loose gray cotton tee, cozy living room with worn wooden floor and soft afternoon light, open-plan kitchen corner with stove and small dining table, winter sunset light through curtained window casting warm orange glow, cozy living room at night, warm lamplight, sofa with soft cushions, muted movie glow from TV in background",
+    "image_url": "/static/xiaowen/images/xiaowen_00159_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\xiaowen\\images\\xiaowen_00159_.png",
+    "generation": {
+      "job_id": "9c49afef8e214f96a5b58270420fad30",
+      "state_version": 40,
+      "render_intent": "冬末夜晚，客厅暖光里被学姐轻轻压在沙发上接吻，手被学姐握着按在她心口，感受她的心跳",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "from_side",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "kissing",
+            "lying_on_back",
+            "hand_held_to_chest"
+          ],
+          "text": "gently pinned down on the sofa cushion, her hand guided to rest over the other girl's heart through a loose gray cotton tee"
+        },
+        "environment": "cozy living room at night, warm lamplight, sofa with soft cushions, muted movie glow from TV in background"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, large breasts, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, light gray cotton home tee, soft gray cotton lounge shorts, barefoot, medium_shot, from_side, kissing, lying_on_sofa, intimate_embrace, hand_under_clothes, Xiaowen's hand slides under the gray T-shirt, palm pressed against the bare skin over the heart, fingers gently resting on the warm chest, cozy living room with worn wooden floor and soft afternoon light, open-plan kitchen corner with stove and small dining table, winter sunset light through curtained window casting warm orange glow, cozy living room sofa, warm white overhead light, movie playing on TV in background, winter night outside window",
+    "image_url": "/static/xiaowen/images/xiaowen_00160_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\xiaowen\\images\\xiaowen_00160_.png",
+    "generation": {
+      "job_id": "03d6a1e89f88401b96043edf062b32c4",
+      "state_version": 40,
+      "render_intent": "冬末夜晚，小雯家客厅沙发上，两人在暖白灯光下亲密相拥接吻，小雯的手被学姐引导着伸进衣服下摆，掌心直接贴在学姐心口的皮肤上，感受着赤裸肌肤的温度和心跳，电影作为背景音在继续播放",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "from_side",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "kissing",
+            "lying_on_sofa",
+            "intimate_embrace",
+            "hand_under_clothes"
+          ],
+          "text": "Xiaowen's hand slides under the gray T-shirt, palm pressed against the bare skin over the heart, fingers gently resting on the warm chest"
+        },
+        "environment": "cozy living room sofa, warm white overhead light, movie playing on TV in background, winter night outside window"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, large breasts, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, light gray cotton home tee, soft gray cotton lounge shorts, barefoot, medium_shot, from_above, pov, lying_on_back, looking_up, touching_chest, one_hand_under_shirt, parted_lips, one hand sliding under the gray cotton tee, palm pressed against bare breast, the other resting on the waist, cozy living room with worn wooden floor and soft afternoon light, open-plan kitchen corner with stove and small dining table, winter sunset light through curtained window casting warm orange glow, cozy living room sofa, warm white lamplight, movie playing softly on TV in background, winter night outside window",
+    "image_url": "/static/xiaowen/images/xiaowen_00161_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\xiaowen\\images\\xiaowen_00161_.png",
+    "generation": {
+      "job_id": "583bf54e68cb4c669f5026cada24b717",
+      "state_version": 40,
+      "render_intent": "冬末夜晚，客厅沙发上，小雯被学姐轻轻压在身下，手伸进学姐的浅灰色T恤里抚摸着赤裸的乳房，两人的呼吸交织在一起，暖色灯光和电影背景音笼着这个亲密的时刻",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "from_above",
+          "pov": true
+        },
+        "action": {
+          "tags": [
+            "lying_on_back",
+            "looking_up",
+            "touching_chest",
+            "one_hand_under_shirt",
+            "parted_lips"
+          ],
+          "text": "one hand sliding under the gray cotton tee, palm pressed against bare breast, the other resting on the waist"
+        },
+        "environment": "cozy living room sofa, warm white lamplight, movie playing softly on TV in background, winter night outside window"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, large breasts, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, light gray cotton home tee, soft gray cotton lounge shorts, barefoot, medium_shot, from_side, leaning_against_sofa, caressing, intimate_touch, looking_at_each_other, one hand sliding under the light gray tee, fingers moving downward past the abdomen, the other arm wrapped around the waist, cozy living room with worn wooden floor and soft afternoon light, open-plan kitchen corner with stove and small dining table, winter sunset light through curtained window casting warm orange glow, cozy living room, warm white ceiling light, sofa with soft cushion, movie still playing on screen as dim",
+    "image_url": "/static/xiaowen/images/xiaowen_00162_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\xiaowen\\images\\xiaowen_00162_.png",
+    "generation": {
+      "job_id": "7531d0c2f3d34317b7f033595811c61e",
+      "state_version": 40,
+      "render_intent": "冬末夜晚小雯家客厅沙发上，亲密接触中，学姐引导小雯的手从胸口滑向下方，暖白色灯光下沐浴露香气弥漫的温暖氛围",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "from_side",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "leaning_against_sofa",
+            "caressing",
+            "intimate_touch",
+            "looking_at_each_other"
+          ],
+          "text": "one hand sliding under the light gray tee, fingers moving downward past the abdomen, the other arm wrapped around the waist"
+        },
+        "environment": "cozy living room, warm white ceiling light, sofa with soft cushion, movie still playing on screen as dim"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, large breasts, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, light gray cotton home tee, soft gray cotton lounge shorts, barefoot, medium_shot, from_side, kissing, lying_on_sofa, caressing, blushing, one hand slipped under the gray T-shirt, palm resting on bare skin over her chest, cozy living room with worn wooden floor and soft afternoon light, open-plan kitchen corner with stove and small dining table, winter sunset light through curtained window casting warm orange glow, cozy living room sofa, warm white ceiling light, movie playing on TV with soft glow, winter night outside",
+    "image_url": "/static/xiaowen/images/xiaowen_00163_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\xiaowen\\images\\xiaowen_00163_.png",
+    "generation": {
+      "job_id": "569c97dbbefc44468ddaa55fa0ea483a",
+      "state_version": 40,
+      "render_intent": "冬末夜晚，客厅沙发上，两人刚洗完澡穿着家居服亲密相拥接吻，我的手探进学姐的衣服里贴着她赤裸的肌肤",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "from_side",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "kissing",
+            "lying_on_sofa",
+            "caressing",
+            "blushing"
+          ],
+          "text": "one hand slipped under the gray T-shirt, palm resting on bare skin over her chest"
+        },
+        "environment": "cozy living room sofa, warm white ceiling light, movie playing on TV with soft glow, winter night outside"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, large breasts, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, light gray cotton home tee, soft gray cotton lounge shorts, barefoot, medium_shot, from_above, cuddling_on_sofa, hand_under_clothes, touching_public_area, forehead_to_forehead, closing_eyes, gentle_smile, one hand sliding under the gray T-shirt hem, fingers moving in slow circles against wet skin,两人额头相抵呼吸交织, cozy living room with worn wooden floor and soft afternoon light, open-plan kitchen corner with stove and small dining table, winter sunset light through curtained window casting warm orange glow, cozy living room sofa, warm white ceiling light, movie playing on TV in background, winter night outside window",
+    "image_url": "/static/xiaowen/images/xiaowen_00164_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\xiaowen\\images\\xiaowen_00164_.png",
+    "generation": {
+      "job_id": "25cb3d0f81af49609ab9f10599cf971b",
+      "state_version": 40,
+      "render_intent": "冬末的夜晚，客厅暖白色灯光下，小雯穿着宽松的浅灰色家居T恤和短裤，与穿着她T恤的学姐在沙发上亲密相拥。小雯的手伸进学姐衣摆下，温柔地抚摸着学姐的私处，两人额头相抵，呼吸交织，电影在背景里继续播放着。",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "from_above",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "cuddling_on_sofa",
+            "hand_under_clothes",
+            "touching_public_area",
+            "forehead_to_forehead",
+            "closing_eyes",
+            "gentle_smile"
+          ],
+          "text": "one hand sliding under the gray T-shirt hem, fingers moving in slow circles against wet skin,两人额头相抵呼吸交织"
+        },
+        "environment": "cozy living room sofa, warm white ceiling light, movie playing on TV in background, winter night outside window"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, large breasts, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, light gray cotton home tee, soft gray cotton lounge shorts, barefoot, medium_shot, from_side, lying_on_back, holding_arms, touching_under_clothes, forehead_touching, closing_eyes, ecstasy_expression, one hand gripping the other's arm tightly, the other hand beneath light gray t-shirt between her thighs, cozy living room with worn wooden floor and soft afternoon light, open-plan kitchen corner with stove and small dining table, winter sunset light through curtained window casting warm orange glow, cozy living room, night, warm white ceiling light, sofa with cushions, faint movie playing on TV in background",
+    "image_url": "/static/xiaowen/images/xiaowen_00165_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\xiaowen\\images\\xiaowen_00165_.png",
+    "generation": {
+      "job_id": "181ec8e0b4094cc3841b910434263e39",
+      "state_version": 40,
+      "render_intent": "冬末夜晚，小雯家客厅沙发上，两人亲密接触，学姐快高潮时紧紧抓住小雯的手臂，小雯的手在学姐私处温柔抚慰，两人额头相抵，呼吸交织",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "from_side",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "lying_on_back",
+            "holding_arms",
+            "touching_under_clothes",
+            "forehead_touching",
+            "closing_eyes",
+            "ecstasy_expression"
+          ],
+          "text": "one hand gripping the other's arm tightly, the other hand beneath light gray t-shirt between her thighs"
+        },
+        "environment": "cozy living room, night, warm white ceiling light, sofa with cushions, faint movie playing on TV in background"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, large breasts, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, light gray cotton home tee, soft gray cotton lounge shorts, barefoot, medium_shot, from_side, cuddling_on_sofa, kissing_forehead, closed_eyes, gentle_smile, one arm wrapped around her, lips gently pressed to her forehead, bodies close together on the sofa, cozy living room with worn wooden floor and soft afternoon light, open-plan kitchen corner with stove and small dining table, winter sunset light through curtained window casting warm orange glow, cozy living room at night, warm white lamp light, sofa with soft cushions, movie still playing on screen",
+    "image_url": "/static/xiaowen/images/xiaowen_00166_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\xiaowen\\images\\xiaowen_00166_.png",
+    "generation": {
+      "job_id": "deb8faaadecc469d857153fa43e4b7b5",
+      "state_version": 40,
+      "render_intent": "亲密后温存时刻，小雯抱着刚高潮完的学姐，额头相抵，在客厅暖光下安静相拥",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "from_side",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "cuddling_on_sofa",
+            "kissing_forehead",
+            "closed_eyes",
+            "gentle_smile"
+          ],
+          "text": "one arm wrapped around her, lips gently pressed to her forehead, bodies close together on the sofa"
+        },
+        "environment": "cozy living room at night, warm white lamp light, sofa with soft cushions, movie still playing on screen"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, large breasts, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, light gray cotton home tee, soft gray cotton lounge shorts, barefoot, medium_shot, from_side, kissing, hugging, sitting_on_couch, wrapped_in_blanket, closed_eyes, two girls embracing on the couch, one wearing a light gray cotton tee, the other in the same oversized tee, kissing softly under warm living, cozy living room with worn wooden floor and soft afternoon light, open-plan kitchen corner with stove and small dining table, winter sunset light through curtained window casting warm orange glow, cozy living room at winter night, warm yellow lamplight, TV screen casting soft glow in the background, soft",
+    "image_url": "/static/xiaowen/images/xiaowen_00167_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\xiaowen\\images\\xiaowen_00167_.png",
+    "generation": {
+      "job_id": "3bc23a5797814fedae8f8cb9ee3e3143",
+      "state_version": 40,
+      "render_intent": "冬末夜晚，客厅沙发上的亲密接吻——学姐刚达到高潮后，两人相拥继续深吻，温暖灯光下的温柔时刻",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "from_side",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "kissing",
+            "hugging",
+            "sitting_on_couch",
+            "wrapped_in_blanket",
+            "closed_eyes"
+          ],
+          "text": "two girls embracing on the couch, one wearing a light gray cotton tee, the other in the same oversized tee, kissing softly under warm living"
+        },
+        "environment": "cozy living room at winter night, warm yellow lamplight, TV screen casting soft glow in the background, soft"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, large breasts, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, light gray cotton home tee, bottomless, barefoot, medium_shot, from_side, standing, looking_down, blushing, wearing an oversized light gray cotton tee that falls to upper thigh, bottomless, fingertips resting lightly on partner's shoulder, cozy living room with worn wooden floor and soft afternoon light, open-plan kitchen corner with stove and small dining table, winter sunset light through curtained window casting warm orange glow, bedroom doorway, warm yellow lamplight, soft shadows on wooden floor, a pair of gray lounge shorts pooled on",
+    "image_url": "/static/xiaowen/images/xiaowen_00168_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\xiaowen\\images\\xiaowen_00168_.png",
+    "generation": {
+      "job_id": "3a2361d6b30141739d4141c4c54adae7",
+      "state_version": 41,
+      "render_intent": "冬末夜晚的卧室里，小雯的短裤刚被学姐脱下，她穿着宽松的浅灰色棉T恤站在暖黄色灯光下，下身赤裸，害羞却坦然地接受着学姐的目光和触碰",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "from_side",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "standing",
+            "looking_down",
+            "blushing"
+          ],
+          "text": "wearing an oversized light gray cotton tee that falls to upper thigh, bottomless, fingertips resting lightly on partner's shoulder"
+        },
+        "environment": "bedroom doorway, warm yellow lamplight, soft shadows on wooden floor, a pair of gray lounge shorts pooled on"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, large breasts, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, light gray cotton home tee, bottomless, barefoot, pussy_focus, from_below, pov, lying_on_back, legs_spread, tongue_flicking_clit, a woman's tongue licking the exposed clit from below, wearing only a light gray cotton t-shirt, bottomless, cozy living room with worn wooden floor and soft afternoon light, open-plan kitchen corner with stove and small dining table, winter sunset light through curtained window casting warm orange glow, bedroom, warm yellow lamplight, soft bedding beneath the body",
+    "image_url": "/static/xiaowen/images/xiaowen_00169_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\xiaowen\\images\\xiaowen_00169_.png",
+    "generation": {
+      "job_id": "699cd334bab34a3788f28eba567eea95",
+      "state_version": 41,
+      "render_intent": "学姐俯身用舌头触碰小雯赤裸的私处，小雯躺在床上穿着浅灰色T恤下身赤裸",
+      "shot": {
+        "camera": {
+          "view": "pussy_focus",
+          "angle": "from_below",
+          "pov": true
+        },
+        "action": {
+          "tags": [
+            "lying_on_back",
+            "legs_spread",
+            "tongue_flicking_clit"
+          ],
+          "text": "a woman's tongue licking the exposed clit from below, wearing only a light gray cotton t-shirt, bottomless"
+        },
+        "environment": "bedroom, warm yellow lamplight, soft bedding beneath the body"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, large breasts, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, light gray cotton home tee, bottomless, barefoot, pussy_focus, from_above, pov, lying_on_bed, receiving_cunnilingus, interlocked_fingers, a girl's head between spread thighs, tongue circling the clit, hands interlocked with the viewer, cozy living room with worn wooden floor and soft afternoon light, open-plan kitchen corner with stove and small dining table, winter sunset light through curtained window casting warm orange glow, bedroom, warm yellow lamplight, cozy winter night, soft bedding",
+    "image_url": "/static/xiaowen/images/xiaowen_00170_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\xiaowen\\images\\xiaowen_00170_.png",
+    "generation": {
+      "job_id": "63d451f208c349a7a097bbe43344cf4c",
+      "state_version": 41,
+      "render_intent": "学姐俯身在我双腿之间用舌头爱抚我的私处，我们十指相扣，我沉浸在被她取悦的快感中",
+      "shot": {
+        "camera": {
+          "view": "pussy_focus",
+          "angle": "from_above",
+          "pov": true
+        },
+        "action": {
+          "tags": [
+            "lying_on_bed",
+            "receiving_cunnilingus",
+            "interlocked_fingers"
+          ],
+          "text": "a girl's head between spread thighs, tongue circling the clit, hands interlocked with the viewer"
+        },
+        "environment": "bedroom, warm yellow lamplight, cozy winter night, soft bedding"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, large breasts, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, light gray cotton home tee, bottomless, barefoot, pussy_focus, from_above, pov, cunnilingus, holding_hands, lying_on_back, legs_spread, 学姐的舌头在小雯的clitoris上快速打转，小雯的T恤下摆卷到胸口以上，右手和学姐的左手十指相扣, cozy living room with worn wooden floor and soft afternoon light, open-plan kitchen corner with stove and small dining table, winter sunset light through curtained window casting warm orange glow, bedroom with warm yellow lamplight, soft winter night",
+    "image_url": "/static/xiaowen/images/xiaowen_00171_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\xiaowen\\images\\xiaowen_00171_.png",
+    "generation": {
+      "job_id": "06b86ae748fe43e3891d2de57d924198",
+      "state_version": 41,
+      "render_intent": "学姐加快口交节奏，小雯下体越来越湿润，两人十指相扣",
+      "shot": {
+        "camera": {
+          "view": "pussy_focus",
+          "angle": "from_above",
+          "pov": true
+        },
+        "action": {
+          "tags": [
+            "cunnilingus",
+            "holding_hands",
+            "lying_on_back",
+            "legs_spread"
+          ],
+          "text": "学姐的舌头在小雯的clitoris上快速打转，小雯的T恤下摆卷到胸口以上，右手和学姐的左手十指相扣"
+        },
+        "environment": "bedroom with warm yellow lamplight, soft winter night"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, large breasts, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, light gray cotton home tee, bottomless, barefoot, medium_shot, from_above, pov, receiving_cunnilingus, lying_on_bed, holding_hands, closing_eyes, parting_lips, 学姐的舌尖在小雯最敏感的花核上快速打转，双手十指相扣，小雯躺在枕头上闭着眼，呼吸急促，身体正在接近高潮的边缘, cozy living room with worn wooden floor and soft afternoon light, open-plan kitchen corner with stove and small dining table, winter sunset light through curtained window casting warm orange glow, bedroom, warm yellow lamplight, winter night, soft bed with rumpled sheets",
+    "image_url": "/static/xiaowen/images/xiaowen_00172_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\xiaowen\\images\\xiaowen_00172_.png",
+    "generation": {
+      "job_id": "0c9a9f2d4e5043a98040bb04713d58a3",
+      "state_version": 41,
+      "render_intent": "冬末夜晚，小雯躺在卧室床上，学姐俯身在她双腿之间用舌尖让她接近高潮——这是她们在自己家的亲密时刻，十指相扣，温柔而情动的一刻。",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "from_above",
+          "pov": true
+        },
+        "action": {
+          "tags": [
+            "receiving_cunnilingus",
+            "lying_on_bed",
+            "holding_hands",
+            "closing_eyes",
+            "parting_lips"
+          ],
+          "text": "学姐的舌尖在小雯最敏感的花核上快速打转，双手十指相扣，小雯躺在枕头上闭着眼，呼吸急促，身体正在接近高潮的边缘"
+        },
+        "environment": "bedroom, warm yellow lamplight, winter night, soft bed with rumpled sheets"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, large breasts, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, light gray cotton home tee, bottomless, barefoot, medium_shot, hugging, lying_on_sofa, trembling, 学姐紧紧抱着小雯 from behind, 小雯穿着宽松的浅灰色棉质T恤，下身赤裸，身体在学姐怀里微微颤抖, cozy living room with worn wooden floor and soft afternoon light, open-plan kitchen corner with stove and small dining table, winter sunset light through curtained window casting warm orange glow, cozy living room, warm lamplight, sofa with soft throw blanket, winter evening",
+    "image_url": "/static/xiaowen/images/xiaowen_00173_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\xiaowen\\images\\xiaowen_00173_.png",
+    "generation": {
+      "job_id": "1a616f28505449e79a7cef8504ab8b8e",
+      "state_version": 41,
+      "render_intent": "小雯在高潮后被学姐紧紧抱着，身体还在余韵中微微颤抖，两人在暖光下亲密相拥",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": null,
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "hugging",
+            "lying_on_sofa",
+            "trembling"
+          ],
+          "text": "学姐紧紧抱着小雯 from behind, 小雯穿着宽松的浅灰色棉质T恤，下身赤裸，身体在学姐怀里微微颤抖"
+        },
+        "environment": "cozy living room, warm lamplight, sofa with soft throw blanket, winter evening"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, large breasts, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, light gray cotton home tee, bottomless, barefoot, medium_shot, from_side, kissing, embracing, crying_tears, lying_on_bed, girl lying beneath, wrapping arms around the other's waist; girl on top leaning down to kiss, tear-filled eyes, hands framing the other's face, cozy living room with worn wooden floor and soft afternoon light, open-plan kitchen corner with stove and small dining table, winter sunset light through curtained window casting warm orange glow, bedroom, warm yellow lamp light, winter night through window, soft blanket beneath",
+    "image_url": "/static/xiaowen/images/xiaowen_00174_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\xiaowen\\images\\xiaowen_00174_.png",
+    "generation": {
+      "job_id": "b2a44520fc644527bda91bf6ccd46a62",
+      "state_version": 41,
+      "render_intent": "小雯说出\"我也爱你\"后，学姐眼眶湿润，含泪吻上小雯的唇——情感确认的亲密时刻，冬末卧室暖黄灯光下",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "from_side",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "kissing",
+            "embracing",
+            "crying_tears",
+            "lying_on_bed"
+          ],
+          "text": "girl lying beneath, wrapping arms around the other's waist; girl on top leaning down to kiss, tear-filled eyes, hands framing the other's face"
+        },
+        "environment": "bedroom, warm yellow lamp light, winter night through window, soft blanket beneath"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, large breasts, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, navy school blazer, navy pleated school skirt, white knee high socks, black leather school shoes, medium_shot, front_view, standing, waiting, looking_up, holding_school_bag_strap, standing under the old wutong tree at the school gate, one hand holding the school bag strap, looking toward the entrance as someone approaches, school gate with bare winter trees against twilight sky, after-school crowd thinning out under dimming light, old wutong tree by the entrance casting long shadows, school gate at winter dusk, bare wutong tree branches against twilight sky, dimming orange light, few students still",
+    "image_url": "/static/xiaowen/images/xiaowen_00175_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\xiaowen\\images\\xiaowen_00175_.png",
+    "generation": {
+      "job_id": "7197da9711d14d80803a027a513b26f0",
+      "state_version": 43,
+      "render_intent": "冬末第二天下课后，小雯穿着校服站在校门口梧桐树下，暮色中等待学姐走来",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "front_view",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "standing",
+            "waiting",
+            "looking_up",
+            "holding_school_bag_strap"
+          ],
+          "text": "standing under the old wutong tree at the school gate, one hand holding the school bag strap, looking toward the entrance as someone approaches"
+        },
+        "environment": "school gate at winter dusk, bare wutong tree branches against twilight sky, dimming orange light, few students still"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, large breasts, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, navy school blazer, navy pleated school skirt, white knee high socks, black leather school shoes, medium_shot, front_view, kissing, embracing, standing, arms wrapped around each other, lips locked in a deep kiss under the old wutong tree, school gate with bare winter trees against twilight sky, after-school crowd thinning out under dimming light, old wutong tree by the entrance casting long shadows, school gate at winter dusk, after-school crowd thinning out, twilight sky, old wutong tree casting long shadows, warm",
+    "image_url": "/static/xiaowen/images/xiaowen_00176_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\xiaowen\\images\\xiaowen_00176_.png",
+    "generation": {
+      "job_id": "2b104ef9c2ae4141877984d32cdd6895",
+      "state_version": 43,
+      "render_intent": "冬末黄昏的校门口，梧桐树下第一次公开拥吻——不顾人来人往，用吻锁住那句\"留下来\"的承诺",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "front_view",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "kissing",
+            "embracing",
+            "standing"
+          ],
+          "text": "arms wrapped around each other, lips locked in a deep kiss under the old wutong tree"
+        },
+        "environment": "school gate at winter dusk, after-school crowd thinning out, twilight sky, old wutong tree casting long shadows, warm"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, large breasts, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, navy school blazer, navy pleated school skirt, white knee high socks, medium_shot, front_view, standing, turning_to_look, smiling, standing barefoot in white knee socks on wooden floor, school uniform, warm home interior, one hand reached out slightly, warm lit living room with cozy sofa and small dining table, open kitchen with pots on stove, frosted window showing night sky through sheer curtains, cozy living room with warm lamplight, small dining table, open kitchen behind, frosted window with night sky beyond",
+    "image_url": "/static/xiaowen/images/xiaowen_00177_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\xiaowen\\images\\xiaowen_00177_.png",
+    "generation": {
+      "job_id": "8793944330a045f48415a3a149505ee8",
+      "state_version": 45,
+      "render_intent": "冬末夜晚，小雯穿着校服赤脚站在自家客厅暖光里，刚到家正转身看向学姐",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "front_view",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "standing",
+            "turning_to_look",
+            "smiling"
+          ],
+          "text": "standing barefoot in white knee socks on wooden floor, school uniform, warm home interior, one hand reached out slightly"
+        },
+        "environment": "cozy living room with warm lamplight, small dining table, open kitchen behind, frosted window with night sky beyond"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, large breasts, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, white cotton school blouse, navy pleated school skirt, white knee high socks, medium_shot, from_side, washing_chicken_wings_at_sink, wearing_apron, smiling, rinsing chicken wings under running water at the kitchen sink, wearing a floral apron over white blouse and navy school skirt, warm lit living room with cozy sofa and small dining table, open kitchen with pots on stove, frosted window showing night sky through sheer curtains, warm lit home kitchen, evening outside frosted window, pots and utensils on counter, cola bottle and ingredients nearby",
+    "image_url": "/static/xiaowen/images/xiaowen_00178_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\xiaowen\\images\\xiaowen_00178_.png",
+    "generation": {
+      "job_id": "6087a162caf84c25b71cd070819bb509",
+      "state_version": 46,
+      "render_intent": "小雯脱掉校服外套，系上围裙，在自家厨房准备做可乐鸡翅的温暖居家画面",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "from_side",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "washing_chicken_wings_at_sink",
+            "wearing_apron",
+            "smiling"
+          ],
+          "text": "rinsing chicken wings under running water at the kitchen sink, wearing a floral apron over white blouse and navy school skirt"
+        },
+        "environment": "warm lit home kitchen, evening outside frosted window, pots and utensils on counter, cola bottle and ingredients nearby"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, large breasts, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, white cotton school blouse, navy pleated school skirt, white knee high socks, medium_shot, front_view, turning_around, standing, embracing, the senior's hand resting on xiaowen's chest over her white school blouse, xiaowen's hand gently covering the senior's hand, both standing in the warm kitchen, warm lit living room with cozy sofa and small dining table, open kitchen with pots on stove, frosted window showing night sky through sheer curtains, kitchen, warm yellow light, stove with unlit burner, glass window with night outside, open kitchen counter with chicken",
+    "image_url": "/static/xiaowen/images/xiaowen_00179_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\xiaowen\\images\\xiaowen_00179_.png",
+    "generation": {
+      "job_id": "e869c6bb978a4fdd9b8a275020edb990",
+      "state_version": 46,
+      "render_intent": "小雯在厨房被学姐从身后环抱，学姐的手隔着校服衬衫覆在她胸前，她转过身面对学姐，没有躲开这个亲密的接触",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "front_view",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "turning_around",
+            "standing",
+            "embracing"
+          ],
+          "text": "the senior's hand resting on xiaowen's chest over her white school blouse, xiaowen's hand gently covering the senior's hand, both standing in the warm kitchen"
+        },
+        "environment": "kitchen, warm yellow light, stove with unlit burner, glass window with night outside, open kitchen counter with chicken"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, large breasts, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, white cotton school blouse, navy pleated school skirt, white knee high socks, medium_shot, from_above, pov, lying_on_sofa, looking_up, slightly_breathless, lying on the sofa with blouse collar slightly open, looking up at the viewer after being kissed and carried, warm lit living room with cozy sofa and small dining table, open kitchen with pots on stove, frosted window showing night sky through sheer curtains, warm lit living room, cozy sofa, soft evening light, kitchen visible in background with unlit stove",
+    "image_url": "/static/xiaowen/images/xiaowen_00180_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\xiaowen\\images\\xiaowen_00180_.png",
+    "generation": {
+      "job_id": "bd6772c9599446ee94057ac9d556dbd0",
+      "state_version": 46,
+      "render_intent": "被学姐吻后抱到沙发上，仰面躺在客厅沙发上的瞬间，校服微敞，抬眼看着学姐",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "from_above",
+          "pov": true
+        },
+        "action": {
+          "tags": [
+            "lying_on_sofa",
+            "looking_up",
+            "slightly_breathless"
+          ],
+          "text": "lying on the sofa with blouse collar slightly open, looking up at the viewer after being kissed and carried"
+        },
+        "environment": "warm lit living room, cozy sofa, soft evening light, kitchen visible in background with unlit stove"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, large breasts, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, completely_nude, medium_shot, front_view, naked, embracing, kissing, lying_on_sofa, two naked girls lying on the sofa in a deep kiss, arms wrapped around each other, warm living room light, warm lit living room with cozy sofa and small dining table, open kitchen with pots on stove, frosted window showing night sky through sheer curtains, warm lit living room, cozy sofa with soft cushions, kitchen visible in background with an unlit stove, night",
+    "image_url": "/static/xiaowen/images/xiaowen_00181_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\xiaowen\\images\\xiaowen_00181_.png",
+    "generation": {
+      "job_id": "90bd6bd38ada4c029caa8c732a88bcca",
+      "state_version": 49,
+      "render_intent": "冬末夜晚，小雯家客厅沙发上，两人完全赤裸相拥深吻——第一次在完全裸露的状态下亲密接触，灶台上的鸡翅还泡在酱汁里等着，但此刻只有彼此的温度",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "front_view",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "naked",
+            "embracing",
+            "kissing",
+            "lying_on_sofa"
+          ],
+          "text": "two naked girls lying on the sofa in a deep kiss, arms wrapped around each other, warm living room light"
+        },
+        "environment": "warm lit living room, cozy sofa with soft cushions, kitchen visible in background with an unlit stove, night"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, large breasts, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, completely_nude, medium_shot, from_above, pov, lying_on_back_on_sofa, parted_thighs, closed_eyes, gentle_smile, user's fingers entering the vagina, one hand resting on user's wrist, warm lit living room with cozy sofa and small dining table, open kitchen with pots on stove, frosted window showing night sky through sheer curtains, warm lit living room, cozy sofa, soft golden light",
+    "image_url": "/static/xiaowen/images/xiaowen_00182_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\xiaowen\\images\\xiaowen_00182_.png",
+    "generation": {
+      "job_id": "2cb89ae12af84a749978faf5f5cb3e85",
+      "state_version": 49,
+      "render_intent": "冬末夜晚的客厅暖光下，学姐的手指正进入小雯的身体，小雯完全赤裸地躺在沙发上，温柔接纳着这份亲密",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "from_above",
+          "pov": true
+        },
+        "action": {
+          "tags": [
+            "lying_on_back_on_sofa",
+            "completely_nude",
+            "parted_thighs",
+            "closed_eyes",
+            "gentle_smile"
+          ],
+          "text": "user's fingers entering the vagina, one hand resting on user's wrist"
+        },
+        "environment": "warm lit living room, cozy sofa, soft golden light"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, female rover (wuthering waves), wuthering waves, large breasts, yellow eyes, black hair, colored inner hair, long hair, two-tone hair, grey hair, low ponytail, hairclip, eyeliner, completely_nude, face_focus, from_above, kissing, lying_on_back, fingering, naked, senpai's fingers thrusting inside xiaowen's vagina while kissing her lips, xiaowen's arms wrapping around senpai's neck, warm lit living room with cozy sofa and small dining table, open kitchen with pots on stove, frosted window showing night sky through sheer curtains, warm lit living room sofa, soft warm lamplight, evening night through window",
+    "image_url": "/static/xiaowen/images/xiaowen_00183_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\xiaowen\\images\\xiaowen_00183_.png",
+    "generation": {
+      "job_id": "f092b9e5261249daa33391a354b14821",
+      "state_version": 49,
+      "render_intent": "冬末夜晚，小雯家客厅沙发上，学姐俯身吻着小雯，手指在小雯体内加快抽动，两人赤裸交叠在暖光里",
+      "shot": {
+        "camera": {
+          "view": "face_focus",
+          "angle": "from_above",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "kissing",
+            "lying_on_back",
+            "fingering",
+            "naked"
+          ],
+          "text": "senpai's fingers thrusting inside xiaowen's vagina while kissing her lips, xiaowen's arms wrapping around senpai's neck"
+        },
+        "environment": "warm lit living room sofa, soft warm lamplight, evening night through window"
+      }
+    }
   }
 ]

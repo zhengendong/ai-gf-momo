@@ -1,9 +1,10 @@
-"""Exercise the real conversation runtime against isolated deterministic fakes."""
+"""Exercise the single-Agent conversation runtime with isolated fakes."""
 
 from __future__ import annotations
 
 import asyncio
 import json
+import re
 import shutil
 import sys
 import tempfile
@@ -16,23 +17,24 @@ if str(ROOT) not in sys.path:
 
 from backend.config import settings
 from backend.core.chat_history import read_chat_history
-from backend.core.characters import get_profile, reset_character_memory, update_profile
 from backend.core.context import load_conversation_summary
-from backend.core.orchestrator import bg_tasks
+from backend.core.background_tasks import bg_tasks
 from backend.core.runtime import AgentRuntime
 from backend.core.state import is_state_initialized, read_status, write_uninitialized_state
 from backend.models.schemas import StreamChunk
+from backend.tools.agent_tools import provider_tool_name
 
 CHARACTER = "probe"
 
 
 class FakeLLM:
-    def __init__(self, replies: list[dict | str]):
+    def __init__(self, replies: list):
         self.replies = list(replies)
         self.calls: list[dict] = []
 
-    async def chat_prompt(self, system: str, user: str, **kwargs) -> str:
+    def _record_and_next(self, system: str, user: str, kwargs: dict):
         self.calls.append({
+            "system": system or "",
             "system_len": len(system or ""),
             "user_len": len(user or ""),
             "user": user or "",
@@ -42,11 +44,46 @@ class FakeLLM:
         if not self.replies:
             raise RuntimeError("FakeLLM has no more replies")
         item = self.replies.pop(0)
+        if callable(item):
+            item = item(system, user, self)
+        return item
+
+    async def chat_prompt(self, system: str, user: str, **kwargs) -> str:
+        item = self._record_and_next(system, user, kwargs)
         return item if isinstance(item, str) else json.dumps(item, ensure_ascii=False)
+
+    async def tool_call(self, *, messages: list[dict], tools: list[dict], **kwargs) -> dict:
+        system = str(messages[0].get("content") or "") if messages else ""
+        chain = "\n".join(
+            value if isinstance(value := message.get("content"), str)
+            else json.dumps(value, ensure_ascii=False)
+            for message in messages[1:]
+        )
+        item = self._record_and_next(system, chain, {**kwargs, "tools": tools, "messages": messages})
+        return native_tool_message(item)
+
+
+def native_tool_message(action) -> dict:
+    """Translate the probes' readable runtime action into provider tool_calls."""
+    if isinstance(action, dict) and "tool_calls" in action:
+        return action
+    if not isinstance(action, dict) or "tool" not in action:
+        return {"content": action if isinstance(action, str) else json.dumps(action, ensure_ascii=False)}
+    return {
+        "content": None,
+        "tool_calls": [{
+            "id": "call_probe",
+            "type": "function",
+            "function": {
+                "name": provider_tool_name(str(action["tool"])),
+                "arguments": json.dumps(action.get("arguments", {}), ensure_ascii=False),
+            },
+        }],
+    }
 
 
 class FakeComfy:
-    def build_workflow_from_template(self, **kwargs):
+    def build_workflow(self, **kwargs):
         return {"prompt": kwargs.get("prompt", "")}
 
     async def submit_and_wait(self, workflow, *args, **kwargs):
@@ -75,9 +112,9 @@ def write(path: Path, content: str):
 
 def setup_temp_app(root: Path):
     settings.base_dir = root
-    for name in ("agent.md", "image_director.md"):
-        write(root / "config" / name, (ROOT / "config" / name).read_text(encoding="utf-8"))
+    write(root / "config" / "agent.md", (ROOT / "config" / "agent.md").read_text(encoding="utf-8"))
     shutil.copytree(ROOT / "config" / "knowledge", root / "config" / "knowledge", dirs_exist_ok=True)
+    shutil.copytree(ROOT / "config" / "skills", root / "config" / "skills", dirs_exist_ok=True)
     write(root / "config" / "settings.json", json.dumps({
         "active_character": CHARACTER,
         "context": {"max_tokens": 16000, "compress_at": 0.85},
@@ -97,10 +134,10 @@ def setup_temp_app(root: Path):
         },
     }, ensure_ascii=False, indent=2))
     write(char_dir / "identity.md", "你叫探针，只用于运行时测试。")
-    write(
-        char_dir / "user.json",
-        json.dumps({"gender": "male", "user_pet_name": "测试员"}, ensure_ascii=False),
-    )
+    write(char_dir / "user.json", json.dumps({
+        "gender": "male",
+        "user_pet_name": "测试员",
+    }, ensure_ascii=False))
     write(char_dir / "memory" / "status.md", """# 探针的状态
 ## 穿着
 - white_shirt
@@ -113,425 +150,304 @@ def setup_temp_app(root: Path):
 - indoors
 - evening
 - warm_lighting
-
-## 探针的心情状态
-- 等待测试
 """)
-    write(char_dir / "memory" / "chat_history.json", json.dumps({"messages": []}, ensure_ascii=False))
-
-
-def seed_chat_history(root: Path, pairs: int):
-    messages = []
-    for idx in range(pairs):
-        messages.extend([
-            {"role": "user", "type": "text", "content": f"历史用户消息 {idx}", "completed": True},
-            {"role": "assistant", "type": "text", "content": f"历史助手回复 {idx}", "completed": True},
-        ])
-    write(
-        root / "characters" / CHARACTER / "memory" / "chat_history.json",
-        json.dumps({"messages": messages}, ensure_ascii=False, indent=2),
-    )
-
-
-def no_change(reason: str = "无视觉状态变化。") -> dict:
-    return {
-        "reason": reason,
-        "state_patch": {"wardrobe": {}, "scene": None},
-        "shot": None,
-    }
-
-
-def visual_shot(reason: str, action: str = "presenting_current_scene") -> dict:
-    return {
-        "reason": reason,
-        "camera": {"view": "medium_shot", "angle": "front_view", "pov": False},
-        "action": {"tags": [action], "text": None},
-        "environment": "current setting",
-    }
-
-
-def initial_state_patch() -> dict:
-    return {
-        "reason": "开场已明确建立时间、地点和完整穿着。",
-        "state_patch": {
-            "wardrobe": {
-                "upper": ["cream_knit_cardigan"],
-                "lower": ["brown_long_skirt"],
-                "legwear": ["white_ankle_socks"],
-                "footwear": ["beige_canvas_shoes"],
-                "accessories": [],
-            },
-            "scene": ["bookstore", "rainy_afternoon"],
+    write(char_dir / "memory" / "state_snapshot.json", json.dumps({
+        "version": 0,
+        "initialized": True,
+        "scene": {
+            "story_time": "evening",
+            "location": "bedroom",
+            "visual_environment": ["indoors", "warm lighting"],
         },
-        "shot": visual_shot("新开场建立了值得呈现的地点和穿着。", "holding_book"),
-    }
+    }, ensure_ascii=False, indent=2))
+    write(char_dir / "memory" / "chat_history.json", json.dumps({"messages": []}, ensure_ascii=False))
+    write(char_dir / "memory" / "long_term.md", "# 长期记忆\n\n- 动态长期记忆探针。\n")
 
 
-async def run_case(name: str, messages: list[str], llm_outputs: list[dict | str]):
+async def run_case(name: str, messages: list[str], llm_outputs: list):
     sender = CapturingSender()
     llm = FakeLLM(llm_outputs)
     runtime = AgentRuntime(llm, FakeComfy(), sender)
     durations = []
     for message in messages:
-        start = time.perf_counter()
+        started = time.perf_counter()
         await runtime.handle_message(f"{name}_session", CHARACTER, message)
-        durations.append(time.perf_counter() - start)
+        durations.append(time.perf_counter() - started)
         await asyncio.sleep(0)
     if bg_tasks.active_count:
-        await asyncio.gather(*list(bg_tasks._tasks), return_exceptions=True)
+        await asyncio.gather(*list(bg_tasks._tasks), return_exceptions=False)
 
-    status = read_status(CHARACTER)
     history = read_chat_history(CHARACTER)
     previews = [call["user_preview"] for call in llm.calls]
-    visual_payloads = []
-    for call in llm.calls:
-        try:
-            payload = json.loads(call["user"])
-        except (TypeError, json.JSONDecodeError):
-            continue
-        if isinstance(payload, dict) and "previous_state" in payload:
-            visual_payloads.append(payload)
-    result = {
+    usage_chunks = [chunk for chunk in sender.chunks if chunk.type == "context_usage"]
+    context_usage = json.loads(usage_chunks[-1].content) if usage_chunks else {}
+    return {
         "case": name,
         "llm_calls": len(llm.calls),
         "llm_user_lengths": [call["user_len"] for call in llm.calls],
-        "durations_ms": [round(item * 1000, 1) for item in durations],
+        "durations_ms": [round(value * 1000, 1) for value in durations],
         "checks": {
-            "status_has_new_outfit": "black_tank_top" in status and "black_short_shorts" in status,
-            "legwear_removed": "white_thighhighs" not in status,
-            "footwear_removed": "black_mary_jane_shoes" not in status,
             "history_role_order": [item.get("role") for item in history[:4]],
             "chunk_type_order": [chunk.type for chunk in sender.chunks],
             "image_count": sum(chunk.type == "image" for chunk in sender.chunks),
-            "memory_update_notified": any(chunk.type == "memory_updated" for chunk in sender.chunks),
-            "second_main_prompt_has_first_turn": len(previews) >= 3 and "蓝莓" in previews[2],
-            "main_prompt_marks_status_objective": bool(llm.calls) and "本轮开始时的客观视觉事实" in llm.calls[0]["user"],
-            "visual_history_messages": [len(payload.get("recent_dialogue") or []) for payload in visual_payloads],
-            "visual_history_within_limit": all(len(payload.get("recent_dialogue") or []) <= 16 for payload in visual_payloads),
+            "context_usage": context_usage,
+            "second_prompt_has_first_turn": len(previews) >= 2 and "蓝莓" in previews[1],
+            "world_is_objective": bool(llm.calls) and "本轮开始时的客观视觉事实" in llm.calls[0]["user"],
+            "long_term_is_dynamic": bool(llm.calls)
+            and "动态长期记忆探针" in llm.calls[0]["user"]
+            and "动态长期记忆探针" not in llm.calls[0]["system"],
             "summary_empty": not load_conversation_summary(CHARACTER).strip(),
-            "all_fake_outputs_consumed": not llm.replies,
-        },
-    }
-    if "--verbose" in sys.argv:
-        result.update({
-            "llm_user_previews": previews,
-            "text_chunks": [chunk.content for chunk in sender.chunks if chunk.type == "text"],
-            "state_chunks": [json.loads(chunk.content) for chunk in sender.chunks if chunk.type == "state_update"],
-            "status": status,
-            "chat_history": history,
-        })
-    return result
-
-
-async def run_scene_transition_case():
-    sender = CapturingSender()
-    llm = FakeLLM([
-        {
-            "reply": "几天后的午后，她穿着校服站在教学楼走廊，朝你挥了挥手。",
-            "memory_candidate": None,
-            "persist_context": True,
-        },
-        {
-            "reason": "下一幕已明确建立学校走廊和校服。",
-            "state_patch": {
-                "wardrobe": {
-                    "upper": {"mode": "replace", "layers": [{
-                        "id": "school_blazer_1", "slots": ["upper"],
-                        "category": "outerwear", "tags": ["navy_school_blazer"],
-                    }]},
-                    "lower": {"mode": "replace", "layers": [{
-                        "id": "school_skirt_1", "slots": ["lower"],
-                        "category": "outerwear", "tags": ["plaid_school_skirt"],
-                    }]},
-                    "legwear": {"mode": "replace", "layers": [{
-                        "id": "knee_socks_1", "slots": ["legwear"],
-                        "category": "legwear", "tags": ["black_knee_socks"],
-                    }]},
-                    "footwear": {"mode": "replace", "layers": [{
-                        "id": "loafers_1", "slots": ["footwear"],
-                        "category": "footwear", "tags": ["brown_loafers"],
-                    }]},
-                },
-                "scene": {"mode": "replace", "tags": ["school_hallway", "afternoon"]},
-            },
-            "shot": visual_shot("新的学校场景与校服值得呈现。", "waving"),
-        },
-    ])
-    runtime = AgentRuntime(llm, FakeComfy(), sender)
-    await runtime.handle_scene_transition(
-        "scene_session", CHARACTER, mode="manual", concept="几天后在学校重逢"
-    )
-    if bg_tasks.active_count:
-        await asyncio.gather(*list(bg_tasks._tasks), return_exceptions=True)
-
-    history = read_chat_history(CHARACTER)
-    chunk_types = [chunk.type for chunk in sender.chunks]
-    visual_payload = json.loads(llm.calls[1]["user"])
-    assert visual_payload["interaction_mode"] == "scene_transition"
-    assert "界面触发的剧情推进任务" in llm.calls[0]["user"]
-    narrative_history = [item for item in history if item.get("type") != "image"]
-    assert [item["type"] for item in narrative_history[-2:]] == ["scene_divider", "text"]
-    assert all("用户对下一幕的构想" not in item.get("content", "") for item in history)
-    assert chunk_types.index("state_update") < chunk_types.index("scene_divider") < chunk_types.index("text")
-    assert "school_hallway" in read_status(CHARACTER)
-    return {
-        "case": "scene_transition",
-        "llm_calls": len(llm.calls),
-        "checks": {
-            "chunk_type_order": chunk_types,
-            "history_tail_types": [item["type"] for item in narrative_history[-2:]],
-            "hidden_instruction_not_persisted": True,
-            "interaction_mode_forwarded": True,
-        },
-    }
-
-
-async def run_initial_scene_case():
-    write_uninitialized_state(CHARACTER)
-    update_profile(CHARACTER, {
-        "initial_scene": {
-            "concept": "雨日下午在旧书店初次见面，她穿适合逛书店的日常服装。",
-            "opening_mode": "character_first",
-        }
-    })
-    sender = CapturingSender()
-    llm = FakeLLM([
-        {
-            "reply": "雨声落在旧书店的玻璃窗上。她穿着米色针织开衫和棕色长裙，抱着书朝你笑了笑：‘你也喜欢这本吗？’",
-            "memory_candidate": None,
-            "persist_context": True,
-        },
-        initial_state_patch(),
-    ])
-    runtime = AgentRuntime(llm, FakeComfy(), sender)
-    await runtime.handle_initial_scene("initial_session", CHARACTER)
-    if bg_tasks.active_count:
-        await asyncio.gather(*list(bg_tasks._tasks), return_exceptions=True)
-
-    history = read_chat_history(CHARACTER)
-    chunk_types = [chunk.type for chunk in sender.chunks]
-    visual_payload = json.loads(llm.calls[1]["user"])
-    assert is_state_initialized(CHARACTER)
-    assert visual_payload["previous_state"]["initialized"] is False
-    assert visual_payload["previous_state"]["wardrobe"] is None
-    narrative_history = [item for item in history if item.get("type") != "image"]
-    assert [item["type"] for item in narrative_history] == ["scene_divider", "text"]
-    assert chunk_types.index("state_update") < chunk_types.index("scene_divider") < chunk_types.index("text")
-    assert "初始场景事实构想" in llm.calls[0]["user"]
-    assert "不要机械复刻" in llm.calls[0]["user"]
-    assert all("玩家保存的初始场景" not in item.get("content", "") for item in history)
-    return {
-        "case": "initial_scene_character_first",
-        "checks": {
-            "initialized": True,
-            "history_types": [item["type"] for item in narrative_history],
-            "chunk_type_order": chunk_types,
-            "template_is_hidden": True,
-        },
-    }
-
-
-async def run_invalid_initial_scene_case():
-    write_uninitialized_state(CHARACTER)
-    sender = CapturingSender()
-    invalid_patch = {
-        "reason": "uses unsupported scene fields",
-        "state_patch": {
-            "wardrobe": {
-                "upper": {"mode": "replace", "layers": []},
-                "lower": {"mode": "replace", "layers": []},
-                "legwear": {"mode": "replace", "layers": []},
-                "footwear": {"mode": "replace", "layers": []},
-            },
-            "scene": {"mode": "replace", "location": "bookstore", "time": "afternoon"},
-        },
-        "shot": None,
-    }
-    llm = FakeLLM([
-        {"reply": "雨日下午，她穿着针织衫站在旧书店里。", "memory_candidate": None, "persist_context": True},
-        invalid_patch,
-        invalid_patch,
-    ])
-    runtime = AgentRuntime(llm, FakeComfy(), sender)
-    await runtime.handle_initial_scene("invalid_initial_session", CHARACTER)
-    if bg_tasks.active_count:
-        await asyncio.gather(*list(bg_tasks._tasks), return_exceptions=True)
-
-    chunk_types = [chunk.type for chunk in sender.chunks]
-    assert not is_state_initialized(CHARACTER)
-    assert "scene_divider" not in chunk_types
-    assert "text" not in chunk_types
-    assert any(
-        chunk.type == "status_update" and "缺少完整穿着或时间地点" in chunk.content
-        for chunk in sender.chunks
-    )
-    assert read_chat_history(CHARACTER) == []
-    return {
-        "case": "invalid_initial_scene_not_persisted",
-        "checks": {
-            "initialized": False,
-            "chunk_type_order": chunk_types,
-            "history_empty": True,
-        },
-    }
-
-
-async def run_initial_scene_with_first_message_case():
-    update_profile(CHARACTER, {
-        "initial_scene": {
-            "concept": "雨日下午在旧书店初次见面。",
-            "opening_mode": "player_first",
-        }
-    })
-    saved = get_profile(CHARACTER)["initial_scene"]
-    images_dir = settings.get_images_dir(CHARACTER)
-    write(images_dir / "_history.json", json.dumps([{"image_url": "/static/probe/images/old.png"}]))
-    write(images_dir / "old.png", "obsolete image")
-    reset_character_memory(CHARACTER)
-    assert not is_state_initialized(CHARACTER)
-    assert get_profile(CHARACTER)["initial_scene"] == saved
-    assert not list(images_dir.iterdir())
-    assert (settings.get_memory_dir(CHARACTER) / "state_snapshot.json").exists()
-
-    sender = CapturingSender()
-    llm = FakeLLM([
-        {
-            "reply": "雨日下午，旧书店里很安静。她穿着米色针织开衫和棕色长裙，从书架后抬起头：‘你好。’",
-            "memory_candidate": None,
-            "persist_context": True,
-        },
-        initial_state_patch(),
-    ])
-    runtime = AgentRuntime(llm, FakeComfy(), sender)
-    await runtime.handle_message("initial_user_session", CHARACTER, "你好，请问这本书放在哪里？")
-    if bg_tasks.active_count:
-        await asyncio.gather(*list(bg_tasks._tasks), return_exceptions=True)
-
-    history = read_chat_history(CHARACTER)
-    assert is_state_initialized(CHARACTER)
-    narrative_history = [item for item in history if item.get("type") != "image"]
-    assert [item["type"] for item in narrative_history] == ["scene_divider", "text", "text"]
-    assert [item["role"] for item in narrative_history] == ["system", "user", "assistant"]
-    assert narrative_history[1]["content"] == "你好，请问这本书放在哪里？"
-    assert "玩家第一条消息：你好，请问这本书放在哪里？" in llm.calls[0]["user"]
-    assert all("根据角色身份" not in item.get("content", "") for item in history)
-    return {
-        "case": "initial_scene_with_first_message",
-        "checks": {
-            "template_survives_reset": True,
-            "initialized": True,
-            "history_types": [item["type"] for item in narrative_history],
-            "history_roles": [item["role"] for item in narrative_history],
-            "first_message_persisted_verbatim": True,
+            "all_outputs_consumed": not llm.replies,
+            "first_tool_names": [
+                tool["function"]["name"]
+                for tool in (llm.calls[0]["kwargs"].get("tools") if llm.calls else [])
+            ],
         },
     }
 
 
 async def main():
-    with tempfile.TemporaryDirectory(prefix="ai_gf_probe_") as tmp:
-        root = Path(tmp)
-        results = []
+    original_base = settings.base_dir
+    try:
+        with tempfile.TemporaryDirectory(prefix="ai_gf_probe_") as tmp:
+            root = Path(tmp)
+            results = []
 
-        setup_temp_app(root)
-        complete_state = await run_case("complete_state_update", ["换装后直接给我看"], [
-            {
-                "reply": "换好了，我穿着黑色吊带背心和黑色短裤站在你面前。",
-                "memory_candidate": None,
-                "persist_context": True,
-            },
-            {
-                "reason": "角色明确完成换装。",
-                "state_patch": {
+            setup_temp_app(root)
+            normal = await run_case("normal_chat", ["现在正常回复一句"], [{
+                "tool": "turn.finalize",
+                "arguments": {
+                    "reply": "收到，我正常回复一句。",
+                    "soul_candidate": None,
+                    "persist_context": True,
+                    "observed_world_version": 0,
+                    "grounded_receipts": [],
+                },
+            }])
+            assert normal["llm_calls"] == 1 and normal["checks"]["image_count"] == 0
+            assert normal["checks"]["long_term_is_dynamic"]
+            assert normal["checks"]["context_usage"]["used_tokens"] > 0
+            assert normal["checks"]["context_usage"]["max_tokens"] == 16000
+            assert normal["checks"]["context_usage"]["estimated"] is True
+            results.append(normal)
+
+            setup_temp_app(root)
+
+            def finalize_chat_scene(_system, user, _fake):
+                receipt = re.findall(r'"receipt_id": "(world_[a-f0-9]+)"', user)[-1]
+                return {"tool": "turn.finalize", "arguments": {
+                    "reply": "我们穿过街口，已经来到热闹的小吃街。",
+                    "soul_candidate": None,
+                    "persist_context": True,
+                    "observed_world_version": 1,
+                    "grounded_receipts": [receipt],
+                }}
+
+            chat_scene = await run_case("chat_scene_update", ["我们去小吃街，到了以后逛一逛"], [
+                {"tool": "scene.set", "arguments": {
+                    "expected_version": 0,
+                    "scene": {
+                        "story_time": "night",
+                        "location": "snack_street",
+                        "visual_environment": ["busy snack street", "colorful food stalls"],
+                    },
+                }},
+                {"tool": "skill.load", "arguments": {"name": "image_generation"}},
+                {"tool": "image.create", "arguments": {
+                    "state_version": 1,
+                    "render_intent": "抵达小吃街后的当前画面",
+                    "camera": {"view": "medium_shot", "pov": False},
+                    "action": {"tags": ["walking"], "text": "walking past colorful food stalls"},
+                    "environment": "busy snack street at night",
+                }},
+                finalize_chat_scene,
+            ])
+            assert chat_scene["llm_calls"] == 4
+            assert "scene_set" in chat_scene["checks"]["first_tool_names"]
+            assert "snack_street" in read_status(CHARACTER)
+            assert chat_scene["checks"]["image_count"] == 1
+            assert "scene_divider" not in chat_scene["checks"]["chunk_type_order"]
+            assert (
+                chat_scene["checks"]["context_usage"]["used_tokens"]
+                > normal["checks"]["context_usage"]["used_tokens"]
+            )
+            chat_scene_history = json.loads(
+                (root / "characters" / CHARACTER / "images" / "_history.json").read_text(
+                    encoding="utf-8"
+                )
+            )
+            assert chat_scene_history[-1]["generation"]["state_version"] == 1
+            assert "busy snack street" in chat_scene_history[-1]["prompt"]
+            results.append(chat_scene)
+
+            setup_temp_app(root)
+
+            def finalize_world(_system, user, _fake):
+                receipt = re.findall(r'"receipt_id": "(world_[a-f0-9]+)"', user)[-1]
+                return {"tool": "turn.finalize", "arguments": {
+                    "reply": "她把丝袜褪下，放到了床边。",
+                    "soul_candidate": None,
+                    "persist_context": True,
+                    "observed_world_version": 1,
+                    "grounded_receipts": [receipt],
+                }}
+
+            changed = await run_case("world_state_change", ["脱掉丝袜"], [
+                {"tool": "wardrobe.remove", "arguments": {
+                    "expected_version": 0,
+                    "item_id": "legwear_1",
+                }},
+                {"tool": "skill.load", "arguments": {"name": "image_generation"}},
+                {"tool": "image.create", "arguments": {
+                    "state_version": 1,
+                    "render_intent": "脱下丝袜后的当前画面",
+                    "camera": {"view": "full_shot", "pov": False},
+                    "action": {"tags": ["standing"], "text": "standing after removing her thighhighs"},
+                    "environment": "bedroom",
+                }},
+                finalize_world,
+            ])
+            assert changed["llm_calls"] == 4 and changed["checks"]["image_count"] == 1
+            assert "white_thighhighs" not in read_status(CHARACTER)
+            results.append(changed)
+
+            setup_temp_app(root)
+            two_turn = await run_case("two_turn_memory", ["记住暗号是蓝莓", "刚才暗号是什么"], [
+                {"tool": "turn.finalize", "arguments": {
+                    "reply": "我记住了，暗号是蓝莓。", "soul_candidate": None,
+                    "persist_context": True, "observed_world_version": 0, "grounded_receipts": [],
+                }},
+                {"tool": "turn.finalize", "arguments": {
+                    "reply": "刚才暗号是蓝莓。", "soul_candidate": None,
+                    "persist_context": True, "observed_world_version": 0, "grounded_receipts": [],
+                }},
+            ])
+            assert two_turn["checks"]["second_prompt_has_first_turn"]
+            results.append(two_turn)
+
+            setup_temp_app(root)
+            sender = CapturingSender()
+
+            def finalize_scene(_system, user, _fake):
+                receipt = re.findall(r'"receipt_id": "(world_[a-f0-9]+)"', user)[-1]
+                return {"tool": "turn.finalize", "arguments": {
+                    "reply": "几天后的午后，她站在教学楼走廊朝你挥手。",
+                    "soul_candidate": None, "persist_context": True,
+                    "observed_world_version": 1, "grounded_receipts": [receipt],
+                }}
+
+            def set_scene_after_required_observation(_system, user, _fake):
+                assert "scene transition cannot finalize before scene.set succeeds" in user
+                return {"tool": "scene.set", "arguments": {
+                    "expected_version": 0,
+                    "scene": {
+                        "story_time": "afternoon",
+                        "location": "school_hallway",
+                        "visual_environment": ["school hallway"],
+                    },
+                }}
+
+            llm = FakeLLM([
+                {"tool": "turn.finalize", "arguments": {
+                    "reply": "没有提交新场景就尝试结束。",
+                    "soul_candidate": None,
+                    "persist_context": True,
+                    "observed_world_version": 0,
+                    "grounded_receipts": [],
+                }},
+                set_scene_after_required_observation,
+                {"tool": "skill.load", "arguments": {"name": "image_generation"}},
+                {"tool": "image.create", "arguments": {
+                    "state_version": 1,
+                    "render_intent": "学校走廊重逢的新场景",
+                    "camera": {"view": "medium_shot", "pov": False},
+                    "action": {"tags": ["waving"], "text": "waving in the school hallway"},
+                    "environment": "school hallway, afternoon",
+                }},
+                finalize_scene,
+            ])
+            runtime = AgentRuntime(llm, FakeComfy(), sender)
+            await runtime.handle_scene_transition("scene_session", CHARACTER, mode="manual", concept="学校重逢")
+            if bg_tasks.active_count:
+                await asyncio.gather(*list(bg_tasks._tasks), return_exceptions=False)
+            chunk_types = [chunk.type for chunk in sender.chunks]
+            assert "scene_set" in {
+                tool["function"]["name"] for tool in llm.calls[0]["kwargs"]["tools"]
+            }
+            assert "school_hallway" in read_status(CHARACTER)
+            assert chunk_types.index("state_update") < chunk_types.index("scene_divider")
+            assert any(chunk.type == "image" for chunk in sender.chunks)
+            assert len(llm.calls) == 5
+            results.append({"case": "scene_transition", "llm_calls": len(llm.calls)})
+
+            setup_temp_app(root)
+            write_uninitialized_state(CHARACTER)
+            sender = CapturingSender()
+
+            def finalize_initial(_system, user, _fake):
+                receipt = re.findall(r'"receipt_id": "(world_[a-f0-9]+)"', user)[-1]
+                return {"tool": "turn.finalize", "arguments": {
+                    "reply": "雨日下午，她穿着针织开衫和长裙站在旧书店里。",
+                    "soul_candidate": None, "persist_context": True,
+                    "observed_world_version": 1, "grounded_receipts": [receipt],
+                }}
+
+            valid_initial = {"tool": "world.initialize", "arguments": {
+                "expected_version": 0,
+                "wardrobe": {
+                    "upper": [{"id": "cardigan", "category": "outerwear", "tag": "cream_cardigan"}],
+                    "lower": [{"id": "skirt", "category": "outerwear", "tag": "brown_long_skirt"}],
+                    "legwear": [{"id": "socks", "category": "legwear", "tag": "white_ankle_socks"}],
+                    "footwear": [{"id": "shoes", "category": "footwear", "tag": "beige_canvas_shoes"}],
+                    "accessories": [],
+                },
+                "scene": {
+                    "story_time": "rainy_afternoon",
+                    "location": "bookstore",
+                    "visual_environment": ["old bookstore", "rainy windows"],
+                },
+            }}
+
+            def retry_valid_initial(_system, user, _fake):
+                assert '"success": false' in user and "missing required fields" in user
+                return valid_initial
+
+            llm = FakeLLM([
+                {"tool": "world.initialize", "arguments": {
+                    "expected_version": 0,
                     "wardrobe": {
-                        "upper": {"mode": "replace", "layers": [{
-                            "id": "black_tank_top_1", "slots": ["upper"],
-                            "category": "outerwear", "tags": ["black_tank_top"],
-                        }]},
-                        "lower": {"mode": "replace", "layers": [{
-                            "id": "black_short_shorts_1", "slots": ["lower"],
-                            "category": "outerwear", "tags": ["black_short_shorts"],
-                        }]},
+                        "upper": [], "lower": [], "legwear": [], "footwear": [],
                     },
-                    "scene": None,
-                },
-                "shot": {
-                    "camera": {"view": "full_shot", "angle": "front_view", "pov": False},
-                    "action": {
-                        "tags": ["standing", "showing_outfit", "smile"],
-                        "text": "displaying the changed outfit toward the viewer",
+                    "scene": {
+                        "story_time": "rainy_afternoon",
+                        "location": "bookstore",
+                        "visual_environment": ["old bookstore", "rainy windows"],
                     },
-                    "environment": "quiet bedroom, standing near the bed",
-                },
-            },
-        ])
-        assert complete_state["checks"]["image_count"] == 1
-        results.append(complete_state)
+                }},
+                retry_valid_initial,
+                {"tool": "skill.load", "arguments": {"name": "image_generation"}},
+                {"tool": "image.create", "arguments": {
+                    "state_version": 1,
+                    "render_intent": "雨日下午旧书店里的故事开场",
+                    "camera": {"view": "full_shot", "pov": False},
+                    "action": {"tags": ["standing"], "text": "standing among bookshelves"},
+                    "environment": "old bookstore, rainy afternoon",
+                }},
+                finalize_initial,
+            ])
+            runtime = AgentRuntime(llm, FakeComfy(), sender)
+            await runtime.handle_initial_scene("initial_session", CHARACTER)
+            if bg_tasks.active_count:
+                await asyncio.gather(*list(bg_tasks._tasks), return_exceptions=False)
+            chunk_types = [chunk.type for chunk in sender.chunks]
+            assert is_state_initialized(CHARACTER)
+            assert chunk_types.index("state_update") < chunk_types.index("scene_divider")
+            assert "image" in chunk_types
+            results.append({"case": "initial_scene", "llm_calls": len(llm.calls)})
 
-        setup_temp_app(root)
-        state_change = await run_case("continuity_state_parse", ["脱掉丝袜"], [
-            {"reply": "她把丝袜褪下，放到床边。", "memory_candidate": None, "persist_context": True},
-            {
-                "reason": "丝袜已经脱下。",
-                "state_patch": {"wardrobe": {"legwear": {"mode": "replace", "layers": []}}, "scene": None},
-                "shot": visual_shot("丝袜已经脱下，展示变化后的腿部。", "presenting_legs"),
-            },
-        ])
-        assert state_change["checks"]["image_count"] == 1
-        results.append(state_change)
-
-        setup_temp_app(root)
-        results.append(await run_case("continuity_retry", ["把鞋脱了"], [
-            {"reply": "她弯腰脱下鞋，赤脚站在地毯上。", "memory_candidate": None, "persist_context": True},
-            "not-json",
-            {
-                "reason": "修复后确认鞋已脱下。",
-                "state_patch": {"wardrobe": {"footwear": {"mode": "replace", "layers": []}}, "scene": None},
-                "shot": visual_shot("鞋已经脱下，展示变化后的脚部。", "presenting_feet"),
-            },
-        ]))
-
-        setup_temp_app(root)
-        results.append(await run_case("memory_candidate_refresh", ["我一直最喜欢蓝莓"], [
-            {
-                "reply": "蓝莓啊，我记住了。",
-                "memory_candidate": "用户明确表示长期喜欢蓝莓。", "persist_context": True,
-            },
-            no_change(),
-            {"should_write": True, "long_term": "# 探针的长期记忆\n\n## 用户偏好\n- 测试员明确喜欢蓝莓。\n"},
-        ]))
-
-        setup_temp_app(root)
-        results.append(await run_case("two_turn_memory", ["记住暗号是蓝莓", "刚才暗号是什么"], [
-            {"reply": "我记住了，暗号是蓝莓。", "memory_candidate": None, "persist_context": True},
-            no_change(),
-            {"reply": "刚才暗号是蓝莓。", "memory_candidate": None, "persist_context": True},
-            no_change(),
-        ]))
-
-        setup_temp_app(root)
-        seed_chat_history(root, pairs=40)
-        large_history = await run_case("large_history_latency", ["现在正常回复一句"], [
-            {"reply": "收到，我正常回复一句。", "memory_candidate": None, "persist_context": True},
-            no_change(),
-        ])
-        assert large_history["checks"]["visual_history_messages"] == [16]
-        assert large_history["checks"]["main_prompt_marks_status_objective"]
-        assert large_history["checks"]["image_count"] == 0
-        results.append(large_history)
-
-        setup_temp_app(root)
-        results.append(await run_scene_transition_case())
-
-        setup_temp_app(root)
-        results.append(await run_initial_scene_case())
-
-        setup_temp_app(root)
-        results.append(await run_invalid_initial_scene_case())
-
-        setup_temp_app(root)
-        results.append(await run_initial_scene_with_first_message_case())
-
-        print(json.dumps(results, ensure_ascii=False, indent=2))
+            print(json.dumps(results, ensure_ascii=False, indent=2))
+    finally:
+        settings.base_dir = original_base
 
 
 if __name__ == "__main__":

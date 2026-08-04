@@ -66,7 +66,7 @@ def main():
                 "links": [],
             }
             (workflow_dir / "complex.json").write_text(json.dumps(workflow), encoding="utf-8")
-            built = ComfyUIService().build_workflow_from_template(
+            built = ComfyUIService().build_workflow(
                 prompt="new main prompt",
                 negative_prompt="new negative",
                 workflow_name="complex.json",
@@ -78,7 +78,6 @@ def main():
                 scheduler="simple",
                 width=832,
                 height=1216,
-                inject_character_tags=False,
             )
             assert built["1"]["inputs"]["text"] == "new main prompt"
             assert built["2"]["inputs"]["text"] == "new negative"

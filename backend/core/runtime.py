@@ -6,13 +6,13 @@ import logging
 import time
 from typing import Protocol
 
-from ..agents.image import ImagePipeline
-from ..agents.image_director import VisualContinuityAgent, VisualContinuityError
+from ..services.image_pipeline import ImagePipeline
 from ..agents.memory import MemoryAgent
 from ..agents.momo import MomoAgent, MomoOutputError
+from ..agents.soul import SoulAgent, soul_needs_migration
 from ..config import settings
 from ..core.chat_history import append_chat_pair, append_initial_scene, append_scene_transition, read_chat_history
-from ..core.characters import get_profile, normalize_initial_scene
+from ..core.characters import get_profile, normalize_initial_scene, reset_character_memory
 from ..core.context import (
     append_daily_memory,
     assemble_momo_prompt,
@@ -21,34 +21,32 @@ from ..core.context import (
 )
 from ..core.memory_policy import (
     bump_turn_and_due_targets,
+    commit_background_update,
     commit_context_compression,
+    current_context_summary,
+    BackgroundUpdatePlan,
     ContextCompressionPlan,
     flush_pending_vector_writes,
     has_pending_vector_writes,
     mark_condense_failed,
     memory_settings,
+    prepare_background_update,
     prepare_context_window,
     queue_vector_chat_pair,
     recall_vector_context,
     reset_condense_counter,
 )
-from ..core.image_job import build_image_job
-from ..core.orchestrator import bg_tasks
+from ..core.compressor import estimate_tokens
+from ..core.agent_loop import AgentLoop, AgentLoopError
+from ..core.background_tasks import bg_tasks
 from ..services.llm import LLMServiceError
-from ..core.state import (
-    apply_state_operations,
-    apply_state_updates,
-    capture_state_snapshot,
-    commit_continuity_patch,
-    is_state_initialized,
-)
+from ..core.state import is_state_initialized
 from ..models.schemas import StreamChunk
+from ..tools.agent_tools import agent_tool_schemas
 
 logger = logging.getLogger(__name__)
 
 MAX_HISTORY_TURNS = 20
-VISUAL_HISTORY_MESSAGES = 16  # Eight prior user/assistant rounds.
-VISUAL_HISTORY_MESSAGE_CHARS = 800
 
 SCENE_TRANSITION_BASE = (
     "根据当前剧情、人物关系和已经发生的事件，自然推进到合理的下一幕。"
@@ -70,12 +68,28 @@ def _has_memory_update(value) -> bool:
     return bool(value.strip()) if isinstance(value, str) else bool(value)
 
 
-def _clip_visual_history_content(value: str) -> str:
-    text = str(value or "").strip()
-    if len(text) <= VISUAL_HISTORY_MESSAGE_CHARS:
-        return text
-    half = (VISUAL_HISTORY_MESSAGE_CHARS - 1) // 2
-    return f"{text[:half]}…{text[-half:]}"
+def estimate_initial_context_tokens(
+    system_prompt: str,
+    prepared_prompt: str,
+    interaction_mode: str,
+) -> int:
+    """Estimate the complete first Momo request, including native tool schemas."""
+    tools = agent_tool_schemas(
+        initializing=interaction_mode.startswith("initial_scene"),
+        interaction_mode=interaction_mode,
+    )
+    request_text = json.dumps(
+        {
+            "messages": [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": prepared_prompt},
+            ],
+            "tools": tools,
+        },
+        ensure_ascii=False,
+        separators=(",", ":"),
+    )
+    return estimate_tokens(request_text)
 
 
 def build_scene_transition_instruction(mode: str, concept: str = "") -> str:
@@ -128,48 +142,6 @@ def build_initial_scene_instruction(
     return "\n\n".join(parts)
 
 
-def _recent_visual_dialogue(
-    character: str,
-    session_lines: list[str],
-    char_name: str,
-    user_label: str,
-    persisted_messages: list[dict] | None = None,
-) -> list[dict[str, str]]:
-    """Return at most eight prior rounds without duplicating session history."""
-    source_messages = (
-        persisted_messages[-VISUAL_HISTORY_MESSAGES:]
-        if persisted_messages is not None
-        else read_chat_history(character, limit=VISUAL_HISTORY_MESSAGES, repair=False)
-    )
-    messages = [
-        {"role": str(item.get("role") or ""), "content": _clip_visual_history_content(item.get("content") or "")}
-        for item in source_messages
-        if item.get("role") in {"user", "assistant"}
-        and item.get("type") in (None, "text")
-        and str(item.get("content") or "").strip()
-    ]
-
-    session_messages: list[dict[str, str]] = []
-    prefixes = (("user", f"{user_label}："), ("assistant", f"{char_name}："))
-    for raw in session_lines[-VISUAL_HISTORY_MESSAGES:]:
-        line = str(raw or "")
-        for role, prefix in prefixes:
-            if line.startswith(prefix):
-                content = _clip_visual_history_content(line[len(prefix):])
-                if content:
-                    session_messages.append({"role": role, "content": content})
-                break
-
-    max_overlap = min(len(messages), len(session_messages))
-    overlap = 0
-    for size in range(max_overlap, 0, -1):
-        if messages[-size:] == session_messages[:size]:
-            overlap = size
-            break
-    messages.extend(session_messages[overlap:])
-    return messages[-VISUAL_HISTORY_MESSAGES:]
-
-
 class ChunkSender(Protocol):
     async def send_chunk(
         self,
@@ -187,13 +159,13 @@ class AgentRuntime:
         self.sender = sender
         self.momo_agent = MomoAgent(llm_service)
         self.memory_agent = MemoryAgent(llm_service)
-        self.visual_continuity_agent = VisualContinuityAgent(llm_service)
-        # Compatibility attribute for extensions that still inspect runtime.
-        self.image_director = self.visual_continuity_agent
+        self.soul_agent = SoulAgent(llm_service)
+        self.agent_loop = AgentLoop(self.momo_agent)
         self.image_pipeline = ImagePipeline(comfyui_service, sender)
         self.chat_history_buffer: dict[tuple[str, str], list[str]] = {}
         self._character_locks: dict[str, asyncio.Lock] = {}
         self._memory_locks: dict[str, asyncio.Lock] = {}
+        self._soul_locks: dict[str, asyncio.Lock] = {}
         self._context_compression_pending: set[str] = set()
         self._vector_flush_pending: set[str] = set()
 
@@ -206,6 +178,21 @@ class AgentRuntime:
         for key in list(self.chat_history_buffer):
             if key[1] == character:
                 self.chat_history_buffer.pop(key, None)
+
+    async def reset_character_records(self, character: str) -> None:
+        """Serialize a destructive reset after this character's file writers finish."""
+        character_lock = self._character_locks.setdefault(character, asyncio.Lock())
+        async with character_lock:
+            await bg_tasks.wait_for_character(character)
+            memory_lock = self._memory_locks.setdefault(character, asyncio.Lock())
+            soul_lock = self._soul_locks.setdefault(character, asyncio.Lock())
+            async with memory_lock:
+                async with soul_lock:
+                    self.clear_character_cache(character)
+                    self._vector_flush_pending.discard(character)
+                    self._context_compression_pending.discard(character)
+                    await asyncio.to_thread(reset_character_memory, character)
+                    self.momo_agent.reload_system_prompt(character)
 
     async def handle_message(self, session_id: str, character: str, content: str):
         """Serialize decisions and state commits for the same character."""
@@ -255,7 +242,7 @@ class AgentRuntime:
         mode: str = "auto",
         concept: str = "",
     ):
-        """Advance the story through the normal Momo -> continuity transaction."""
+        """Advance the story through the same Momo ReAct transaction as chat."""
         instruction = build_scene_transition_instruction(mode, concept)
         lock = self._character_locks.setdefault(character, asyncio.Lock())
         async with lock:
@@ -297,27 +284,75 @@ class AgentRuntime:
                 recent_context = "\n".join(
                     str(item.get("content") or "") for item in persisted
                 )
-            # Context selection only needs a small seed; assemble the full
-            # Momo prompt once, after the history window is known.
             base_prompt = content
             system_prompt = self.momo_agent.system_prompt(char)
             context_started = time.perf_counter()
-            context_window = await prepare_context_window(
-                self.momo_agent.llm,
-                char,
-                char_name,
-                user_label,
-                base_prompt,
-                system_prompt,
-                all_messages=persisted_history,
-            )
-            summary = context_window.summary
-            chat_history = context_window.chat_history
-            context_compression_plan = context_window.compression_plan
-            if not chat_history and history:
-                chat_history = "\n".join(history[-MAX_HISTORY_TURNS:])
             routing_content = persisted_user_message or content
             recalled_memories = recall_vector_context(char, routing_content)
+
+            # Budget against the same first-step shape Momo sends: System,
+            # all dynamic context except rolling history, and native tools.
+            # Summary and recent dialogue are then added by memory_policy.
+            fixed_prompt = assemble_momo_prompt(
+                char,
+                content,
+                chat_history="",
+                conversation_summary="",
+                recalled_memories=recalled_memories,
+                interaction_mode=interaction_mode,
+            )
+            fixed_tokens = estimate_initial_context_tokens(
+                system_prompt,
+                fixed_prompt,
+                interaction_mode,
+            )
+
+            context_compression_plan = None
+            fallback_chat_history = None
+            compression_round = 0
+            while True:
+                context_window = await prepare_context_window(
+                    self.momo_agent.llm,
+                    char,
+                    char_name,
+                    user_label,
+                    base_prompt,
+                    system_prompt,
+                    all_messages=persisted_history,
+                    fixed_tokens=fixed_tokens,
+                )
+                plan = context_window.compression_plan
+                if plan is None:
+                    break
+                if compression_round >= 3:
+                    context_compression_plan = plan
+                    logger.warning(
+                        "Context remained above the ceiling after %s compression rounds for %s",
+                        compression_round,
+                        char,
+                    )
+                    break
+                stage = "context_compression"
+                if not await self._compress_context_plan(plan):
+                    # A concurrent task may have advanced the cursor. Rebuild
+                    # once from authoritative state before treating it as a
+                    # genuine compression failure.
+                    if current_context_summary(char).strip() != plan.old_summary.strip():
+                        continue
+                    context_compression_plan = plan
+                    fallback_chat_history = context_window.fallback_chat_history
+                    break
+                compression_round += 1
+
+            stage = "context"
+            summary = context_window.summary
+            chat_history = (
+                fallback_chat_history
+                if fallback_chat_history is not None
+                else context_window.chat_history
+            )
+            if not chat_history and history and not persisted_history:
+                chat_history = "\n".join(history[-MAX_HISTORY_TURNS:])
             prepared_prompt = assemble_momo_prompt(
                 char,
                 content,
@@ -333,22 +368,32 @@ class AgentRuntime:
                 len(chat_history or ""),
             )
 
-            stage = "momo"
+            stage = "agent_loop"
             llm_started = time.perf_counter()
-            output = await self.momo_agent.process(
+            turn_result = await self.agent_loop.run(
                 character=char,
-                user_message=content,
-                chat_history=chat_history,
-                conversation_summary=summary,
-                recalled_memories=recalled_memories,
                 interaction_mode=interaction_mode,
-                prepared_prompt=prepared_prompt,
+                initial_prompt=prepared_prompt,
             )
+            output = turn_result.output
+            context_usage = turn_result.context_usage
             logger.info(
-                "Runtime main LLM done: character=%s elapsed=%.3fs",
+                "Runtime Agent loop done: character=%s elapsed=%.3fs steps=%s context=%s/%s",
                 char,
                 time.perf_counter() - llm_started,
+                turn_result.steps,
+                context_usage.get("used_tokens", 0),
+                context_usage.get("max_tokens", 0),
             )
+            if context_usage:
+                await self.sender.send_chunk(
+                    session_id,
+                    StreamChunk(
+                        type="context_usage",
+                        content=json.dumps(context_usage, ensure_ascii=False),
+                    ),
+                    character=char,
+                )
             if not output.persist_context:
                 await self.sender.send_chunk(
                     session_id,
@@ -367,66 +412,8 @@ class AgentRuntime:
                 )
                 return
 
-            previous_snapshot = capture_state_snapshot(char)
-            recent_visual_dialogue = _recent_visual_dialogue(
-                char,
-                history,
-                char_name,
-                user_label,
-                persisted_messages=persisted_history,
-            )
-            stage = "visual_continuity"
-            continuity_started = time.perf_counter()
-            continuity = None
-            frozen_snapshot = previous_snapshot
-            wrote_runtime_state = False
-            try:
-                continuity = await self.visual_continuity_agent.resolve(
-                    character=char,
-                    user_message=content,
-                    reply=output.reply,
-                    previous_state=previous_snapshot,
-                    recent_dialogue=recent_visual_dialogue,
-                    interaction_mode=interaction_mode,
-                )
-                is_initial_scene = interaction_mode.startswith("initial_scene")
-                frozen_snapshot, wrote_runtime_state = await asyncio.to_thread(
-                    commit_continuity_patch,
-                    char,
-                    continuity.state_patch,
-                    initialize=is_initial_scene,
-                )
-            except (VisualContinuityError, TypeError, ValueError) as exc:
-                logger.warning(
-                    "Visual continuity failed for %s; preserving the previous state without another model call: %s",
-                    char,
-                    exc,
-                )
-                if interaction_mode.startswith("initial_scene"):
-                    raise VisualContinuityError(
-                        f"initial scene continuity could not be committed: {exc}"
-                    ) from exc
-            logger.info(
-                "Runtime continuity done: character=%s elapsed=%.3fs changed=%s",
-                char,
-                time.perf_counter() - continuity_started,
-                wrote_runtime_state,
-            )
-
-            stage = "image_job"
-            if continuity is not None:
-                shot_spec = self.visual_continuity_agent.harmonize_shot(
-                    continuity.shot_spec,
-                    frozen_snapshot,
-                )
-            else:
-                shot_spec = None
-            image_job = build_image_job(
-                char,
-                output.reply,
-                image_intent=shot_spec,
-                state_snapshot=frozen_snapshot,
-            ) if shot_spec else None
+            wrote_runtime_state = turn_result.state_changed
+            image_job = turn_result.image_job
 
             stage = "reply_delivery"
             if wrote_runtime_state:
@@ -456,49 +443,66 @@ class AgentRuntime:
             # while ComfyUI is generating.
             if image_job:
                 bg_tasks.schedule(
-                    self.image_pipeline.generate_job(session_id, image_job)
+                    self.image_pipeline.generate_job(session_id, image_job),
+                    character=char,
                 )
 
-            memory_candidate = (
+            soul_candidate = (
                 None
                 if interaction_mode == "scene_transition" or interaction_mode.startswith("initial_scene")
-                else output.memory_candidate or output.immediate_memory
+                else output.soul_candidate
             )
-            if memory_candidate:
+            if soul_candidate:
                 bg_tasks.schedule(
-                    self._async_evaluate_memory_candidate(
+                    self._async_evaluate_soul_candidate(
                         session_id,
                         char,
-                        memory_candidate,
+                        soul_candidate,
                         content,
                         output.reply,
-                    )
+                    ),
+                    character=char,
                 )
 
             persisted_user_text = interaction_summary or content
-            bg_tasks.schedule(self._async_append_daily(
-                char,
-                persisted_user_text,
-                output.reply,
-                image_job.dynamic_prompt if image_job else None,
-                interaction_mode=interaction_mode,
-            ))
-            if interaction_mode.startswith("initial_scene"):
-                bg_tasks.schedule(self._async_append_initial_scene(
+            bg_tasks.schedule(
+                self._async_append_daily(
                     char,
+                    persisted_user_text,
                     output.reply,
-                    persisted_user_message,
-                ))
+                    image_job.render_intent if image_job else None,
+                    interaction_mode=interaction_mode,
+                ),
+                character=char,
+            )
+            if interaction_mode.startswith("initial_scene"):
+                history_task = bg_tasks.schedule(
+                    self._async_append_initial_scene(
+                        char,
+                        output.reply,
+                        persisted_user_message,
+                    ),
+                    character=char,
+                )
             elif interaction_mode == "scene_transition":
-                bg_tasks.schedule(self._async_append_scene_transition(char, output.reply))
+                history_task = bg_tasks.schedule(
+                    self._async_append_scene_transition(char, output.reply),
+                    character=char,
+                )
             else:
-                bg_tasks.schedule(
-                    self._async_append_chat_history(char, content, output.reply)
+                history_task = bg_tasks.schedule(
+                    self._async_append_chat_history(char, content, output.reply),
+                    character=char,
                 )
             if memory_settings().get("vector_recall_enabled", True):
                 self._schedule_vector_index(char, persisted_user_text, output.reply)
             bg_tasks.schedule(
-                self._async_bump_and_schedule_condense(session_id, char)
+                self._async_bump_and_schedule_condense(
+                    session_id,
+                    char,
+                    after_history=history_task,
+                ),
+                character=char,
             )
             self._schedule_context_compression(context_compression_plan)
             if not image_job:
@@ -536,11 +540,11 @@ class AgentRuntime:
             )
             stage_messages = {
                 "context": "上下文准备失败，请重新发送。",
-                "momo": self._momo_error_message(e),
-                "visual_continuity": (
+                "context_compression": "上下文压缩失败，请重新发送。",
+                "agent_loop": (
                     self._initial_scene_error_message(e)
                     if interaction_mode.startswith("initial_scene")
-                    else "本轮内部处理异常，请重新发送。"
+                    else self._momo_error_message(e)
                 ),
                 "image_job": "图片任务准备失败，请重新发送。",
                 "reply_delivery": "本轮回复发送失败，请重新发送。",
@@ -569,6 +573,8 @@ class AgentRuntime:
         }
         if isinstance(error, (LLMServiceError, MomoOutputError)):
             return messages.get(code, "模型服务发生未知异常，请重新发送。")
+        if isinstance(error, AgentLoopError):
+            return "角色 Agent 未能安全完成本轮工具事务，状态已回滚；请重新发送。"
         return "角色回复生成失败，请重新发送。"
 
     @staticmethod
@@ -576,16 +582,23 @@ class AgentRuntime:
         """Explain an initialization failure without exposing model output."""
         detail = str(error or "").lower()
         if any(token in detail for token in ("expecting value", "json", "output must be")):
-            return "初始场景的视觉导演回复格式异常，已保持未开场状态；请重试。"
+            return "初始场景的 Agent 工具回复格式异常，已保持未开场状态；请重试。"
         if any(token in detail for token in ("完整服饰槽位", "明确角色实际穿着", "明确时间和地点")):
             return "初始场景缺少完整穿着或时间地点，已保持未开场状态；请重试。"
-        return "初始场景视觉状态校验失败，已保持未开场状态；请重试。"
+        return "初始场景 World 事务校验失败，已保持未开场状态；请重试。"
 
     async def refresh_memory(self, session_id: str, character: str, target: str = "all"):
         label = self._condense_target_label(target)
         await self.sender.send_chunk(
             session_id,
-            StreamChunk(type="status_update", content=f"正在沉淀{label}..."),
+            StreamChunk(
+                type="status_update",
+                content=(
+                    "正在重新评估 Soul..."
+                    if target == "soul"
+                    else f"正在沉淀{label}..."
+                ),
+            ),
             character=character,
         )
         result = await self._condense_memory(character, trigger="manual", target=target)
@@ -597,9 +610,39 @@ class AgentRuntime:
             if result.get("long_term"):
                 changed.append("long_term")
             changed_label = "、".join(changed) if changed else label
-            content = f"{label}沉淀完成：已更新 {changed_label}。"
+            target_results = [
+                item
+                for item in (
+                    result.get("long_term_result"),
+                    result.get("soul_result"),
+                )
+                if isinstance(item, dict)
+            ]
+            reasons = [
+                item.get("reason")
+                for item in target_results
+                if item.get("reason")
+            ]
+            reason = result.get("reason")
+            if not reason and reasons and len(reasons) == len(target_results):
+                if all(item == "no_new_messages" for item in reasons):
+                    reason = "no_new_messages"
+                elif all(item in {"unchanged", "no_new_messages"} for item in reasons):
+                    reason = "unchanged"
+            if changed:
+                content = (
+                    "Soul 重新评估完成：已更新人格与关系立场。"
+                    if target == "soul"
+                    else f"{label}沉淀完成：已更新 {changed_label}。"
+                )
+            elif reason == "no_new_messages":
+                content = f"{label}已是最新状态：没有尚未复核的对话。"
+            elif reason == "unchanged":
+                content = f"{label}复核完成：没有需要沉淀的稳定变化。"
+            else:
+                content = f"{label}刷新失败：模型没有返回有效结果。"
         else:
-            content = f"没有可沉淀的新{label}，或沉淀失败。"
+            content = f"{label}刷新失败。"
         await self.sender.send_chunk(
             session_id,
             StreamChunk(type="status_update", content=content),
@@ -652,11 +695,15 @@ class AgentRuntime:
             character=character,
         )
 
-    async def _async_apply_state_operations(self, character: str, operations: list[dict]):
-        await asyncio.to_thread(apply_state_operations, character, operations)
-
-    async def _async_bump_and_schedule_condense(self, session_id: str, character: str):
+    async def _async_bump_and_schedule_condense(
+        self,
+        session_id: str,
+        character: str,
+        after_history: asyncio.Task | None = None,
+    ):
         try:
+            if after_history is not None:
+                await after_history
             due_condense_targets = await asyncio.to_thread(
                 bump_turn_and_due_targets,
                 character,
@@ -669,25 +716,13 @@ class AgentRuntime:
                         character,
                         trigger="turn_interval",
                         target=target,
-                    )
+                    ),
+                    character=character,
                 )
         except Exception as e:
             logger.error("Turn counter update failed for %s: %s", character, e)
 
-    async def _async_update_state(
-        self,
-        character: str,
-        state_updates: dict,
-        session_id: str | None = None,
-    ):
-        try:
-            apply_state_updates(character, state_updates)
-            if session_id:
-                await self.push_current_state(session_id, character)
-        except Exception as e:
-            logger.error("State update failed for %s: %s", character, e)
-
-    async def _async_evaluate_memory_candidate(
+    async def _async_evaluate_soul_candidate(
         self,
         session_id: str,
         character: str,
@@ -696,26 +731,26 @@ class AgentRuntime:
         reply: str,
     ):
         try:
-            lock = self._memory_locks.setdefault(character, asyncio.Lock())
+            lock = self._soul_locks.setdefault(character, asyncio.Lock())
             async with lock:
-                result = await self.memory_agent.evaluate_candidate(
+                result = await self.soul_agent.evaluate_candidate(
                     character,
                     candidate,
                     user_message,
                     reply,
                 )
-            logger.info("Memory candidate processed for %s: %s", character, result)
+            logger.info("Soul candidate processed for %s: %s", character, result)
             if result.get("written"):
-                await self._notify_memory_updated(session_id, character, {"long_term": True})
+                await self._notify_memory_updated(session_id, character, result)
         except Exception as e:
-            logger.error("Memory candidate processing failed for %s: %s", character, e)
+            logger.error("Soul candidate processing failed for %s: %s", character, e)
 
     async def _async_append_daily(
         self,
         character: str,
         user_msg: str,
         reply: str,
-        photo_prompt: str | None = None,
+        render_intent: str | None = None,
         interaction_mode: str = "chat",
     ):
         try:
@@ -727,8 +762,8 @@ class AgentRuntime:
                 content = f"### 场景切换：\n{user_msg}\n\n### 新场景：\n{reply}"
             else:
                 content = f"### {user_label}说：\n{user_msg}\n\n### {char_name}说：\n{reply}"
-            if photo_prompt:
-                content += f"\n\n📷 {photo_prompt}"
+            if render_intent:
+                content += f"\n\n### 画面意图：\n{render_intent}"
             await asyncio.to_thread(append_daily_memory, character, content)
         except Exception as e:
             logger.error("Append daily memory failed for %s: %s", character, e)
@@ -762,7 +797,7 @@ class AgentRuntime:
         if character in self._vector_flush_pending:
             return
         self._vector_flush_pending.add(character)
-        bg_tasks.schedule(self._async_flush_vector_memory(character))
+        bg_tasks.schedule(self._async_flush_vector_memory(character), character=character)
 
     async def _async_flush_vector_memory(self, character: str):
         flush_failed = False
@@ -781,28 +816,18 @@ class AgentRuntime:
             self._vector_flush_pending.discard(character)
             if not flush_failed and has_pending_vector_writes(character):
                 self._vector_flush_pending.add(character)
-                bg_tasks.schedule(self._async_flush_vector_memory(character))
+                bg_tasks.schedule(self._async_flush_vector_memory(character), character=character)
 
     def _schedule_context_compression(self, plan: ContextCompressionPlan | None):
-        """Queue at most one rolling-summary job per character."""
+        """Retry at most one failed rolling-summary job per character."""
         if plan is None or plan.character in self._context_compression_pending:
             return
         self._context_compression_pending.add(plan.character)
-        bg_tasks.schedule(self._async_compress_context(plan))
+        bg_tasks.schedule(self._async_compress_context(plan), character=plan.character)
 
     async def _async_compress_context(self, plan: ContextCompressionPlan):
         try:
-            lock = self._memory_locks.setdefault(plan.character, asyncio.Lock())
-            async with lock:
-                summary = await self.memory_agent.compress_history(
-                    plan.old_summary,
-                    plan.turns_to_compress,
-                )
-            committed = await asyncio.to_thread(
-                commit_context_compression,
-                plan,
-                summary,
-            )
+            committed = await self._compress_context_plan(plan)
             if committed:
                 logger.info(
                     "Context summary advanced for %s by %s messages",
@@ -816,6 +841,21 @@ class AgentRuntime:
         finally:
             self._context_compression_pending.discard(plan.character)
 
+    async def _compress_context_plan(self, plan: ContextCompressionPlan) -> bool:
+        """Compress and atomically commit one frozen slice."""
+        lock = self._memory_locks.setdefault(plan.character, asyncio.Lock())
+        async with lock:
+            summary = await self.memory_agent.compress_history(
+                plan.old_summary,
+                plan.turns_to_compress,
+                plan.summary_max_tokens,
+            )
+        return await asyncio.to_thread(
+            commit_context_compression,
+            plan,
+            summary,
+        )
+
     async def _async_condense_memory(
         self,
         session_id: str,
@@ -828,30 +868,146 @@ class AgentRuntime:
 
     async def _condense_memory(self, character: str, trigger: str = "manual", target: str = "all"):
         try:
-            days = int(memory_settings().get("condensation_days") or 1)
-            lock = self._memory_locks.setdefault(character, asyncio.Lock())
-            async with lock:
-                result = await self.memory_agent.condense(character, days=days, target=target)
-            if self._condense_result_has_update(result, target=target):
-                reset_condense_counter(character, trigger=trigger, target=target)
-            else:
-                mark_condense_failed(character, trigger=trigger, error="empty_result", target=target)
+            normalized = self._normalize_background_target(target)
+            result = {}
+            if normalized in ("long_term", "all"):
+                lock = self._memory_locks.setdefault(character, asyncio.Lock())
+                async with lock:
+                    memory_plan = await asyncio.to_thread(
+                        prepare_background_update,
+                        character,
+                        "long_term",
+                    )
+                    if memory_plan is None:
+                        memory_result = {
+                            "written": False,
+                            "reason": "no_new_messages",
+                        }
+                    else:
+                        memory_result = await self.memory_agent.condense(
+                            character,
+                            memory_plan.evidence,
+                            target="long_term",
+                        )
+                        memory_result = await self._commit_refresh_result(
+                            memory_plan,
+                            memory_result,
+                        )
+                self._merge_background_result(
+                    result,
+                    "long_term",
+                    memory_result,
+                    singular=normalized == "long_term",
+                )
+                if self._background_refresh_completed(memory_result):
+                    reset_condense_counter(character, trigger=trigger, target="long_term")
+                else:
+                    mark_condense_failed(
+                        character,
+                        trigger=trigger,
+                        error=str(memory_result.get("reason") or "empty_result"),
+                        target="long_term",
+                    )
+            if normalized in ("soul", "all"):
+                lock = self._soul_locks.setdefault(character, asyncio.Lock())
+                async with lock:
+                    soul_plan = await asyncio.to_thread(
+                        prepare_background_update,
+                        character,
+                        "soul",
+                    )
+                    if soul_plan is None:
+                        needs_migration = await asyncio.to_thread(
+                            soul_needs_migration,
+                            character,
+                        )
+                        if needs_migration:
+                            soul_result = await self.soul_agent.refresh(
+                                character,
+                                "（没有尚未复核的新对话；仅将当前旧版或内容过薄的 Soul 重新提炼为可指导主 Agent 的五段总结。）",
+                            )
+                        else:
+                            soul_result = {
+                                "written": False,
+                                "reason": "no_new_messages",
+                            }
+                    else:
+                        soul_result = await self.soul_agent.refresh(
+                            character,
+                            soul_plan.evidence,
+                        )
+                        soul_result = await self._commit_refresh_result(
+                            soul_plan,
+                            soul_result,
+                        )
+                self._merge_background_result(
+                    result,
+                    "soul",
+                    soul_result,
+                    singular=normalized == "soul",
+                )
+                if self._background_refresh_completed(soul_result):
+                    reset_condense_counter(character, trigger=trigger, target="soul")
+                else:
+                    mark_condense_failed(
+                        character,
+                        trigger=trigger,
+                        error=str(soul_result.get("reason") or "empty_result"),
+                        target="soul",
+                    )
             return result
         except Exception as e:
             mark_condense_failed(character, trigger=trigger, error=str(e), target=target)
             logger.error("Memory condensation failed for %s: %s", character, e)
             return {}
 
-    def _condense_result_has_update(self, result: dict | None, target: str = "all") -> bool:
+    async def _commit_refresh_result(
+        self,
+        plan: BackgroundUpdatePlan,
+        result: dict,
+    ) -> dict:
+        if not self._background_refresh_completed(result):
+            return result
+        committed = await asyncio.to_thread(commit_background_update, plan)
+        if committed:
+            return result
+        stale_result = dict(result)
+        stale_result.pop(plan.target, None)
+        stale_result["written"] = False
+        stale_result["reason"] = "stale_cursor"
+        return stale_result
+
+    @staticmethod
+    def _merge_background_result(
+        aggregate: dict,
+        target: str,
+        target_result: dict,
+        *,
+        singular: bool,
+    ):
+        aggregate[f"{target}_result"] = dict(target_result)
+        if singular:
+            aggregate.update(target_result)
+        document = target_result.get(target)
+        if isinstance(document, str) and document.strip():
+            aggregate[target] = document
+
+    @staticmethod
+    def _background_refresh_completed(result: dict | None) -> bool:
         if not isinstance(result, dict):
             return False
-        if target in ("memory", "long-term", "longterm"):
-            target = "long_term"
-        if target == "long_term":
-            return bool((result.get("long_term") or "").strip())
+        return bool(result.get("written")) or result.get("reason") in {
+            "unchanged",
+            "no_new_messages",
+        }
+
+    @staticmethod
+    def _normalize_background_target(target: str = "all") -> str:
+        if target in ("long_term", "memory", "long-term", "longterm"):
+            return "long_term"
         if target == "soul":
-            return bool((result.get("soul") or "").strip())
-        return bool((result.get("soul") or "").strip() or (result.get("long_term") or "").strip())
+            return "soul"
+        return "all"
 
     async def _notify_memory_updated(
         self,
@@ -868,9 +1024,10 @@ class AgentRuntime:
         ]
         if not targets:
             return
-        # soul.md and long_term.md are embedded in MomoAgent's cached system
-        # prompt. Invalidate it as soon as MemoryAgent changes either file.
-        self.momo_agent.reload_system_prompt(character)
+        # soul.md remains in Momo's cached system prompt. long_term.md is read
+        # into the dynamic context on every turn and needs no cache invalidation.
+        if "soul" in targets:
+            self.momo_agent.reload_system_prompt(character)
         await self.sender.send_chunk(
             session_id,
             StreamChunk(type="memory_updated", content=",".join(targets)),
@@ -881,7 +1038,7 @@ class AgentRuntime:
         if target in ("long_term", "memory", "long-term", "longterm"):
             return "长期记忆"
         if target == "soul":
-            return "灵魂"
+            return "Soul"
         return "记忆"
 
     def _parse_status_sections(self, content: str, character: str | None = None) -> dict:

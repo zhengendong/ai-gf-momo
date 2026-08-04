@@ -1,77 +1,2644 @@
 [
   {
-    "prompt": "Takanashi Rikka, Little breast, purple hair, short hair, rating:general, arms_behind_back, head_tilt, shy_expression, blushing, smile, looking_at_viewer, bedroom, evening, warm_lighting, masterpiece, best quality, amazing quality, indoors, ['sling_bra_top', 'hot_pants', 'black_mary_jane_shoes', 'white_thighhighs', 'silver_heart_necklace', 'black_bell_collar'], standing, full_body",
-    "image_url": "/static/sakura/images/sakura_00007_.png",
-    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00007_.png"
+    "prompt": "masterpiece, best quality, amazing quality, rating:general, Takanashi Rikka, Little breast, purple hair, short hair, black maid dress, black maid skirt, white knee socks, black flats, white maid headband, medium_shot, front_view, standing, looking_at_viewer, soft_smile, She stands by the bedside, looking down at the viewer with gentle eyes., bedroom, night, A bedside lamp casts warm yellow light in the dim bedroom., warm_lighting",
+    "image_url": "/static/sakura/images/sakura_00022_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00022_.png",
+    "generation": {
+      "job_id": "952e666ef6444d5d960ea0e830948018",
+      "state_version": 1,
+      "image_goal": null,
+      "shot_spec": {
+        "generate": true,
+        "reason": "开场建立角色当前状态、房间氛围和主从关系",
+        "role_tags": [
+          "Takanashi Rikka"
+        ],
+        "body_tags": [
+          "Little breast"
+        ],
+        "appearance_tags": [
+          "purple hair",
+          "short hair"
+        ],
+        "wardrobe_tags": [
+          "black maid dress",
+          "black maid skirt",
+          "white knee socks",
+          "black flats",
+          "white maid headband"
+        ],
+        "scene_tags": [
+          "bedroom",
+          "night"
+        ],
+        "action_tags": [
+          "standing",
+          "looking_at_viewer"
+        ],
+        "action_text": "She stands by the bedside, looking down at the viewer with gentle eyes.",
+        "environment_text": "A bedside lamp casts warm yellow light in the dim bedroom.",
+        "pose": [
+          "standing"
+        ],
+        "expression": [
+          "soft_smile"
+        ],
+        "camera": {
+          "shot": "medium_shot",
+          "angle": "front_view",
+          "focus": null,
+          "pov": false
+        },
+        "lighting": [
+          "warm_lighting"
+        ],
+        "rating": "general"
+      },
+      "dynamic_prompt": "rating:general, standing, looking_at_viewer, soft_smile, warm_lighting, She stands by the bedside, looking down at the viewer with gentle eyes., A bedside lamp casts warm yellow light in the dim bedroom., medium_shot, front_view"
+    }
   },
   {
-    "prompt": "Takanashi Rikka, rating:general, sitting_on_bed, bedroom, evening, warm_lighting, legs_extended, feet_forward, shy_expression, blushing, looking_at_viewer, feet_focus, masterpiece, best quality, amazing quality, indoors, sling_bra_top, hot_pants, white_thighhighs, silver_heart_necklace, black_bell_collar, sitting, close-up, from_below",
-    "image_url": "/static/sakura/images/sakura_00008_.png",
-    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00008_.png"
+    "prompt": "masterpiece, best quality, amazing quality, rating:general, Takanashi Rikka, Little breast, purple hair, short hair, light pajama top, light pajama pants, white hairband, barefoot, medium_shot, front_view, standing, standing_at_bedside, shy, looking_down, She stands at the bedside, looking down shyly with hands clasped in front of her., bedroom, night, Soft moonlight filters through the curtains, a warm bedside lamp glows nearby., soft_lighting, moonlight",
+    "image_url": "/static/sakura/images/sakura_00023_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00023_.png",
+    "generation": {
+      "job_id": "8bc540716018434fa72a765a4a322e15",
+      "state_version": 2,
+      "image_goal": null,
+      "shot_spec": {
+        "generate": true,
+        "reason": "展示浅色睡衣站在月光下的羞涩姿态",
+        "role_tags": [
+          "Takanashi Rikka"
+        ],
+        "body_tags": [
+          "Little breast"
+        ],
+        "appearance_tags": [
+          "purple hair",
+          "short hair"
+        ],
+        "wardrobe_tags": [
+          "light pajama top",
+          "light pajama pants",
+          "white hairband",
+          "barefoot"
+        ],
+        "scene_tags": [
+          "bedroom",
+          "night"
+        ],
+        "action_tags": [
+          "standing_at_bedside"
+        ],
+        "action_text": "She stands at the bedside, looking down shyly with hands clasped in front of her.",
+        "environment_text": "Soft moonlight filters through the curtains, a warm bedside lamp glows nearby.",
+        "pose": [
+          "standing"
+        ],
+        "expression": [
+          "shy",
+          "looking_down"
+        ],
+        "camera": {
+          "shot": "medium_shot",
+          "angle": "front_view",
+          "focus": null,
+          "pov": false
+        },
+        "lighting": [
+          "soft_lighting",
+          "moonlight"
+        ],
+        "rating": "general"
+      },
+      "dynamic_prompt": "rating:general, standing, standing_at_bedside, shy, looking_down, soft_lighting, moonlight, She stands at the bedside, looking down shyly with hands clasped in front of her., Soft moonlight filters through the curtains, a warm bedside lamp glows nearby., medium_shot, front_view"
+    }
   },
   {
-    "prompt": "Takanashi Rikka, Little breast, purple hair, short hair, rating:general, looking_at_viewer, shy_expression, blushing, smile, bedroom, evening, warm_lighting, masterpiece, best quality, amazing quality, indoors, white_long_sleeved_shirt, black_pleated_skirt, white_thighhighs, black_mary_jane_shoes, silver_heart_necklace, black_bell_collar, standing, full_body",
-    "image_url": "/static/sakura/images/sakura_00009_.png",
-    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00009_.png"
+    "prompt": "masterpiece, best quality, amazing quality, rating:sensitive, Takanashi Rikka, Little breast, purple hair, short hair, light pajama top, light pajama pants, white hairband, barefoot, front_view, foot_focus, sitting_on_bed, presenting_foot, shy, looking_down, She sits at the edge of the bed, both bare feet extended forward with toes gently curled inward, shyly showing her soles., bedroom, night, The bedroom is dimly lit by a warm bedside lamp, with faint moonlight seeping through the curtains., soft_lighting, warm_lighting",
+    "image_url": "/static/sakura/images/sakura_00024_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00024_.png",
+    "generation": {
+      "job_id": "3c2e8279b0264667b01c40fa8f6b0378",
+      "state_version": 2,
+      "image_goal": null,
+      "shot_spec": {
+        "generate": true,
+        "reason": "角色主动展示双脚，脚趾蜷缩的害羞姿态适合特写",
+        "role_tags": [
+          "Takanashi Rikka"
+        ],
+        "body_tags": [
+          "Little breast"
+        ],
+        "appearance_tags": [
+          "purple hair",
+          "short hair"
+        ],
+        "wardrobe_tags": [
+          "light pajama top",
+          "light pajama pants",
+          "white hairband",
+          "barefoot"
+        ],
+        "scene_tags": [
+          "bedroom",
+          "night"
+        ],
+        "action_tags": [
+          "presenting_foot",
+          "sitting_on_bed"
+        ],
+        "action_text": "She sits at the edge of the bed, both bare feet extended forward with toes gently curled inward, shyly showing her soles.",
+        "environment_text": "The bedroom is dimly lit by a warm bedside lamp, with faint moonlight seeping through the curtains.",
+        "pose": [
+          "sitting_on_bed"
+        ],
+        "expression": [
+          "shy",
+          "looking_down"
+        ],
+        "camera": {
+          "shot": null,
+          "angle": "front_view",
+          "focus": "foot_focus",
+          "pov": false
+        },
+        "lighting": [
+          "soft_lighting",
+          "warm_lighting"
+        ],
+        "rating": "sensitive"
+      },
+      "dynamic_prompt": "rating:sensitive, sitting_on_bed, presenting_foot, shy, looking_down, soft_lighting, warm_lighting, She sits at the edge of the bed, both bare feet extended forward with toes gently curled inward, shyly showing her soles., The bedroom is dimly lit by a warm bedside lamp, with faint moonlight seeping through the curtains., front_view, foot_focus"
+    }
   },
   {
-    "prompt": "Takanashi Rikka, Little breast, purple hair, short hair, rating:sensitive, sitting_on_bed, bedroom, evening, warm_lighting, sitting, legs_together, feet_forward, shy_expression, blushing, looking_at_viewer, hair_orange, medium_shot, masterpiece, best quality, amazing quality, indoors, white_cami_top, black_shorts, barefoot",
-    "image_url": "/static/sakura/images/sakura_00010_.png",
-    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00010_.png"
+    "prompt": "masterpiece, best quality, amazing quality, rating:sensitive, Takanashi Rikka, Little breast, purple hair, short hair, light pajama top, light pajama pants, white hairband, barefoot, from_side, foot_focus, sitting_on_bed, presenting_foot, shy, embarrassed, She sits at the edge of the bed with her bare feet extended outward, toes slightly curled in shyness under the soft lamplight., bedroom, night, The bedroom is dimly lit by a bedside lamp, moonlight filtering through the curtains., soft_lighting, moonlight",
+    "image_url": "/static/sakura/images/sakura_00025_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00025_.png",
+    "generation": {
+      "job_id": "59b4c94b3ba042c0b529a35b7885c06a",
+      "state_version": 2,
+      "image_goal": null,
+      "shot_spec": {
+        "generate": true,
+        "reason": "角色已经主动把脚伸出来展示，足趾在月光下微微蜷缩，需要清楚呈现这个观看脚部的画面",
+        "role_tags": [
+          "Takanashi Rikka"
+        ],
+        "body_tags": [
+          "Little breast"
+        ],
+        "appearance_tags": [
+          "purple hair",
+          "short hair"
+        ],
+        "wardrobe_tags": [
+          "light pajama top",
+          "light pajama pants",
+          "white hairband",
+          "barefoot"
+        ],
+        "scene_tags": [
+          "bedroom",
+          "night"
+        ],
+        "action_tags": [
+          "presenting_foot",
+          "sitting_on_bed"
+        ],
+        "action_text": "She sits at the edge of the bed with her bare feet extended outward, toes slightly curled in shyness under the soft lamplight.",
+        "environment_text": "The bedroom is dimly lit by a bedside lamp, moonlight filtering through the curtains.",
+        "pose": [
+          "sitting_on_bed"
+        ],
+        "expression": [
+          "shy",
+          "embarrassed"
+        ],
+        "camera": {
+          "shot": null,
+          "angle": "from_side",
+          "focus": "foot_focus",
+          "pov": false
+        },
+        "lighting": [
+          "soft_lighting",
+          "moonlight"
+        ],
+        "rating": "sensitive"
+      },
+      "dynamic_prompt": "rating:sensitive, sitting_on_bed, presenting_foot, shy, embarrassed, soft_lighting, moonlight, She sits at the edge of the bed with her bare feet extended outward, toes slightly curled in shyness under the soft lamplight., The bedroom is dimly lit by a bedside lamp, moonlight filtering through the curtains., from_side, foot_focus"
+    }
   },
   {
-    "prompt": "Takanashi Rikka, rating:sensitive, legs_extended, feet_forward, shy_expression, blushing, looking_at_viewer, feet_focus, bedroom, warm_lighting, masterpiece, best quality, amazing quality, indoors, evening, white_cami_top, black_shorts, barefoot, sitting, close-up, from_below",
-    "image_url": "/static/sakura/images/sakura_00011_.png",
-    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00011_.png"
+    "prompt": "masterpiece, best quality, amazing quality, rating:general, Takanashi Rikka, Little breast, purple hair, short hair, light pajama top, light pajama pants, white hairband, barefoot, front_view, armpit_focus, sitting_on_bed, raising_arms, presenting_armpit, shy, blushing, She sits on the edge of the bed with arms raised, revealing smooth bare armpits beneath the loose pajama sleeves., bedroom, night, moonlight, She sits at the edge of the bed, moonlight filtering through the window., soft_lighting",
+    "image_url": "/static/sakura/images/sakura_00026_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00026_.png",
+    "generation": {
+      "job_id": "a0e2c48d26cc4999b5ddfe6fcdc63ffd",
+      "state_version": 2,
+      "image_goal": null,
+      "shot_spec": {
+        "generate": true,
+        "reason": "展示角色抬起双臂露出腋下的羞涩姿态",
+        "role_tags": [
+          "Takanashi Rikka"
+        ],
+        "body_tags": [
+          "Little breast"
+        ],
+        "appearance_tags": [
+          "purple hair",
+          "short hair"
+        ],
+        "wardrobe_tags": [
+          "light pajama top",
+          "light pajama pants",
+          "white hairband",
+          "barefoot"
+        ],
+        "scene_tags": [
+          "bedroom",
+          "night",
+          "moonlight"
+        ],
+        "action_tags": [
+          "raising_arms",
+          "presenting_armpit"
+        ],
+        "action_text": "She sits on the edge of the bed with arms raised, revealing smooth bare armpits beneath the loose pajama sleeves.",
+        "environment_text": "She sits at the edge of the bed, moonlight filtering through the window.",
+        "pose": [
+          "sitting_on_bed"
+        ],
+        "expression": [
+          "shy",
+          "blushing"
+        ],
+        "camera": {
+          "shot": null,
+          "angle": "front_view",
+          "focus": "armpit_focus",
+          "pov": false
+        },
+        "lighting": [
+          "soft_lighting",
+          "moonlight"
+        ],
+        "rating": "general"
+      },
+      "dynamic_prompt": "rating:general, sitting_on_bed, raising_arms, presenting_armpit, shy, blushing, soft_lighting, moonlight, She sits on the edge of the bed with arms raised, revealing smooth bare armpits beneath the loose pajama sleeves., She sits at the edge of the bed, moonlight filtering through the window., front_view, armpit_focus"
+    }
   },
   {
-    "prompt": "Takanashi Rikka, rating:sensitive, sitting_on_bed, bedroom, evening, warm_lighting, legs_crossed, shy_expression, blushing, looking_at_viewer, feet_focus, masterpiece, best quality, amazing quality, indoors, white_cami_top, white_panties, barefoot, sitting, legs_extended, feet_forward, close-up, from_below",
-    "image_url": "/static/sakura/images/sakura_00012_.png",
-    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00012_.png"
+    "prompt": "masterpiece, best quality, amazing quality, rating:nsfw, Takanashi Rikka, Little breast, purple hair, short hair, white hairband, completely_nude, medium_shot, front_view, kneeling_on_bed, kneeling, arms_at_side, shy, blushing, She kneels on the bed with her arms relaxed at her sides, completely naked under the moonlight., bedroom, night, moonlight, She kneels at the edge of the bed in a dimly lit bedroom, moonlight streaming through the window., soft_lighting",
+    "image_url": "/static/sakura/images/sakura_00027_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00027_.png",
+    "generation": {
+      "job_id": "a4caf93491274df683e8c5003afe603c",
+      "state_version": 3,
+      "image_goal": null,
+      "shot_spec": {
+        "generate": true,
+        "reason": "角色已脱光睡衣全裸，跪坐床边展示白皙肌肤，月光下银发女孩的害羞姿态",
+        "role_tags": [
+          "Takanashi Rikka"
+        ],
+        "body_tags": [
+          "Little breast"
+        ],
+        "appearance_tags": [
+          "purple hair",
+          "short hair"
+        ],
+        "wardrobe_tags": [
+          "white hairband",
+          "completely_nude"
+        ],
+        "scene_tags": [
+          "bedroom",
+          "night",
+          "moonlight"
+        ],
+        "action_tags": [
+          "kneeling",
+          "arms_at_side"
+        ],
+        "action_text": "She kneels on the bed with her arms relaxed at her sides, completely naked under the moonlight.",
+        "environment_text": "She kneels at the edge of the bed in a dimly lit bedroom, moonlight streaming through the window.",
+        "pose": [
+          "kneeling_on_bed"
+        ],
+        "expression": [
+          "shy",
+          "blushing"
+        ],
+        "camera": {
+          "shot": "medium_shot",
+          "angle": "front_view",
+          "focus": null,
+          "pov": false
+        },
+        "lighting": [
+          "moonlight",
+          "soft_lighting"
+        ],
+        "rating": "nsfw"
+      },
+      "dynamic_prompt": "rating:nsfw, kneeling_on_bed, kneeling, arms_at_side, shy, blushing, moonlight, soft_lighting, She kneels on the bed with her arms relaxed at her sides, completely naked under the moonlight., She kneels at the edge of the bed in a dimly lit bedroom, moonlight streaming through the window., medium_shot, front_view"
+    }
   },
   {
-    "prompt": "Takanashi Rikka, Little breast, purple hair, short hair, rating:nsfw, sitting_on_bed, bedroom, evening, warm_lighting, legs_together, shy_expression, blushing, looking_at_viewer, averted_eyes, medium_shot, masterpiece, best quality, amazing quality, indoors, white_cami_top, barefoot",
-    "image_url": "/static/sakura/images/sakura_00013_.png",
-    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00013_.png"
+    "prompt": "masterpiece, best quality, amazing quality, rating:nsfw, Takanashi Rikka, Little breast, purple hair, short hair, white hairband, completely_nude, from_behind, ass_focus, on_all_fours, all_fours, presenting_ass, shy, embarrassed, looking_back_over_shoulder, She kneels on the bed with her face buried in the pillow, back arched cutely as she raises her bare buttocks toward the viewer., bedroom, night, A bedroom at night, moonlight streaming through sheer curtains, illuminating her pale skin., moonlight, soft_lighting",
+    "image_url": "/static/sakura/images/sakura_00028_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00028_.png",
+    "generation": {
+      "job_id": "dc98e13b67f04b0b8af42c238016f7fb",
+      "state_version": 3,
+      "image_goal": null,
+      "shot_spec": {
+        "generate": true,
+        "reason": "展示角色跪趴翘臀等待主人检查的姿态，配合羞怯表情和夜晚卧室氛围",
+        "role_tags": [
+          "Takanashi Rikka"
+        ],
+        "body_tags": [
+          "Little breast"
+        ],
+        "appearance_tags": [
+          "purple hair",
+          "short hair"
+        ],
+        "wardrobe_tags": [
+          "white hairband",
+          "completely_nude"
+        ],
+        "scene_tags": [
+          "bedroom",
+          "night"
+        ],
+        "action_tags": [
+          "all_fours",
+          "presenting_ass"
+        ],
+        "action_text": "She kneels on the bed with her face buried in the pillow, back arched cutely as she raises her bare buttocks toward the viewer.",
+        "environment_text": "A bedroom at night, moonlight streaming through sheer curtains, illuminating her pale skin.",
+        "pose": [
+          "on_all_fours"
+        ],
+        "expression": [
+          "shy",
+          "embarrassed",
+          "looking_back_over_shoulder"
+        ],
+        "camera": {
+          "shot": null,
+          "angle": "from_behind",
+          "focus": "ass_focus",
+          "pov": false
+        },
+        "lighting": [
+          "moonlight",
+          "soft_lighting"
+        ],
+        "rating": "nsfw"
+      },
+      "dynamic_prompt": "rating:nsfw, on_all_fours, all_fours, presenting_ass, shy, embarrassed, looking_back_over_shoulder, moonlight, soft_lighting, She kneels on the bed with her face buried in the pillow, back arched cutely as she raises her bare buttocks toward the viewer., A bedroom at night, moonlight streaming through sheer curtains, illuminating her pale skin., from_behind, ass_focus"
+    }
   },
   {
-    "prompt": "Takanashi Rikka, Little breast, purple hair, short hair, lying_down_on_bed, shy_girl, very_blushing, embarrassed, hiding_face, nervous, bedroom, evening, warm_lighting, cannonball_position, anime_style, masterpiece, indoors, white_cami_top, barefoot",
-    "image_url": "/static/sakura/images/sakura_00014_.png",
-    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00014_.png"
+    "prompt": "masterpiece, best quality, amazing quality, rating:nsfw, Takanashi Rikka, Little breast, purple hair, short hair, white hairband, completely_nude, front_view, pussy_focus, lying_on_back, spreading_legs, presenting_pussy, shy, embarrassed, flushed_cheeks, She lies on her back with eyes closed, face turned to one side against the pillow, both legs gently spread open under the moonlight, trembling, bedroom, night, moonlight, She lies in the center of the bed, moonlight filtering through the window casting soft shadows across her, soft_lighting",
+    "image_url": "/static/sakura/images/sakura_00029_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00029_.png",
+    "generation": {
+      "job_id": "9b3b3640d30f4d3ab5a05e7acb171611",
+      "state_version": 3,
+      "image_goal": null,
+      "shot_spec": {
+        "generate": true,
+        "reason": "突出角色仰卧张腿展示私密部位的关键画面",
+        "role_tags": [
+          "Takanashi Rikka"
+        ],
+        "body_tags": [
+          "Little breast"
+        ],
+        "appearance_tags": [
+          "purple hair",
+          "short hair"
+        ],
+        "wardrobe_tags": [
+          "white hairband",
+          "completely_nude"
+        ],
+        "scene_tags": [
+          "bedroom",
+          "night",
+          "moonlight"
+        ],
+        "action_tags": [
+          "lying_on_back",
+          "spreading_legs",
+          "presenting_pussy"
+        ],
+        "action_text": "She lies on her back with eyes closed, face turned to one side against the pillow, both legs gently spread open under the moonlight, trembling",
+        "environment_text": "She lies in the center of the bed, moonlight filtering through the window casting soft shadows across her",
+        "pose": [
+          "lying_on_back"
+        ],
+        "expression": [
+          "shy",
+          "embarrassed",
+          "flushed_cheeks"
+        ],
+        "camera": {
+          "shot": null,
+          "angle": "front_view",
+          "focus": "pussy_focus",
+          "pov": false
+        },
+        "lighting": [
+          "moonlight",
+          "soft_lighting"
+        ],
+        "rating": "nsfw"
+      },
+      "dynamic_prompt": "rating:nsfw, lying_on_back, spreading_legs, presenting_pussy, shy, embarrassed, flushed_cheeks, moonlight, soft_lighting, She lies on her back with eyes closed, face turned to one side against the pillow, both legs gently spread open under the moonlight, trembling, She lies in the center of the bed, moonlight filtering through the window casting soft shadows across her, front_view, pussy_focus"
+    }
   },
   {
-    "prompt": "Takanashi Rikka, Little breast, purple hair, short hair, rating:nsfw, sitting_on_bed, bedroom, evening, warm_lighting, hands_covering_chest, shy_expression, blushing, looking_at_viewer, avert_eyes, upper_body_focus, medium_shot, dim_lighting, masterpiece, best quality, amazing quality, indoors, topless",
-    "image_url": "/static/sakura/images/sakura_00015_.png",
-    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00015_.png"
+    "prompt": "masterpiece, best quality, amazing quality, rating:nsfw, Takanashi Rikka, Little breast, purple hair, short hair, white hairband, completely_nude, between_legs, pussy_focus, lying_on_back, spreading_legs, showing_genitalia, lying_on_bed, shy, expectant, flustered, She lies on her back on the bed, spreading her legs wide to display her intimate area, her body trembling slightly under the moonlight., bedroom, night, She lies on the bed with moonlight streaming through the window, her silver hairband glistening on her head., moonlight, soft_lighting",
+    "image_url": "/static/sakura/images/sakura_00030_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00030_.png",
+    "generation": {
+      "job_id": "67563e89fcee42ea86bf9fa4abc7d4ec",
+      "state_version": 3,
+      "image_goal": null,
+      "shot_spec": {
+        "generate": true,
+        "reason": "角色仰躺张开双腿展示私处，清晰呈现私密部位，月光下的羞涩期待表情",
+        "role_tags": [
+          "Takanashi Rikka"
+        ],
+        "body_tags": [
+          "Little breast"
+        ],
+        "appearance_tags": [
+          "purple hair",
+          "short hair"
+        ],
+        "wardrobe_tags": [
+          "white hairband",
+          "completely_nude"
+        ],
+        "scene_tags": [
+          "bedroom",
+          "night"
+        ],
+        "action_tags": [
+          "spreading_legs",
+          "showing_genitalia",
+          "lying_on_bed"
+        ],
+        "action_text": "She lies on her back on the bed, spreading her legs wide to display her intimate area, her body trembling slightly under the moonlight.",
+        "environment_text": "She lies on the bed with moonlight streaming through the window, her silver hairband glistening on her head.",
+        "pose": [
+          "lying_on_back"
+        ],
+        "expression": [
+          "shy",
+          "expectant",
+          "flustered"
+        ],
+        "camera": {
+          "shot": null,
+          "angle": "between_legs",
+          "focus": "pussy_focus",
+          "pov": false
+        },
+        "lighting": [
+          "moonlight",
+          "soft_lighting"
+        ],
+        "rating": "nsfw"
+      },
+      "dynamic_prompt": "rating:nsfw, lying_on_back, spreading_legs, showing_genitalia, lying_on_bed, shy, expectant, flustered, moonlight, soft_lighting, She lies on her back on the bed, spreading her legs wide to display her intimate area, her body trembling slightly under the moonlight., She lies on the bed with moonlight streaming through the window, her silver hairband glistening on her head., between_legs, pussy_focus"
+    }
   },
   {
-    "prompt": "Takanashi Rikka, Little breast, purple hair, short hair, rating:nsfw, sitting_on_bed, bedroom, evening, warm_lighting, arms_at_sides, shy_expression, blushing, closed_eyes, looking_down, medium_shot, masterpiece, best quality, amazing quality, indoors, topless",
-    "image_url": "/static/sakura/images/sakura_00016_.png",
-    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00016_.png"
+    "prompt": "masterpiece, best quality, amazing quality, rating:nsfw, Takanashi Rikka, Little breast, purple hair, short hair, white hairband, completely_nude, from_side, upper_body, bending_forward, oral_sex, concentrated, shy, She leans forward with closed eyes, focused and earnest, her lips gently wrapped around the shaft while her tongue moves clumsily., bedroom, night, Moonlight illuminates her bare back and silver hairband as she performs the intimate act on the bed., soft_moonlight",
+    "image_url": "/static/sakura/images/sakura_00033_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00033_.png",
+    "generation": {
+      "job_id": "e7641eafc4004aa682267657aca992e2",
+      "state_version": 3,
+      "image_goal": null,
+      "shot_spec": {
+        "generate": true,
+        "reason": "表现角色执行口交时的专注神情和情感状态",
+        "role_tags": [
+          "Takanashi Rikka"
+        ],
+        "body_tags": [
+          "Little breast"
+        ],
+        "appearance_tags": [
+          "purple hair",
+          "short hair"
+        ],
+        "wardrobe_tags": [
+          "white hairband",
+          "completely_nude"
+        ],
+        "scene_tags": [
+          "bedroom",
+          "night"
+        ],
+        "action_tags": [
+          "oral_sex"
+        ],
+        "action_text": "She leans forward with closed eyes, focused and earnest, her lips gently wrapped around the shaft while her tongue moves clumsily.",
+        "environment_text": "Moonlight illuminates her bare back and silver hairband as she performs the intimate act on the bed.",
+        "pose": [
+          "bending_forward"
+        ],
+        "expression": [
+          "concentrated",
+          "shy"
+        ],
+        "camera": {
+          "shot": null,
+          "angle": "from_side",
+          "focus": "upper_body",
+          "pov": false
+        },
+        "lighting": [
+          "soft_moonlight"
+        ],
+        "rating": "nsfw"
+      },
+      "dynamic_prompt": "rating:nsfw, bending_forward, oral_sex, concentrated, shy, soft_moonlight, She leans forward with closed eyes, focused and earnest, her lips gently wrapped around the shaft while her tongue moves clumsily., Moonlight illuminates her bare back and silver hairband as she performs the intimate act on the bed., from_side, upper_body",
+      "regenerated_from": "/static/sakura/images/sakura_00032_.png",
+      "regeneration_count": 2
+    }
   },
   {
-    "prompt": "Takanashi Rikka, Little breast, purple hair, short hair, rating:nsfw, sitting_on_bed, bedroom, evening, warm_lighting, shy_expression, blushing, looking_at_viewer, arms_at_side, medium_shot, masterpiece, best quality, amazing quality, indoors, topless",
-    "image_url": "/static/sakura/images/sakura_00017_.png",
-    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00017_.png"
+    "prompt": "masterpiece, best quality, amazing quality, rating:nsfw, Takanashi Rikka, Little breast, purple hair, short hair, white hairband, completely_nude, front_view, pussy_focus, lying_on_back, legs_spread, lying_down, shy, anticipatory, She lies on her back, legs parted, waiting for penetration., bedroom, night, moonlight, Moonlight falls across her nude body on the bed.",
+    "image_url": "/static/sakura/images/sakura_00036_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00036_.png",
+    "generation": {
+      "job_id": "b76eb730c60a40339ffbe85d3777218c",
+      "state_version": 3,
+      "image_goal": null,
+      "shot_spec": {
+        "generate": true,
+        "reason": "展示小樱躺下张开腿等待的姿势与私处",
+        "role_tags": [
+          "Takanashi Rikka"
+        ],
+        "body_tags": [
+          "Little breast"
+        ],
+        "appearance_tags": [
+          "purple hair",
+          "short hair"
+        ],
+        "wardrobe_tags": [
+          "white hairband",
+          "completely_nude"
+        ],
+        "scene_tags": [
+          "bedroom",
+          "night",
+          "moonlight"
+        ],
+        "action_tags": [
+          "lying_down",
+          "legs_spread"
+        ],
+        "action_text": "She lies on her back, legs parted, waiting for penetration.",
+        "environment_text": "Moonlight falls across her nude body on the bed.",
+        "pose": [
+          "lying_on_back",
+          "legs_spread"
+        ],
+        "expression": [
+          "shy",
+          "anticipatory"
+        ],
+        "camera": {
+          "shot": null,
+          "angle": "front_view",
+          "focus": "pussy_focus",
+          "pov": false
+        },
+        "lighting": [
+          "moonlight"
+        ],
+        "rating": "nsfw"
+      },
+      "dynamic_prompt": "rating:nsfw, lying_on_back, legs_spread, lying_down, shy, anticipatory, moonlight, She lies on her back, legs parted, waiting for penetration., Moonlight falls across her nude body on the bed., front_view, pussy_focus",
+      "regenerated_from": "/static/sakura/images/sakura_00035_.png",
+      "regeneration_count": 2
+    }
   },
   {
-    "prompt": "Takanashi Rikka, Little breast, purple hair, short hair, rating:nsfw, arms_behind_back, shy_expression, blushing, looking_at_viewer, embarrassed, bedroom, warm_lighting, evening, masterpiece, best quality, amazing quality, indoors, completely_nude, nude, bare_body, standing, full_body",
-    "image_url": "/static/sakura/images/sakura_00018_.png",
-    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00018_.png"
+    "prompt": "masterpiece, best quality, amazing quality, rating:nsfw, Takanashi Rikka, Little breast, purple hair, short hair, white hairband, completely_nude, full_shot, from_above, pov, lying, legs_spread, lying_on_back, spreading_legs, shy, looking_up, She lies on her back, spreading her legs slightly, and looks up at her master with a shy expression., bedroom, night, moonlight, Moonlight streams through the window, casting soft shadows on the bed.",
+    "image_url": "/static/sakura/images/sakura_00039_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00039_.png",
+    "generation": {
+      "job_id": "fbdc6a0681f544e09ebc5d3d186254bb",
+      "state_version": 3,
+      "image_goal": null,
+      "shot_spec": {
+        "generate": true,
+        "reason": "展示角色裸体躺下、双腿张开的准备姿态，表现主人的俯视视角。",
+        "role_tags": [
+          "Takanashi Rikka"
+        ],
+        "body_tags": [
+          "Little breast"
+        ],
+        "appearance_tags": [
+          "purple hair",
+          "short hair"
+        ],
+        "wardrobe_tags": [
+          "white hairband",
+          "completely_nude"
+        ],
+        "scene_tags": [
+          "bedroom",
+          "night",
+          "moonlight"
+        ],
+        "action_tags": [
+          "lying_on_back",
+          "spreading_legs"
+        ],
+        "action_text": "She lies on her back, spreading her legs slightly, and looks up at her master with a shy expression.",
+        "environment_text": "Moonlight streams through the window, casting soft shadows on the bed.",
+        "pose": [
+          "lying",
+          "legs_spread"
+        ],
+        "expression": [
+          "shy",
+          "looking_up"
+        ],
+        "camera": {
+          "shot": "full_shot",
+          "angle": "from_above",
+          "focus": null,
+          "pov": true
+        },
+        "lighting": [
+          "moonlight"
+        ],
+        "rating": "nsfw"
+      },
+      "dynamic_prompt": "rating:nsfw, lying, legs_spread, lying_on_back, spreading_legs, shy, looking_up, moonlight, She lies on her back, spreading her legs slightly, and looks up at her master with a shy expression., Moonlight streams through the window, casting soft shadows on the bed., full_shot, from_above, pov",
+      "regenerated_from": "/static/sakura/images/sakura_00038_.png",
+      "regeneration_count": 2
+    }
   },
   {
-    "prompt": "Takanashi Rikka, Little breast, purple hair, short hair, 1girl, looking at viewer, shy_expression, blushing, sitting on bed, hands together in front of body, warm_lighting, evening, bedroom indoors, anime, masterpiece, best quality, amazing quality, bedroom, indoors, completely_nude, heart_necklace, bell_collar, nude, bare_body",
-    "image_url": "/static/sakura/images/sakura_00019_.png",
-    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00019_.png"
+    "prompt": "masterpiece, best quality, amazing quality, rating:nsfw, Takanashi Rikka, Little breast, purple hair, short hair, white hairband, completely_nude, from_back, ass_focus, kneeling, bent_over, shy, She kneels on the bed, face buried in the pillow, and reaches back with one hand to spread her asscheeks, presenting her anus., bedroom, night, moonlight, Moonlight spills across her back and upturned rump., moon_lighting",
+    "image_url": "/static/sakura/images/sakura_00040_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00040_.png",
+    "generation": {
+      "job_id": "9689a70ad71b426987f937fc5aaa997a",
+      "state_version": 3,
+      "image_goal": null,
+      "shot_spec": {
+        "generate": true,
+        "reason": "展示角色跪趴掰臀的臣服姿态，突出后穴入口",
+        "role_tags": [
+          "Takanashi Rikka"
+        ],
+        "body_tags": [
+          "Little breast"
+        ],
+        "appearance_tags": [
+          "purple hair",
+          "short hair"
+        ],
+        "wardrobe_tags": [
+          "white hairband",
+          "completely_nude"
+        ],
+        "scene_tags": [
+          "bedroom",
+          "night",
+          "moonlight"
+        ],
+        "action_tags": [
+          "kneeling",
+          "bent_over"
+        ],
+        "action_text": "She kneels on the bed, face buried in the pillow, and reaches back with one hand to spread her asscheeks, presenting her anus.",
+        "environment_text": "Moonlight spills across her back and upturned rump.",
+        "pose": [
+          "kneeling",
+          "bent_over"
+        ],
+        "expression": [
+          "shy"
+        ],
+        "camera": {
+          "shot": null,
+          "angle": "from_back",
+          "focus": "ass_focus",
+          "pov": false
+        },
+        "lighting": [
+          "moon_lighting"
+        ],
+        "rating": "nsfw"
+      },
+      "dynamic_prompt": "rating:nsfw, kneeling, bent_over, shy, moon_lighting, She kneels on the bed, face buried in the pillow, and reaches back with one hand to spread her asscheeks, presenting her anus., Moonlight spills across her back and upturned rump., from_back, ass_focus"
+    }
   },
   {
-    "prompt": "Takanashi Rikka, rating:sensitive, bedroom, warm_lighting, evening, legs_extended, feet_forward, shy_expression, blushing, looking_at_viewer, feet_focus, masterpiece, best quality, amazing quality, indoors, completely_nude, heart_necklace, bell_collar, bare_body, nude, close-up, from_below, sitting",
-    "image_url": "/static/sakura/images/sakura_00020_.png",
-    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00020_.png"
+    "prompt": "masterpiece, best quality, amazing quality, rating:nsfw, Takanashi Rikka, Little breast, purple hair, short hair, white hairband, completely_nude, from_behind, ass_focus, doggy_style, on_all_fours, spreading_ass, shy, nervous, She kneels on all fours, face buried in the pillow, and reaches back with one hand to spread her ass cheeks, revealing her anus., bedroom, moonlight",
+    "image_url": "/static/sakura/images/sakura_00041_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00041_.png",
+    "generation": {
+      "job_id": "a2e0fa744f0f448cb7e76063c64b12a3",
+      "state_version": 3,
+      "image_goal": null,
+      "shot_spec": {
+        "generate": true,
+        "reason": "表现角色跪趴掰臀、准备肛交的紧张顺从姿态，突出臀部与肛门区域。",
+        "role_tags": [
+          "Takanashi Rikka"
+        ],
+        "body_tags": [
+          "Little breast"
+        ],
+        "appearance_tags": [
+          "purple hair",
+          "short hair"
+        ],
+        "wardrobe_tags": [
+          "white hairband",
+          "completely_nude"
+        ],
+        "scene_tags": [
+          "bedroom",
+          "moonlight"
+        ],
+        "action_tags": [
+          "spreading_ass"
+        ],
+        "action_text": "She kneels on all fours, face buried in the pillow, and reaches back with one hand to spread her ass cheeks, revealing her anus.",
+        "environment_text": null,
+        "pose": [
+          "doggy_style",
+          "on_all_fours"
+        ],
+        "expression": [
+          "shy",
+          "nervous"
+        ],
+        "camera": {
+          "shot": null,
+          "angle": "from_behind",
+          "focus": "ass_focus",
+          "pov": false
+        },
+        "lighting": [
+          "moonlight"
+        ],
+        "rating": "nsfw"
+      },
+      "dynamic_prompt": "rating:nsfw, doggy_style, on_all_fours, spreading_ass, shy, nervous, moonlight, She kneels on all fours, face buried in the pillow, and reaches back with one hand to spread her ass cheeks, revealing her anus., from_behind, ass_focus"
+    }
   },
   {
-    "prompt": "Takanashi Rikka, rating:sensitive, close-up, chest_focus, looking_at_viewer, bedroom, warm_lighting, evening, shy_expression, blushing, arms_at_side, masterpiece, best quality, amazing quality, indoors, completely_nude, heart_necklace, bell_collar, bare_body, nude, sitting",
-    "image_url": "/static/sakura/images/sakura_00021_.png",
-    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00021_.png"
+    "prompt": "masterpiece, best quality, amazing quality, rating:nsfw, Takanashi Rikka, Little breast, purple hair, short hair, white hairband, completely_nude, from_behind, ass_focus, on_all_fours, face_down, anal_penetration, doggy_style, teary_eyes, pained, She whimpers as he penetrates her anus from behind., bedroom, night, moonlight, Moonlight falls across her bare back and tangled sheets.",
+    "image_url": "/static/sakura/images/sakura_00042_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00042_.png",
+    "generation": {
+      "job_id": "fd615e71acff49c79e7c9edde3e0ae38",
+      "state_version": 3,
+      "image_goal": null,
+      "shot_spec": {
+        "generate": true,
+        "reason": "背部角度展示肛交插入瞬间，突出角色紧张和首次被进入的细节",
+        "role_tags": [
+          "Takanashi Rikka"
+        ],
+        "body_tags": [
+          "Little breast"
+        ],
+        "appearance_tags": [
+          "purple hair",
+          "short hair"
+        ],
+        "wardrobe_tags": [
+          "white hairband",
+          "completely_nude"
+        ],
+        "scene_tags": [
+          "bedroom",
+          "night",
+          "moonlight"
+        ],
+        "action_tags": [
+          "anal_penetration",
+          "doggy_style"
+        ],
+        "action_text": "She whimpers as he penetrates her anus from behind.",
+        "environment_text": "Moonlight falls across her bare back and tangled sheets.",
+        "pose": [
+          "on_all_fours",
+          "face_down"
+        ],
+        "expression": [
+          "teary_eyes",
+          "pained"
+        ],
+        "camera": {
+          "shot": null,
+          "angle": "from_behind",
+          "focus": "ass_focus",
+          "pov": false
+        },
+        "lighting": [
+          "moonlight"
+        ],
+        "rating": "nsfw"
+      },
+      "dynamic_prompt": "rating:nsfw, on_all_fours, face_down, anal_penetration, doggy_style, teary_eyes, pained, moonlight, She whimpers as he penetrates her anus from behind., Moonlight falls across her bare back and tangled sheets., from_behind, ass_focus"
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, rating:nsfw, Takanashi Rikka, Little breast, purple hair, short hair, white hairband, completely_nude, from_behind, ass_focus, face_down_ass_up, trembling, Master's cock penetrates her ass from behind., bedroom, moonlight, Moonlight falls on her bare back and raised hips.",
+    "image_url": "/static/sakura/images/sakura_00043_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00043_.png",
+    "generation": {
+      "job_id": "eebbd925c3df4946a16e9ee440fc5528",
+      "state_version": 3,
+      "image_goal": null,
+      "shot_spec": {
+        "generate": true,
+        "reason": "展示主人从后面插入小樱屁眼的瞬间，月光勾勒背部线条，强调臀部与插入点。",
+        "role_tags": [
+          "Takanashi Rikka"
+        ],
+        "body_tags": [
+          "Little breast"
+        ],
+        "appearance_tags": [
+          "purple hair",
+          "short hair"
+        ],
+        "wardrobe_tags": [
+          "white hairband",
+          "completely_nude"
+        ],
+        "scene_tags": [
+          "bedroom",
+          "moonlight"
+        ],
+        "action_tags": [
+          "trembling"
+        ],
+        "action_text": "Master's cock penetrates her ass from behind.",
+        "environment_text": "Moonlight falls on her bare back and raised hips.",
+        "pose": [
+          "face_down_ass_up"
+        ],
+        "expression": [],
+        "camera": {
+          "shot": null,
+          "angle": "from_behind",
+          "focus": "ass_focus",
+          "pov": false
+        },
+        "lighting": [
+          "moonlight"
+        ],
+        "rating": "nsfw"
+      },
+      "dynamic_prompt": "rating:nsfw, face_down_ass_up, trembling, moonlight, Master's cock penetrates her ass from behind., Moonlight falls on her bare back and raised hips., from_behind, ass_focus"
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, rating:nsfw, Takanashi Rikka, Little breast, purple hair, short hair, white hairband, completely_nude, from_behind, ass_focus, doggy_style, presenting_anus, embarrassed_smile, She lifts her hips and spreads her legs, revealing her wet, slightly gaping anus glistening with cum., bedroom, night, moonlight, Moonlight falls across her pale skin as she presents herself on the bed.",
+    "image_url": "/static/sakura/images/sakura_00044_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00044_.png",
+    "generation": {
+      "job_id": "ef86f4098a66450ca7c19ffc43c67a75",
+      "state_version": 3,
+      "image_goal": null,
+      "shot_spec": {
+        "generate": true,
+        "reason": "清楚表现屁眼被射满后的湿润和微张状态",
+        "role_tags": [
+          "Takanashi Rikka"
+        ],
+        "body_tags": [
+          "Little breast"
+        ],
+        "appearance_tags": [
+          "purple hair",
+          "short hair"
+        ],
+        "wardrobe_tags": [
+          "white hairband",
+          "completely_nude"
+        ],
+        "scene_tags": [
+          "bedroom",
+          "night",
+          "moonlight"
+        ],
+        "action_tags": [
+          "presenting_anus"
+        ],
+        "action_text": "She lifts her hips and spreads her legs, revealing her wet, slightly gaping anus glistening with cum.",
+        "environment_text": "Moonlight falls across her pale skin as she presents herself on the bed.",
+        "pose": [
+          "doggy_style"
+        ],
+        "expression": [
+          "embarrassed_smile"
+        ],
+        "camera": {
+          "shot": null,
+          "angle": "from_behind",
+          "focus": "ass_focus",
+          "pov": false
+        },
+        "lighting": [
+          "moonlight"
+        ],
+        "rating": "nsfw"
+      },
+      "dynamic_prompt": "rating:nsfw, doggy_style, presenting_anus, embarrassed_smile, moonlight, She lifts her hips and spreads her legs, revealing her wet, slightly gaping anus glistening with cum., Moonlight falls across her pale skin as she presents herself on the bed., from_behind, ass_focus"
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, rating:nsfw, Takanashi Rikka, Little breast, purple hair, short hair, white hairband, completely_nude, from_behind, ass_focus, kneeling, ass_up, presenting_ass, blush, shy, She lifts her hips slightly, presenting her cum-filled anus to the viewer., bedroom, night, moonlight, She kneels on the bed, moonlight highlighting her wet entrance.",
+    "image_url": "/static/sakura/images/sakura_00045_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00045_.png",
+    "generation": {
+      "job_id": "2cd2ebd9b9d947ce9298fdfe7b5f2264",
+      "state_version": 3,
+      "image_goal": null,
+      "shot_spec": {
+        "generate": true,
+        "reason": "清楚表现被射满后的屁眼，突出湿润光泽和角色害羞表情。",
+        "role_tags": [
+          "Takanashi Rikka"
+        ],
+        "body_tags": [
+          "Little breast"
+        ],
+        "appearance_tags": [
+          "purple hair",
+          "short hair"
+        ],
+        "wardrobe_tags": [
+          "white hairband",
+          "completely_nude"
+        ],
+        "scene_tags": [
+          "bedroom",
+          "night",
+          "moonlight"
+        ],
+        "action_tags": [
+          "presenting_ass"
+        ],
+        "action_text": "She lifts her hips slightly, presenting her cum-filled anus to the viewer.",
+        "environment_text": "She kneels on the bed, moonlight highlighting her wet entrance.",
+        "pose": [
+          "kneeling",
+          "ass_up"
+        ],
+        "expression": [
+          "blush",
+          "shy"
+        ],
+        "camera": {
+          "shot": null,
+          "angle": "from_behind",
+          "focus": "ass_focus",
+          "pov": false
+        },
+        "lighting": [
+          "moonlight"
+        ],
+        "rating": "nsfw"
+      },
+      "dynamic_prompt": "rating:nsfw, kneeling, ass_up, presenting_ass, blush, shy, moonlight, She lifts her hips slightly, presenting her cum-filled anus to the viewer., She kneels on the bed, moonlight highlighting her wet entrance., from_behind, ass_focus"
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, rating:nsfw, Takanashi Rikka, Little breast, purple hair, short hair, white hairband, completely_nude, medium_shot, front_view, pov, side_lying, curled_up, curling_up, gentle_smile, She curls up beside her owner, pulling the blanket to her chin, and closes her eyes with a gentle, happy smile., bedroom, night, moonlight, Moonlight falls softly on her face and the white hairband as she nestles under the blanket.",
+    "image_url": "/static/sakura/images/sakura_00046_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00046_.png",
+    "generation": {
+      "job_id": "4ef19cdd7cdc4268b3a7dfcddefe33a9",
+      "state_version": 3,
+      "image_goal": null,
+      "shot_spec": {
+        "generate": true,
+        "reason": "表现小樱像温顺的小猫一样蜷缩在主人枕边，带着幸福笑意入睡的温柔瞬间。",
+        "role_tags": [
+          "Takanashi Rikka"
+        ],
+        "body_tags": [
+          "Little breast"
+        ],
+        "appearance_tags": [
+          "purple hair",
+          "short hair"
+        ],
+        "wardrobe_tags": [
+          "white hairband",
+          "completely_nude"
+        ],
+        "scene_tags": [
+          "bedroom",
+          "night",
+          "moonlight"
+        ],
+        "action_tags": [
+          "curling_up"
+        ],
+        "action_text": "She curls up beside her owner, pulling the blanket to her chin, and closes her eyes with a gentle, happy smile.",
+        "environment_text": "Moonlight falls softly on her face and the white hairband as she nestles under the blanket.",
+        "pose": [
+          "side_lying",
+          "curled_up"
+        ],
+        "expression": [
+          "gentle_smile"
+        ],
+        "camera": {
+          "shot": "medium_shot",
+          "angle": "front_view",
+          "focus": null,
+          "pov": true
+        },
+        "lighting": [
+          "moonlight"
+        ],
+        "rating": "nsfw"
+      },
+      "dynamic_prompt": "rating:nsfw, side_lying, curled_up, curling_up, gentle_smile, moonlight, She curls up beside her owner, pulling the blanket to her chin, and closes her eyes with a gentle, happy smile., Moonlight falls softly on her face and the white hairband as she nestles under the blanket., medium_shot, front_view, pov"
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, Takanashi Rikka, Little breast, purple hair, short hair, white apron dress, white hairband, barefoot, medium_shot, front_view, standing, adjusting_dress, shy, bedroom, soft morning light",
+    "image_url": "/static/sakura/images/sakura_00047_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00047_.png",
+    "generation": {
+      "job_id": "c6baf1fe24914efeb5539e43643b9525",
+      "state_version": 4,
+      "image_goal": null,
+      "shot_spec": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "front_view",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "standing",
+            "adjusting_dress",
+            "shy"
+          ],
+          "text": null
+        },
+        "environment": "bedroom, soft morning light"
+      },
+      "dynamic_prompt": "medium_shot, front_view, standing, adjusting_dress, shy, bedroom, soft morning light"
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, Takanashi Rikka, Little breast, purple hair, short hair, white apron dress, white hairband, barefoot, medium_shot, front_view, standing, hands_clasped, shy_smile, standing beside the dining table, hands clasped in front, looking down with a shy smile, kitchen, warm morning light, breakfast on table",
+    "image_url": "/static/sakura/images/sakura_00048_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00048_.png",
+    "generation": {
+      "job_id": "05b7f2066b1e4135a2d3da00f1aeef4c",
+      "state_version": 5,
+      "image_goal": null,
+      "shot_spec": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "front_view",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "standing",
+            "hands_clasped",
+            "shy_smile"
+          ],
+          "text": "standing beside the dining table, hands clasped in front, looking down with a shy smile"
+        },
+        "environment": "kitchen, warm morning light, breakfast on table"
+      },
+      "dynamic_prompt": "medium_shot, front_view, standing, hands_clasped, shy_smile, standing beside the dining table, hands clasped in front, looking down with a shy smile, kitchen, warm morning light, breakfast on table"
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, Takanashi Rikka, Little breast, purple hair, short hair, white apron dress, white hairband, barefoot, armpit_focus, from_side, standing, raising_arms, presenting_armpit, shy, pressing the bare armpit against a slice of bread on the counter, kitchen, morning sunlight",
+    "image_url": "/static/sakura/images/sakura_00049_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00049_.png",
+    "generation": {
+      "job_id": "f13f23b77533486f989fd196badb751b",
+      "state_version": 5,
+      "image_goal": null,
+      "shot_spec": {
+        "camera": {
+          "view": "armpit_focus",
+          "angle": "from_side",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "standing",
+            "raising_arms",
+            "presenting_armpit",
+            "shy"
+          ],
+          "text": "pressing the bare armpit against a slice of bread on the counter"
+        },
+        "environment": "kitchen, morning sunlight"
+      },
+      "dynamic_prompt": "armpit_focus, from_side, standing, raising_arms, presenting_armpit, shy, pressing the bare armpit against a slice of bread on the counter, kitchen, morning sunlight"
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, Takanashi Rikka, Little breast, purple hair, short hair, white apron dress, white hairband, barefoot, armpit_focus, from_side, pov, standing, raising_arms, pressing_armpit_to_bread, pressing one bare armpit gently against the surface of a slice of bread, kitchen, morning sunlight",
+    "image_url": "/static/sakura/images/sakura_00050_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00050_.png",
+    "generation": {
+      "job_id": "893e1b9bf4df432db98fa7693a4c1777",
+      "state_version": 5,
+      "image_goal": null,
+      "shot_spec": {
+        "camera": {
+          "view": "armpit_focus",
+          "angle": "from_side",
+          "pov": true
+        },
+        "action": {
+          "tags": [
+            "standing",
+            "raising_arms",
+            "pressing_armpit_to_bread"
+          ],
+          "text": "pressing one bare armpit gently against the surface of a slice of bread"
+        },
+        "environment": "kitchen, morning sunlight"
+      },
+      "dynamic_prompt": "armpit_focus, from_side, pov, standing, raising_arms, pressing_armpit_to_bread, pressing one bare armpit gently against the surface of a slice of bread, kitchen, morning sunlight"
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, Takanashi Rikka, Little breast, purple hair, short hair, white apron dress, white hairband, barefoot, medium_shot, front_view, standing, lifting_arms, pressing_underarm_on_bread, blushing, pressing her underarm against the bread slice and slowly sliding it across the surface, kitchen, morning light streaming through window",
+    "image_url": "/static/sakura/images/sakura_00051_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00051_.png",
+    "generation": {
+      "job_id": "2de7eefa03bb415988ad8c88e08f4b3e",
+      "state_version": 5,
+      "image_goal": null,
+      "shot_spec": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "front_view",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "standing",
+            "lifting_arms",
+            "pressing_underarm_on_bread",
+            "blushing"
+          ],
+          "text": "pressing her underarm against the bread slice and slowly sliding it across the surface"
+        },
+        "environment": "kitchen, morning light streaming through window"
+      },
+      "dynamic_prompt": "medium_shot, front_view, standing, lifting_arms, pressing_underarm_on_bread, blushing, pressing her underarm against the bread slice and slowly sliding it across the surface, kitchen, morning light streaming through window"
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, Takanashi Rikka, Little breast, purple hair, short hair, white apron dress, white hairband, barefoot, foot_focus, from_below, pov, extending_leg, touching_lips, egg_on_toe, shy, touching the tip of a bare foot with golden egg yolk on the toe to the viewer's lips, kitchen, morning light",
+    "image_url": "/static/sakura/images/sakura_00052_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00052_.png",
+    "generation": {
+      "job_id": "ebfa477bc68f4a5fa1dcbd8cdcfd2393",
+      "state_version": 5,
+      "image_goal": null,
+      "shot_spec": {
+        "camera": {
+          "view": "foot_focus",
+          "angle": "from_below",
+          "pov": true
+        },
+        "action": {
+          "tags": [
+            "extending_leg",
+            "touching_lips",
+            "egg_on_toe",
+            "shy"
+          ],
+          "text": "touching the tip of a bare foot with golden egg yolk on the toe to the viewer's lips"
+        },
+        "environment": "kitchen, morning light"
+      },
+      "dynamic_prompt": "foot_focus, from_below, pov, extending_leg, touching_lips, egg_on_toe, shy, touching the tip of a bare foot with golden egg yolk on the toe to the viewer's lips, kitchen, morning light"
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, Takanashi Rikka, Little breast, purple hair, short hair, white apron dress, white hairband, barefoot, foot_focus, pov, standing, extending_leg, offering_foot, shy_smile, gently pressing egg-coated toes against the viewer's lips, kitchen, warm morning light",
+    "image_url": "/static/sakura/images/sakura_00053_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00053_.png",
+    "generation": {
+      "job_id": "e0b4558e06744a92adf5da5acacf8d4e",
+      "state_version": 5,
+      "image_goal": null,
+      "shot_spec": {
+        "camera": {
+          "view": "foot_focus",
+          "angle": null,
+          "pov": true
+        },
+        "action": {
+          "tags": [
+            "standing",
+            "extending_leg",
+            "offering_foot",
+            "shy_smile"
+          ],
+          "text": "gently pressing egg-coated toes against the viewer's lips"
+        },
+        "environment": "kitchen, warm morning light"
+      },
+      "dynamic_prompt": "foot_focus, pov, standing, extending_leg, offering_foot, shy_smile, gently pressing egg-coated toes against the viewer's lips, kitchen, warm morning light"
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, Takanashi Rikka, Little breast, purple hair, short hair, white apron dress, white hairband, yellow rubber gloves, barefoot, medium_shot, from_side, bending_over_bed, smoothing_sheet, soft_smile, holding the white sheet with both hands and smoothing it on the bed, bedroom, soft morning sunlight filtering through curtains",
+    "image_url": "/static/sakura/images/sakura_00054_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00054_.png",
+    "generation": {
+      "job_id": "1b7f6a2416cf4a98abda40e19fba2d11",
+      "state_version": 6,
+      "image_goal": null,
+      "shot_spec": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "from_side",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "bending_over_bed",
+            "smoothing_sheet",
+            "soft_smile"
+          ],
+          "text": "holding the white sheet with both hands and smoothing it on the bed"
+        },
+        "environment": "bedroom, soft morning sunlight filtering through curtains"
+      },
+      "dynamic_prompt": "medium_shot, from_side, bending_over_bed, smoothing_sheet, soft_smile, holding the white sheet with both hands and smoothing it on the bed, bedroom, soft morning sunlight filtering through curtains"
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, Takanashi Rikka, Little breast, purple hair, short hair, white apron dress, white hairband, yellow rubber gloves, barefoot, medium_shot, from_side, bending_over, tucking_bedsheet, bare_back, leaning forward over the bed, smoothing the sheet, the apron hem lifting to reveal bare lower back and thighs, bedroom, soft morning light through curtain",
+    "image_url": "/static/sakura/images/sakura_00055_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00055_.png",
+    "generation": {
+      "job_id": "c9b3b4db62ab49ad95d750dbb27e1e71",
+      "state_version": 6,
+      "image_goal": null,
+      "shot_spec": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "from_side",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "bending_over",
+            "tucking_bedsheet",
+            "bare_back"
+          ],
+          "text": "leaning forward over the bed, smoothing the sheet, the apron hem lifting to reveal bare lower back and thighs"
+        },
+        "environment": "bedroom, soft morning light through curtain"
+      },
+      "dynamic_prompt": "medium_shot, from_side, bending_over, tucking_bedsheet, bare_back, leaning forward over the bed, smoothing the sheet, the apron hem lifting to reveal bare lower back and thighs, bedroom, soft morning light through curtain"
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, Takanashi Rikka, Little breast, purple hair, short hair, white apron dress, white hairband, yellow rubber gloves, barefoot, pussy_focus, from_below, pov, lifting_skirt, presenting, shy, blushing, lifting the white apron hem with both hands, revealing bare thighs and lower body, bedroom, morning sunlight streaming through window",
+    "image_url": "/static/sakura/images/sakura_00056_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00056_.png",
+    "generation": {
+      "job_id": "263bb56d3c4a439a96ed7c1046d6a9f8",
+      "state_version": 6,
+      "image_goal": null,
+      "shot_spec": {
+        "camera": {
+          "view": "pussy_focus",
+          "angle": "from_below",
+          "pov": true
+        },
+        "action": {
+          "tags": [
+            "lifting_skirt",
+            "presenting",
+            "shy",
+            "blushing"
+          ],
+          "text": "lifting the white apron hem with both hands, revealing bare thighs and lower body"
+        },
+        "environment": "bedroom, morning sunlight streaming through window"
+      },
+      "dynamic_prompt": "pussy_focus, from_below, pov, lifting_skirt, presenting, shy, blushing, lifting the white apron hem with both hands, revealing bare thighs and lower body, bedroom, morning sunlight streaming through window"
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, Takanashi Rikka, Little breast, purple hair, short hair, white apron dress, white hairband, yellow rubber gloves, barefoot, medium_shot, from_back, bending_over, adjusting_bedsheet, blushing, bending at the waist while smoothing the bedsheet, white apron hem lifting slightly, bare back and thigh exposed, bedroom, soft morning light",
+    "image_url": "/static/sakura/images/sakura_00057_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00057_.png",
+    "generation": {
+      "job_id": "18d4deccb95142819f044572dcc5c9f1",
+      "state_version": 6,
+      "image_goal": null,
+      "shot_spec": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "from_back",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "bending_over",
+            "adjusting_bedsheet",
+            "blushing"
+          ],
+          "text": "bending at the waist while smoothing the bedsheet, white apron hem lifting slightly, bare back and thigh exposed"
+        },
+        "environment": "bedroom, soft morning light"
+      },
+      "dynamic_prompt": "medium_shot, from_back, bending_over, adjusting_bedsheet, blushing, bending at the waist while smoothing the bedsheet, white apron hem lifting slightly, bare back and thigh exposed, bedroom, soft morning light"
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, Takanashi Rikka, Little breast, purple hair, short hair, white apron dress, white hairband, yellow rubber gloves, barefoot, medium_shot, front_view, standing, holding_sleeve_or_cloth, shy_look_up, holding the viewer's clothes hem with one hand, looking up with moist, expectant eyes, bedroom, soft morning light",
+    "image_url": "/static/sakura/images/sakura_00058_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00058_.png",
+    "generation": {
+      "job_id": "b3a8efd9dac341caa44fb8da58eeaa3e",
+      "state_version": 6,
+      "image_goal": null,
+      "shot_spec": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "front_view",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "standing",
+            "holding_sleeve_or_cloth",
+            "shy_look_up"
+          ],
+          "text": "holding the viewer's clothes hem with one hand, looking up with moist, expectant eyes"
+        },
+        "environment": "bedroom, soft morning light"
+      },
+      "dynamic_prompt": "medium_shot, front_view, standing, holding_sleeve_or_cloth, shy_look_up, holding the viewer's clothes hem with one hand, looking up with moist, expectant eyes, bedroom, soft morning light"
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, Takanashi Rikka, Little breast, purple hair, short hair, white apron dress, white hairband, barefoot, medium_shot, front_view, pov, standing, leaning_forward, looking_up, blushing, standing near the bed, leaning forward slightly, looking up with a shy inviting gaze, bedroom, warm morning light",
+    "image_url": "/static/sakura/images/sakura_00059_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00059_.png",
+    "generation": {
+      "job_id": "d8908265656545dea303c18c976b7475",
+      "state_version": 7,
+      "image_goal": null,
+      "shot_spec": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "front_view",
+          "pov": true
+        },
+        "action": {
+          "tags": [
+            "standing",
+            "leaning_forward",
+            "looking_up",
+            "blushing"
+          ],
+          "text": "standing near the bed, leaning forward slightly, looking up with a shy inviting gaze"
+        },
+        "environment": "bedroom, warm morning light"
+      },
+      "dynamic_prompt": "medium_shot, front_view, pov, standing, leaning_forward, looking_up, blushing, standing near the bed, leaning forward slightly, looking up with a shy inviting gaze, bedroom, warm morning light"
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, Takanashi Rikka, Little breast, purple hair, short hair, white apron dress, white hairband, barefoot, medium_shot, from_below, pov, standing, presenting_foot, shy, lifting one bare foot toward the viewer, toes slightly curled, bedroom, morning light",
+    "image_url": "/static/sakura/images/sakura_00060_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00060_.png",
+    "generation": {
+      "job_id": "a67b271140e748e59f2a3581458aacb8",
+      "state_version": 7,
+      "image_goal": null,
+      "shot_spec": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "from_below",
+          "pov": true
+        },
+        "action": {
+          "tags": [
+            "standing",
+            "presenting_foot",
+            "shy"
+          ],
+          "text": "lifting one bare foot toward the viewer, toes slightly curled"
+        },
+        "environment": "bedroom, morning light"
+      },
+      "dynamic_prompt": "medium_shot, from_below, pov, standing, presenting_foot, shy, lifting one bare foot toward the viewer, toes slightly curled, bedroom, morning light"
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, Takanashi Rikka, Little breast, purple hair, short hair, white apron dress, white hairband, barefoot, foot_focus, from_below, standing, shy, looking_down, standing barefoot, a faint dust mark behind one heel on wooden floor, toes slightly curled, bedroom, morning sunlight",
+    "image_url": "/static/sakura/images/sakura_00061_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00061_.png",
+    "generation": {
+      "job_id": "2f5990e7174b4fc596b026004dca4595",
+      "state_version": 7,
+      "image_goal": null,
+      "shot_spec": {
+        "camera": {
+          "view": "foot_focus",
+          "angle": "from_below",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "standing",
+            "shy",
+            "looking_down"
+          ],
+          "text": "standing barefoot, a faint dust mark behind one heel on wooden floor, toes slightly curled"
+        },
+        "environment": "bedroom, morning sunlight"
+      },
+      "dynamic_prompt": "foot_focus, from_below, standing, shy, looking_down, standing barefoot, a faint dust mark behind one heel on wooden floor, toes slightly curled, bedroom, morning sunlight"
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, Takanashi Rikka, Little breast, purple hair, short hair, white apron dress, white hairband, barefoot, foot_focus, from_below, pov, standing, one_foot_raised, shy_smile, lifting one bare foot, big toe coated with honey, toward a small plate, kitchen, warm sunset light",
+    "image_url": "/static/sakura/images/sakura_00062_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00062_.png",
+    "generation": {
+      "job_id": "174541411f90487c8d0c13f0002c2a1a",
+      "state_version": 8,
+      "image_goal": null,
+      "shot_spec": {
+        "camera": {
+          "view": "foot_focus",
+          "angle": "from_below",
+          "pov": true
+        },
+        "action": {
+          "tags": [
+            "standing",
+            "one_foot_raised",
+            "shy_smile"
+          ],
+          "text": "lifting one bare foot, big toe coated with honey, toward a small plate"
+        },
+        "environment": "kitchen, warm sunset light"
+      },
+      "dynamic_prompt": "foot_focus, from_below, pov, standing, one_foot_raised, shy_smile, lifting one bare foot, big toe coated with honey, toward a small plate, kitchen, warm sunset light"
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, Takanashi Rikka, Little breast, purple hair, short hair, white apron dress, white hairband, barefoot, foot_focus, from_below, pov, standing, lifting_leg, presenting_foot, shy, lifting one bare foot toward the viewer, showing honey and dust on toes, kitchen, warm sunset light",
+    "image_url": "/static/sakura/images/sakura_00063_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00063_.png",
+    "generation": {
+      "job_id": "cec6505f5e014f92b11beeb4164d81d9",
+      "state_version": 8,
+      "image_goal": null,
+      "shot_spec": {
+        "camera": {
+          "view": "foot_focus",
+          "angle": "from_below",
+          "pov": true
+        },
+        "action": {
+          "tags": [
+            "standing",
+            "lifting_leg",
+            "presenting_foot",
+            "shy"
+          ],
+          "text": "lifting one bare foot toward the viewer, showing honey and dust on toes"
+        },
+        "environment": "kitchen, warm sunset light"
+      },
+      "dynamic_prompt": "foot_focus, from_below, pov, standing, lifting_leg, presenting_foot, shy, lifting one bare foot toward the viewer, showing honey and dust on toes, kitchen, warm sunset light"
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, Takanashi Rikka, Little breast, purple hair, short hair, white apron dress, white hairband, barefoot, foot_focus, from_above, pov, presenting_foot, standing, shy, lifting one bare foot, toes slightly curled, the sole and instep dusted with fine ash and smeared with honey, the tip resting against the table, kitchen, warm sunset light",
+    "image_url": "/static/sakura/images/sakura_00065_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00065_.png",
+    "generation": {
+      "job_id": "b79856a840f44efc98f134f39ede239f",
+      "state_version": 8,
+      "image_goal": null,
+      "shot_spec": {
+        "camera": {
+          "view": "foot_focus",
+          "angle": "from_above",
+          "pov": true
+        },
+        "action": {
+          "tags": [
+            "presenting_foot",
+            "standing",
+            "shy"
+          ],
+          "text": "lifting one bare foot, toes slightly curled, the sole and instep dusted with fine ash and smeared with honey, the tip resting against the table"
+        },
+        "environment": "kitchen, warm sunset light"
+      },
+      "dynamic_prompt": "foot_focus, from_above, pov, presenting_foot, standing, shy, lifting one bare foot, toes slightly curled, the sole and instep dusted with fine ash and smeared with honey, the tip resting against the table, kitchen, warm sunset light",
+      "regenerated_from": "/static/sakura/images/sakura_00064_.png",
+      "regeneration_count": 1
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, Takanashi Rikka, Little breast, purple hair, short hair, white apron dress, white hairband, barefoot, foot_focus, from_below, pov, presenting_foot, standing, shy_smile, holding one foot up, toes slightly curled, dust and honey residue visible, kitchen, warm sunset light",
+    "image_url": "/static/sakura/images/sakura_00066_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00066_.png",
+    "generation": {
+      "job_id": "680ec3c1032141b0b04746bedd6fc738",
+      "state_version": 8,
+      "image_goal": null,
+      "shot_spec": {
+        "camera": {
+          "view": "foot_focus",
+          "angle": "from_below",
+          "pov": true
+        },
+        "action": {
+          "tags": [
+            "presenting_foot",
+            "standing",
+            "shy_smile"
+          ],
+          "text": "holding one foot up, toes slightly curled, dust and honey residue visible"
+        },
+        "environment": "kitchen, warm sunset light"
+      },
+      "dynamic_prompt": "foot_focus, from_below, pov, presenting_foot, standing, shy_smile, holding one foot up, toes slightly curled, dust and honey residue visible, kitchen, warm sunset light"
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, Takanashi Rikka, Little breast, purple hair, short hair, white apron dress, white hairband, barefoot, medium_shot, from_above, leaning_forward, barefoot_standing, shy_smile, leaning forward slightly, one hand on the chair back, looking up with a sweet gaze, kitchen, warm sunset light, wooden floor",
+    "image_url": "/static/sakura/images/sakura_00067_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00067_.png",
+    "generation": {
+      "job_id": "a010dc2de32f4b6696c5bb3c190d9dac",
+      "state_version": 8,
+      "image_goal": null,
+      "shot_spec": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "from_above",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "leaning_forward",
+            "barefoot_standing",
+            "shy_smile"
+          ],
+          "text": "leaning forward slightly, one hand on the chair back, looking up with a sweet gaze"
+        },
+        "environment": "kitchen, warm sunset light, wooden floor"
+      },
+      "dynamic_prompt": "medium_shot, from_above, leaning_forward, barefoot_standing, shy_smile, leaning forward slightly, one hand on the chair back, looking up with a sweet gaze, kitchen, warm sunset light, wooden floor"
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, Takanashi Rikka, Little breast, purple hair, short hair, white hairband, completely_nude, medium_shot, front_view, standing, raising_arm, nude, shy_smile, lifting one arm to reveal the armpit, a soft smile on the face, kitchen, warm sunset light",
+    "image_url": "/static/sakura/images/sakura_00068_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00068_.png",
+    "generation": {
+      "job_id": "8a391a902276478d9f075a3aa5323cf4",
+      "state_version": 9,
+      "image_goal": null,
+      "shot_spec": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "front_view",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "standing",
+            "raising_arm",
+            "nude",
+            "shy_smile"
+          ],
+          "text": "lifting one arm to reveal the armpit, a soft smile on the face"
+        },
+        "environment": "kitchen, warm sunset light"
+      },
+      "dynamic_prompt": "medium_shot, front_view, standing, raising_arm, nude, shy_smile, lifting one arm to reveal the armpit, a soft smile on the face, kitchen, warm sunset light"
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, Takanashi Rikka, Little breast, purple hair, short hair, white hairband, completely_nude, medium_shot, from_side, standing, offering_cup, shy_smile, offering a small sake cup, side view revealing the armpit area, kitchen, warm sunset light",
+    "image_url": "/static/sakura/images/sakura_00069_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00069_.png",
+    "generation": {
+      "job_id": "cc6d960def73458e8c0e733a5ce28e0d",
+      "state_version": 9,
+      "image_goal": null,
+      "shot_spec": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "from_side",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "standing",
+            "offering_cup",
+            "shy_smile"
+          ],
+          "text": "offering a small sake cup, side view revealing the armpit area"
+        },
+        "environment": "kitchen, warm sunset light"
+      },
+      "dynamic_prompt": "medium_shot, from_side, standing, offering_cup, shy_smile, offering a small sake cup, side view revealing the armpit area, kitchen, warm sunset light"
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, Takanashi Rikka, Little breast, purple hair, short hair, white hairband, completely_nude, full_shot, from_back, bending_over, picking_up_sheet, nude_back, gripping the white sheet with both hands, bending over to lift it from the bed, bedroom, sunset light filtering through window",
+    "image_url": "/static/sakura/images/sakura_00070_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00070_.png",
+    "generation": {
+      "job_id": "0d32467fc7454a848c1ce69ff1c078d8",
+      "state_version": 10,
+      "image_goal": null,
+      "shot_spec": {
+        "camera": {
+          "view": "full_shot",
+          "angle": "from_back",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "bending_over",
+            "picking_up_sheet",
+            "nude_back"
+          ],
+          "text": "gripping the white sheet with both hands, bending over to lift it from the bed"
+        },
+        "environment": "bedroom, sunset light filtering through window"
+      },
+      "dynamic_prompt": "full_shot, from_back, bending_over, picking_up_sheet, nude_back, gripping the white sheet with both hands, bending over to lift it from the bed, bedroom, sunset light filtering through window"
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, Takanashi Rikka, Little breast, purple hair, short hair, white hairband, completely_nude, full_shot, from_side, bending_over_bed, adjusting_sheets, naked, bedroom, sunset light",
+    "image_url": "/static/sakura/images/sakura_00071_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00071_.png",
+    "generation": {
+      "job_id": "5b9bc530cf404aa4ac87786f08fbc829",
+      "state_version": 10,
+      "image_goal": null,
+      "shot_spec": {
+        "camera": {
+          "view": "full_shot",
+          "angle": "from_side",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "bending_over_bed",
+            "adjusting_sheets",
+            "naked"
+          ],
+          "text": null
+        },
+        "environment": "bedroom, sunset light"
+      },
+      "dynamic_prompt": "full_shot, from_side, bending_over_bed, adjusting_sheets, naked, bedroom, sunset light"
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, Takanashi Rikka, Little breast, purple hair, short hair, white hairband, completely_nude, medium_shot, front_view, standing, holding_blanket, shy_smile, gently lifting the corner of the blanket with both hands, looking softly at the viewer, bedroom, warm lamp light, white bed sheets",
+    "image_url": "/static/sakura/images/sakura_00072_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00072_.png",
+    "generation": {
+      "job_id": "5ae1915b1b1246988093bcb9b886a53d",
+      "state_version": 11,
+      "image_goal": null,
+      "shot_spec": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "front_view",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "standing",
+            "holding_blanket",
+            "shy_smile"
+          ],
+          "text": "gently lifting the corner of the blanket with both hands, looking softly at the viewer"
+        },
+        "environment": "bedroom, warm lamp light, white bed sheets"
+      },
+      "dynamic_prompt": "medium_shot, front_view, standing, holding_blanket, shy_smile, gently lifting the corner of the blanket with both hands, looking softly at the viewer, bedroom, warm lamp light, white bed sheets"
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, Takanashi Rikka, Little breast, purple hair, short hair, white hairband, completely_nude, medium_shot, front_view, pov, crawling_on_bed, looking_up, blushing, crawling toward the viewer on hands and knees, eyes shining with shyness and anticipation, bedroom, warm bedside lamp light",
+    "image_url": "/static/sakura/images/sakura_00073_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00073_.png",
+    "generation": {
+      "job_id": "06a799379d9c4d5e8d4cca20e5dc777e",
+      "state_version": 11,
+      "image_goal": null,
+      "shot_spec": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "front_view",
+          "pov": true
+        },
+        "action": {
+          "tags": [
+            "crawling_on_bed",
+            "looking_up",
+            "blushing"
+          ],
+          "text": "crawling toward the viewer on hands and knees, eyes shining with shyness and anticipation"
+        },
+        "environment": "bedroom, warm bedside lamp light"
+      },
+      "dynamic_prompt": "medium_shot, front_view, pov, crawling_on_bed, looking_up, blushing, crawling toward the viewer on hands and knees, eyes shining with shyness and anticipation, bedroom, warm bedside lamp light"
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, Takanashi Rikka, Little breast, purple hair, short hair, white hairband, completely_nude, full_shot, front_view, pov, standing, clasping_hands, shy_smile, standing naked with hands clasped in front of body, bedroom, warm yellow lamplight",
+    "image_url": "/static/sakura/images/sakura_00074_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00074_.png",
+    "generation": {
+      "job_id": "1e536277031245238fa1fd9d77ccb341",
+      "state_version": 11,
+      "image_goal": null,
+      "shot_spec": {
+        "camera": {
+          "view": "full_shot",
+          "angle": "front_view",
+          "pov": true
+        },
+        "action": {
+          "tags": [
+            "standing",
+            "clasping_hands",
+            "shy_smile"
+          ],
+          "text": "standing naked with hands clasped in front of body"
+        },
+        "environment": "bedroom, warm yellow lamplight"
+      },
+      "dynamic_prompt": "full_shot, front_view, pov, standing, clasping_hands, shy_smile, standing naked with hands clasped in front of body, bedroom, warm yellow lamplight"
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, Takanashi Rikka, Little breast, purple hair, short hair, white hairband, completely_nude, chest_focus, front_view, pov, holding_breasts, presenting, shy, cupping both breasts with hands and gently lifting them forward, nipples exposed, bedroom, warm lamplight",
+    "image_url": "/static/sakura/images/sakura_00075_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00075_.png",
+    "generation": {
+      "job_id": "5d9ee3edea434d92873fc8f1156ac2a4",
+      "state_version": 11,
+      "image_goal": null,
+      "shot_spec": {
+        "camera": {
+          "view": "chest_focus",
+          "angle": "front_view",
+          "pov": true
+        },
+        "action": {
+          "tags": [
+            "holding_breasts",
+            "presenting",
+            "shy"
+          ],
+          "text": "cupping both breasts with hands and gently lifting them forward, nipples exposed"
+        },
+        "environment": "bedroom, warm lamplight"
+      },
+      "dynamic_prompt": "chest_focus, front_view, pov, holding_breasts, presenting, shy, cupping both breasts with hands and gently lifting them forward, nipples exposed, bedroom, warm lamplight"
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, Takanashi Rikka, Little breast, purple hair, short hair, white hairband, completely_nude, medium_shot, front_view, standing, hands_clasped, shy_smile, slight_turn, bedroom, warm lamplight",
+    "image_url": "/static/sakura/images/sakura_00076_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00076_.png",
+    "generation": {
+      "job_id": "2d085c7219564b41be58c6edeb9ed1a5",
+      "state_version": 11,
+      "image_goal": null,
+      "shot_spec": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "front_view",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "standing",
+            "hands_clasped",
+            "shy_smile",
+            "slight_turn"
+          ],
+          "text": null
+        },
+        "environment": "bedroom, warm lamplight"
+      },
+      "dynamic_prompt": "medium_shot, front_view, standing, hands_clasped, shy_smile, slight_turn, bedroom, warm lamplight"
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, Takanashi Rikka, Little breast, purple hair, short hair, white hairband, completely_nude, ass_focus, from_back, pov, bent_over, presenting_anus, shy, hands gripping the bed edge, hips pushed back, anus fully exposed in the lamplight, bedroom, warm yellow lamplight",
+    "image_url": "/static/sakura/images/sakura_00077_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00077_.png",
+    "generation": {
+      "job_id": "ada01fe03a6a488f901c72c0a0bc64f8",
+      "state_version": 11,
+      "image_goal": null,
+      "shot_spec": {
+        "camera": {
+          "view": "ass_focus",
+          "angle": "from_back",
+          "pov": true
+        },
+        "action": {
+          "tags": [
+            "bent_over",
+            "presenting_anus",
+            "shy"
+          ],
+          "text": "hands gripping the bed edge, hips pushed back, anus fully exposed in the lamplight"
+        },
+        "environment": "bedroom, warm yellow lamplight"
+      },
+      "dynamic_prompt": "ass_focus, from_back, pov, bent_over, presenting_anus, shy, hands gripping the bed edge, hips pushed back, anus fully exposed in the lamplight, bedroom, warm yellow lamplight"
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, Takanashi Rikka, Little breast, purple hair, short hair, white apron, white hairband, barefoot, full_shot, front_view, standing, holding_apron_edge, looking_up, shy_smile, gently touching the lace edge of the apron with both hands, looking up shyly, bedroom, warm yellow light",
+    "image_url": "/static/sakura/images/sakura_00078_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00078_.png",
+    "generation": {
+      "job_id": "5fbcd23741e64d4695b3d2a399d4d1a3",
+      "state_version": 12,
+      "image_goal": null,
+      "shot_spec": {
+        "camera": {
+          "view": "full_shot",
+          "angle": "front_view",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "standing",
+            "holding_apron_edge",
+            "looking_up",
+            "shy_smile"
+          ],
+          "text": "gently touching the lace edge of the apron with both hands, looking up shyly"
+        },
+        "environment": "bedroom, warm yellow light"
+      },
+      "dynamic_prompt": "full_shot, front_view, standing, holding_apron_edge, looking_up, shy_smile, gently touching the lace edge of the apron with both hands, looking up shyly, bedroom, warm yellow light"
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, Takanashi Rikka, Little breast, purple hair, short hair, white apron, white hairband, barefoot, pussy_focus, from_above, pov, lying_on_back, lifting_skirt, presenting_pussy, shy, lifting the apron hem to expose her bare vulva, bedroom, warm yellow lamplight",
+    "image_url": "/static/sakura/images/sakura_00079_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00079_.png",
+    "generation": {
+      "job_id": "fb191688dde34358a7fb4f484ce7bc21",
+      "state_version": 12,
+      "image_goal": null,
+      "shot_spec": {
+        "camera": {
+          "view": "pussy_focus",
+          "angle": "from_above",
+          "pov": true
+        },
+        "action": {
+          "tags": [
+            "lying_on_back",
+            "lifting_skirt",
+            "presenting_pussy",
+            "shy"
+          ],
+          "text": "lifting the apron hem to expose her bare vulva"
+        },
+        "environment": "bedroom, warm yellow lamplight"
+      },
+      "dynamic_prompt": "pussy_focus, from_above, pov, lying_on_back, lifting_skirt, presenting_pussy, shy, lifting the apron hem to expose her bare vulva, bedroom, warm yellow lamplight"
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, Takanashi Rikka, Little breast, purple hair, short hair, white apron, white hairband, barefoot, pussy_focus, front_view, pov, lying_on_back, legs_spread, exposing_pussy, blushing, lying on the bed with legs slightly apart, presenting the glistening entrance, bedroom, warm lamp light",
+    "image_url": "/static/sakura/images/sakura_00080_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00080_.png",
+    "generation": {
+      "job_id": "98da92fda21b4275847c9c2867fe2786",
+      "state_version": 12,
+      "image_goal": null,
+      "shot_spec": {
+        "camera": {
+          "view": "pussy_focus",
+          "angle": "front_view",
+          "pov": true
+        },
+        "action": {
+          "tags": [
+            "lying_on_back",
+            "legs_spread",
+            "exposing_pussy",
+            "blushing"
+          ],
+          "text": "lying on the bed with legs slightly apart, presenting the glistening entrance"
+        },
+        "environment": "bedroom, warm lamp light"
+      },
+      "dynamic_prompt": "pussy_focus, front_view, pov, lying_on_back, legs_spread, exposing_pussy, blushing, lying on the bed with legs slightly apart, presenting the glistening entrance, bedroom, warm lamp light"
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, Takanashi Rikka, Little breast, purple hair, short hair, white apron, white hairband, barefoot, medium_shot, from_side, lying_on_back, gripping_sheets, receiving_penetration, ecstatic, arching her back and moaning as she takes the viewer deep inside, bedroom, warm yellow light",
+    "image_url": "/static/sakura/images/sakura_00081_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00081_.png",
+    "generation": {
+      "job_id": "83b59bb90f3b4d4a8759df7eecc773e4",
+      "state_version": 12,
+      "image_goal": null,
+      "shot_spec": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "from_side",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "lying_on_back",
+            "gripping_sheets",
+            "receiving_penetration",
+            "ecstatic"
+          ],
+          "text": "arching her back and moaning as she takes the viewer deep inside"
+        },
+        "environment": "bedroom, warm yellow light"
+      },
+      "dynamic_prompt": "medium_shot, from_side, lying_on_back, gripping_sheets, receiving_penetration, ecstatic, arching her back and moaning as she takes the viewer deep inside, bedroom, warm yellow light"
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, Takanashi Rikka, Little breast, purple hair, short hair, white apron, white hairband, barefoot, pussy_focus, pov, lying_on_back, being_fucked, gripping_sheets, moaning, taking the penetration deeply, with lubricant sounds, bedroom, warm yellow light",
+    "image_url": "/static/sakura/images/sakura_00082_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00082_.png",
+    "generation": {
+      "job_id": "aa83059e6cd1497d9316951f0156573d",
+      "state_version": 12,
+      "image_goal": null,
+      "shot_spec": {
+        "camera": {
+          "view": "pussy_focus",
+          "angle": null,
+          "pov": true
+        },
+        "action": {
+          "tags": [
+            "lying_on_back",
+            "being_fucked",
+            "gripping_sheets",
+            "moaning"
+          ],
+          "text": "taking the penetration deeply, with lubricant sounds"
+        },
+        "environment": "bedroom, warm yellow light"
+      },
+      "dynamic_prompt": "pussy_focus, pov, lying_on_back, being_fucked, gripping_sheets, moaning, taking the penetration deeply, with lubricant sounds, bedroom, warm yellow light"
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, Takanashi Rikka, Little breast, purple hair, short hair, white apron, white hairband, barefoot, medium_shot, front_view, pov, hugging, lying_together, satisfied, curling into viewer's arms, thighs pressed together, slight bulge on lower belly, bedroom, warm dim light",
+    "image_url": "/static/sakura/images/sakura_00084_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00084_.png",
+    "generation": {
+      "job_id": "0ad14ae5cd2e4723ad7c45ea6a9831e5",
+      "state_version": 12,
+      "image_goal": null,
+      "shot_spec": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "front_view",
+          "pov": true
+        },
+        "action": {
+          "tags": [
+            "hugging",
+            "lying_together",
+            "satisfied"
+          ],
+          "text": "curling into viewer's arms, thighs pressed together, slight bulge on lower belly"
+        },
+        "environment": "bedroom, warm dim light"
+      },
+      "dynamic_prompt": "medium_shot, front_view, pov, hugging, lying_together, satisfied, curling into viewer's arms, thighs pressed together, slight bulge on lower belly, bedroom, warm dim light",
+      "regenerated_from": "/static/sakura/images/sakura_00083_.png",
+      "regeneration_count": 1
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, Takanashi Rikka, Little breast, purple hair, short hair, white apron, white hairband, barefoot, pussy_focus, front_view, kneeling, presenting_pussy, blush, slightly parting legs and revealing a small amount of semen dripping from the pussy lips, bedroom, warm dim light",
+    "image_url": "/static/sakura/images/sakura_00085_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00085_.png",
+    "generation": {
+      "job_id": "1756e6b1bb96402185d0055ac72093f7",
+      "state_version": 12,
+      "image_goal": null,
+      "shot_spec": {
+        "camera": {
+          "view": "pussy_focus",
+          "angle": "front_view",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "kneeling",
+            "presenting_pussy",
+            "blush"
+          ],
+          "text": "slightly parting legs and revealing a small amount of semen dripping from the pussy lips"
+        },
+        "environment": "bedroom, warm dim light"
+      },
+      "dynamic_prompt": "pussy_focus, front_view, kneeling, presenting_pussy, blush, slightly parting legs and revealing a small amount of semen dripping from the pussy lips, bedroom, warm dim light"
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, Takanashi Rikka, Little breast, purple hair, short hair, light colored dress, white hairband, barefoot, full_shot, front_view, standing, wearing_dress, smiling, turning to face the viewer while adjusting the dress hem, bedroom, morning sunlight through curtains",
+    "image_url": "/static/sakura/images/sakura_00086_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00086_.png",
+    "generation": {
+      "job_id": "f0e8fd84314e4a329536ad22e0808522",
+      "state_version": 14,
+      "image_goal": null,
+      "shot_spec": {
+        "camera": {
+          "view": "full_shot",
+          "angle": "front_view",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "standing",
+            "wearing_dress",
+            "smiling"
+          ],
+          "text": "turning to face the viewer while adjusting the dress hem"
+        },
+        "environment": "bedroom, morning sunlight through curtains"
+      },
+      "dynamic_prompt": "full_shot, front_view, standing, wearing_dress, smiling, turning to face the viewer while adjusting the dress hem, bedroom, morning sunlight through curtains"
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, Takanashi Rikka, Little breast, purple hair, short hair, light colored dress, white hairband, barefoot, pussy_focus, front_view, pov, lifting_skirt, presenting_pussy, shy_smile, lifting the hem of the light dress with both hands, revealing wet pussy with traces of cum, bedroom, warm morning light",
+    "image_url": "/static/sakura/images/sakura_00087_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00087_.png",
+    "generation": {
+      "job_id": "a60eeeebcd874b38afa5e40a84d3d5a5",
+      "state_version": 14,
+      "image_goal": null,
+      "shot_spec": {
+        "camera": {
+          "view": "pussy_focus",
+          "angle": "front_view",
+          "pov": true
+        },
+        "action": {
+          "tags": [
+            "lifting_skirt",
+            "presenting_pussy",
+            "shy_smile"
+          ],
+          "text": "lifting the hem of the light dress with both hands, revealing wet pussy with traces of cum"
+        },
+        "environment": "bedroom, warm morning light"
+      },
+      "dynamic_prompt": "pussy_focus, front_view, pov, lifting_skirt, presenting_pussy, shy_smile, lifting the hem of the light dress with both hands, revealing wet pussy with traces of cum, bedroom, warm morning light"
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, Takanashi Rikka, Little breast, purple hair, short hair, light colored dress, white hairband, barefoot, pussy_focus, pov, lying_on_back, legs_spread, waiting, expectant_eyes, lying on bed with legs spread, exposing glistening pussy still coated with semen, bedroom, morning sunlight streaming through curtain",
+    "image_url": "/static/sakura/images/sakura_00088_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00088_.png",
+    "generation": {
+      "job_id": "e676ae0f791243c3bf13cc8825ddc6d9",
+      "state_version": 14,
+      "image_goal": null,
+      "shot_spec": {
+        "camera": {
+          "view": "pussy_focus",
+          "angle": null,
+          "pov": true
+        },
+        "action": {
+          "tags": [
+            "lying_on_back",
+            "legs_spread",
+            "waiting",
+            "expectant_eyes"
+          ],
+          "text": "lying on bed with legs spread, exposing glistening pussy still coated with semen"
+        },
+        "environment": "bedroom, morning sunlight streaming through curtain"
+      },
+      "dynamic_prompt": "pussy_focus, pov, lying_on_back, legs_spread, waiting, expectant_eyes, lying on bed with legs spread, exposing glistening pussy still coated with semen, bedroom, morning sunlight streaming through curtain"
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, Takanashi Rikka, Little breast, purple hair, short hair, light colored dress, white hairband, barefoot, medium_shot, from_above, pov, lying_on_bed, lifting_dress, spreading_legs, expecting, lying on the bed with dress bunched at waist, legs spread, revealing wet pussy still containing last night's cum, bedroom, morning light",
+    "image_url": "/static/sakura/images/sakura_00089_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00089_.png",
+    "generation": {
+      "job_id": "fa53b3e7091e46ba94dcf3a7c837aaab",
+      "state_version": 14,
+      "image_goal": null,
+      "shot_spec": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "from_above",
+          "pov": true
+        },
+        "action": {
+          "tags": [
+            "lying_on_bed",
+            "lifting_dress",
+            "spreading_legs",
+            "expecting"
+          ],
+          "text": "lying on the bed with dress bunched at waist, legs spread, revealing wet pussy still containing last night's cum"
+        },
+        "environment": "bedroom, morning light"
+      },
+      "dynamic_prompt": "medium_shot, from_above, pov, lying_on_bed, lifting_dress, spreading_legs, expecting, lying on the bed with dress bunched at waist, legs spread, revealing wet pussy still containing last night's cum, bedroom, morning light"
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, Takanashi Rikka, Little breast, purple hair, short hair, light colored dress, white hairband, barefoot, pussy_focus, pov, lying_on_bed, spreading_legs, shy_smile, presenting wet pussy with legs spread wide, waiting for insertion, bedroom, morning sunlight through curtain",
+    "image_url": "/static/sakura/images/sakura_00091_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00091_.png",
+    "generation": {
+      "job_id": "61a1abf90bf4419f8a71b708f6db4f8d",
+      "state_version": 14,
+      "image_goal": null,
+      "shot_spec": {
+        "camera": {
+          "view": "pussy_focus",
+          "angle": null,
+          "pov": true
+        },
+        "action": {
+          "tags": [
+            "lying_on_bed",
+            "spreading_legs",
+            "shy_smile"
+          ],
+          "text": "presenting wet pussy with legs spread wide, waiting for insertion"
+        },
+        "environment": "bedroom, morning sunlight through curtain"
+      },
+      "dynamic_prompt": "pussy_focus, pov, lying_on_bed, spreading_legs, shy_smile, presenting wet pussy with legs spread wide, waiting for insertion, bedroom, morning sunlight through curtain",
+      "regenerated_from": "/static/sakura/images/sakura_00090_.png",
+      "regeneration_count": 1
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, Takanashi Rikka, Little breast, purple hair, short hair, light colored dress, white hairband, barefoot, medium_shot, from_side, pov, side_lying, arching_back, clutching_sheets, blissful_expression, arching back, gripping bedsheet, accepting deep penetration, bedroom, morning light through curtains",
+    "image_url": "/static/sakura/images/sakura_00092_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00092_.png",
+    "generation": {
+      "job_id": "e962469dcb594986bf3123fd267f786d",
+      "state_version": 14,
+      "image_goal": null,
+      "shot_spec": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "from_side",
+          "pov": true
+        },
+        "action": {
+          "tags": [
+            "side_lying",
+            "arching_back",
+            "clutching_sheets",
+            "blissful_expression"
+          ],
+          "text": "arching back, gripping bedsheet, accepting deep penetration"
+        },
+        "environment": "bedroom, morning light through curtains"
+      },
+      "dynamic_prompt": "medium_shot, from_side, pov, side_lying, arching_back, clutching_sheets, blissful_expression, arching back, gripping bedsheet, accepting deep penetration, bedroom, morning light through curtains"
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, Takanashi Rikka, Little breast, purple hair, short hair, light colored dress, white hairband, barefoot, medium_shot, front_view, pov, lying_on_side, soft_smile, gentle_motion, arching her back gently as you move inside her, one hand resting on your arm, bedroom, soft morning light",
+    "image_url": "/static/sakura/images/sakura_00094_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00094_.png",
+    "generation": {
+      "job_id": "230cfa3e080e47229894141ab6cf57a1",
+      "state_version": 14,
+      "image_goal": null,
+      "shot_spec": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "front_view",
+          "pov": true
+        },
+        "action": {
+          "tags": [
+            "lying_on_side",
+            "soft_smile",
+            "gentle_motion"
+          ],
+          "text": "arching her back gently as you move inside her, one hand resting on your arm"
+        },
+        "environment": "bedroom, soft morning light"
+      },
+      "dynamic_prompt": "medium_shot, front_view, pov, lying_on_side, soft_smile, gentle_motion, arching her back gently as you move inside her, one hand resting on your arm, bedroom, soft morning light",
+      "regenerated_from": "/static/sakura/images/sakura_00093_.png",
+      "regeneration_count": 1
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, Takanashi Rikka, Little breast, purple hair, short hair, light colored dress, white hairband, barefoot, medium_shot, front_view, kneeling_on_bed, grasping_clothes, looking_up, apologetic, teary_eyes, grasping the edge of the master's clothes with one hand, eyes glistening with tears, bedroom, soft morning light",
+    "image_url": "/static/sakura/images/sakura_00095_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00095_.png",
+    "generation": {
+      "job_id": "797046f84dfe4cab90e3eea78d34efcb",
+      "state_version": 14,
+      "image_goal": null,
+      "shot_spec": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "front_view",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "kneeling_on_bed",
+            "grasping_clothes",
+            "looking_up",
+            "apologetic",
+            "teary_eyes"
+          ],
+          "text": "grasping the edge of the master's clothes with one hand, eyes glistening with tears"
+        },
+        "environment": "bedroom, soft morning light"
+      },
+      "dynamic_prompt": "medium_shot, front_view, kneeling_on_bed, grasping_clothes, looking_up, apologetic, teary_eyes, grasping the edge of the master's clothes with one hand, eyes glistening with tears, bedroom, soft morning light"
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, Takanashi Rikka, Little breast, purple hair, short hair, light colored dress, white hairband, barefoot, pussy_focus, from_above, pov, lying_on_bed, legs_spread, fingers_spreading_lips, spreading pussy lips with both hands, revealing wet entrance and leaked semen, bedroom, morning light",
+    "image_url": "/static/sakura/images/sakura_00096_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00096_.png",
+    "generation": {
+      "job_id": "2442197a797340608b91a09356623650",
+      "state_version": 14,
+      "image_goal": null,
+      "shot_spec": {
+        "camera": {
+          "view": "pussy_focus",
+          "angle": "from_above",
+          "pov": true
+        },
+        "action": {
+          "tags": [
+            "lying_on_bed",
+            "legs_spread",
+            "fingers_spreading_lips"
+          ],
+          "text": "spreading pussy lips with both hands, revealing wet entrance and leaked semen"
+        },
+        "environment": "bedroom, morning light"
+      },
+      "dynamic_prompt": "pussy_focus, from_above, pov, lying_on_bed, legs_spread, fingers_spreading_lips, spreading pussy lips with both hands, revealing wet entrance and leaked semen, bedroom, morning light"
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, Takanashi Rikka, Little breast, purple hair, short hair, light colored dress, white hairband, barefoot, pussy_focus, pov, spreading_labia, receiving_penetration, looking_up, spreading her labia open with both hands while being penetrated, looking up at the owner with pleasure, bedroom, morning sunlight",
+    "image_url": "/static/sakura/images/sakura_00098_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00098_.png",
+    "generation": {
+      "job_id": "3ddc8ce2e95d4cfd8548e17f95d3d2b0",
+      "state_version": 14,
+      "image_goal": null,
+      "shot_spec": {
+        "camera": {
+          "view": "pussy_focus",
+          "angle": null,
+          "pov": true
+        },
+        "action": {
+          "tags": [
+            "spreading_labia",
+            "receiving_penetration",
+            "looking_up"
+          ],
+          "text": "spreading her labia open with both hands while being penetrated, looking up at the owner with pleasure"
+        },
+        "environment": "bedroom, morning sunlight"
+      },
+      "dynamic_prompt": "pussy_focus, pov, spreading_labia, receiving_penetration, looking_up, spreading her labia open with both hands while being penetrated, looking up at the owner with pleasure, bedroom, morning sunlight",
+      "regenerated_from": "/static/sakura/images/sakura_00097_.png",
+      "regeneration_count": 1
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, Takanashi Rikka, Little breast, purple hair, short hair, light colored dress, white hairband, barefoot, ass_focus, from_back, pov, kneeling_on_bed, leaning_forward, presenting_butt, pressing her face into the pillow, lifting her hips high, waiting for penetration, bedroom, soft morning light",
+    "image_url": "/static/sakura/images/sakura_00099_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00099_.png",
+    "generation": {
+      "job_id": "b593b0808eea4fe496eab79eec95d71a",
+      "state_version": 14,
+      "image_goal": null,
+      "shot_spec": {
+        "camera": {
+          "view": "ass_focus",
+          "angle": "from_back",
+          "pov": true
+        },
+        "action": {
+          "tags": [
+            "kneeling_on_bed",
+            "leaning_forward",
+            "presenting_butt"
+          ],
+          "text": "pressing her face into the pillow, lifting her hips high, waiting for penetration"
+        },
+        "environment": "bedroom, soft morning light"
+      },
+      "dynamic_prompt": "ass_focus, from_back, pov, kneeling_on_bed, leaning_forward, presenting_butt, pressing her face into the pillow, lifting her hips high, waiting for penetration, bedroom, soft morning light"
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, Takanashi Rikka, Little breast, purple hair, short hair, light colored dress, white hairband, barefoot, pussy_focus, from_back, pov, lying_face_down, raised_hips, blushing, receiving penetration from behind, face pressed into pillow, bedroom, morning light, bed",
+    "image_url": "/static/sakura/images/sakura_00100_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00100_.png",
+    "generation": {
+      "job_id": "f9d49751729641449d62778225005cf6",
+      "state_version": 14,
+      "image_goal": null,
+      "shot_spec": {
+        "camera": {
+          "view": "pussy_focus",
+          "angle": "from_back",
+          "pov": true
+        },
+        "action": {
+          "tags": [
+            "lying_face_down",
+            "raised_hips",
+            "blushing"
+          ],
+          "text": "receiving penetration from behind, face pressed into pillow"
+        },
+        "environment": "bedroom, morning light, bed"
+      },
+      "dynamic_prompt": "pussy_focus, from_back, pov, lying_face_down, raised_hips, blushing, receiving penetration from behind, face pressed into pillow, bedroom, morning light, bed"
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, Takanashi Rikka, Little breast, purple hair, short hair, light colored dress, white hairband, barefoot, medium_shot, from_back, kneeling_on_bed, lifting_hips, submissive_smile, pressing back against the viewer, gripping the bedsheet with both hands, bedroom, morning light streaming through window",
+    "image_url": "/static/sakura/images/sakura_00101_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00101_.png",
+    "generation": {
+      "job_id": "a3c8b65257ba400295b615847bdf5e6f",
+      "state_version": 14,
+      "image_goal": null,
+      "shot_spec": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "from_back",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "kneeling_on_bed",
+            "lifting_hips",
+            "submissive_smile"
+          ],
+          "text": "pressing back against the viewer, gripping the bedsheet with both hands"
+        },
+        "environment": "bedroom, morning light streaming through window"
+      },
+      "dynamic_prompt": "medium_shot, from_back, kneeling_on_bed, lifting_hips, submissive_smile, pressing back against the viewer, gripping the bedsheet with both hands, bedroom, morning light streaming through window"
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, Takanashi Rikka, Little breast, purple hair, short hair, light colored dress, white hairband, barefoot, ass_focus, from_back, bent_over, one_foot_raised, touching_crotch, nude_back, standing at the sink, raising one leg onto the bathtub edge and washing her crotch with a cupped hand, bathroom, morning light through small window",
+    "image_url": "/static/sakura/images/sakura_00103_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00103_.png",
+    "generation": {
+      "job_id": "cc3bd22c8587499f87b478d14624fe02",
+      "state_version": 15,
+      "image_goal": null,
+      "shot_spec": {
+        "camera": {
+          "view": "ass_focus",
+          "angle": "from_back",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "bent_over",
+            "one_foot_raised",
+            "touching_crotch",
+            "nude_back"
+          ],
+          "text": "standing at the sink, raising one leg onto the bathtub edge and washing her crotch with a cupped hand"
+        },
+        "environment": "bathroom, morning light through small window"
+      },
+      "dynamic_prompt": "ass_focus, from_back, bent_over, one_foot_raised, touching_crotch, nude_back, standing at the sink, raising one leg onto the bathtub edge and washing her crotch with a cupped hand, bathroom, morning light through small window",
+      "regenerated_from": "/static/sakura/images/sakura_00102_.png",
+      "regeneration_count": 1
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, Takanashi Rikka, Little breast, purple hair, short hair, light colored dress, white hairband, barefoot, pussy_focus, front_view, pov, lifting_skirt, spreading_legs, presenting, shy_smile, lifting the skirt hem with both hands, exposing the clean wet pussy, using one fingertip to part the labia, kitchen, morning light",
+    "image_url": "/static/sakura/images/sakura_00104_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00104_.png",
+    "generation": {
+      "job_id": "4b79ba82865e429897b6b7effdd00d93",
+      "state_version": 15,
+      "image_goal": null,
+      "shot_spec": {
+        "camera": {
+          "view": "pussy_focus",
+          "angle": "front_view",
+          "pov": true
+        },
+        "action": {
+          "tags": [
+            "lifting_skirt",
+            "spreading_legs",
+            "presenting",
+            "shy_smile"
+          ],
+          "text": "lifting the skirt hem with both hands, exposing the clean wet pussy, using one fingertip to part the labia"
+        },
+        "environment": "kitchen, morning light"
+      },
+      "dynamic_prompt": "pussy_focus, front_view, pov, lifting_skirt, spreading_legs, presenting, shy_smile, lifting the skirt hem with both hands, exposing the clean wet pussy, using one fingertip to part the labia, kitchen, morning light"
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, Takanashi Rikka, Little breast, purple hair, short hair, white hairband, completely_nude, full_shot, front_view, standing, looking_at_viewer, hands_clasped_in_front, smiling_shyly, standing naked in the morning kitchen, only a white hairband on her head, hands clasped in front of her body, kitchen, morning sunlight streaming through window, warm golden light on floor tiles",
+    "image_url": "/static/sakura/images/sakura_00105_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00105_.png",
+    "generation": {
+      "job_id": "f12a7f59204b432d978dbd114856e4cd",
+      "state_version": 16,
+      "render_intent": "小樱作为专属性奴，赤身裸体站在清晨厨房里，只戴白色发带，接受主人\"以后在家不穿衣服\"的规则。",
+      "shot": {
+        "camera": {
+          "view": "full_shot",
+          "angle": "front_view",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "standing",
+            "looking_at_viewer",
+            "hands_clasped_in_front",
+            "smiling_shyly"
+          ],
+          "text": "standing naked in the morning kitchen, only a white hairband on her head, hands clasped in front of her body"
+        },
+        "environment": "kitchen, morning sunlight streaming through window, warm golden light on floor tiles"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, Takanashi Rikka, Little breast, purple hair, short hair, completely_nude, full_shot, front_view, pov, standing, hands_at_sides, looking_at_viewer, slight_blush, white hairband has just been removed, hair falling loosely, kitchen, morning sunlight streaming through window, warm gentle light",
+    "image_url": "/static/sakura/images/sakura_00106_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00106_.png",
+    "generation": {
+      "job_id": "74cbfeec6c664b50bf8db762cd8a80c2",
+      "state_version": 17,
+      "render_intent": "小樱在晨光中摘下最后的发带，以完全赤裸的姿态向主人展示自己作为专属性奴的新身份",
+      "shot": {
+        "camera": {
+          "view": "full_shot",
+          "angle": "front_view",
+          "pov": true
+        },
+        "action": {
+          "tags": [
+            "standing",
+            "hands_at_sides",
+            "looking_at_viewer",
+            "slight_blush"
+          ],
+          "text": "white hairband has just been removed, hair falling loosely"
+        },
+        "environment": "kitchen, morning sunlight streaming through window, warm gentle light"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, Takanashi Rikka, Little breast, purple hair, short hair, silver bell nipple clamps, black leather collar with ring, completely_nude, medium_shot, front_view, standing, looking_at_viewer, shy_smile, both hands gently touching the collar at her neck, silver bell nipple clamps hanging from her nipples, kitchen, warm morning sunlight streaming through window",
+    "image_url": "/static/sakura/images/sakura_00107_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00107_.png",
+    "generation": {
+      "job_id": "e990a20b39b747ac92265266319bc9e4",
+      "state_version": 19,
+      "render_intent": "小樱戴上黑色颈环和银色铃铛乳夹后，赤裸地站在晨光中向主人展示性奴配饰",
+      "shot": {
+        "camera": {
+          "view": "medium_shot",
+          "angle": "front_view",
+          "pov": false
+        },
+        "action": {
+          "tags": [
+            "standing",
+            "looking_at_viewer",
+            "shy_smile"
+          ],
+          "text": "both hands gently touching the collar at her neck, silver bell nipple clamps hanging from her nipples"
+        },
+        "environment": "kitchen, warm morning sunlight streaming through window"
+      }
+    }
+  },
+  {
+    "prompt": "masterpiece, best quality, amazing quality, 1girl, Takanashi Rikka, Little breast, purple hair, short hair, silver bell nipple clamps, black leather collar with ring, completely_nude, ass_focus, from_back, pov, lying_on_floor, presenting_ass, looking_back, kneeling on the kitchen floor with upper body lowered, hips raised, turning head to look back at the owner, kitchen, morning sunlight streaming through the window",
+    "image_url": "/static/sakura/images/sakura_00109_.png",
+    "image_path": "D:\\workspace\\AI_gf_momo\\characters\\sakura\\images\\sakura_00109_.png",
+    "generation": {
+      "job_id": "def465d63ad54d61bf94718667c78ba2",
+      "state_version": 19,
+      "render_intent": "小樱听从主人指令，趴在厨房地板上，撅起屁股让主人检查屁眼",
+      "shot": {
+        "camera": {
+          "view": "ass_focus",
+          "angle": "from_back",
+          "pov": true
+        },
+        "action": {
+          "tags": [
+            "lying_on_floor",
+            "presenting_ass",
+            "looking_back"
+          ],
+          "text": "kneeling on the kitchen floor with upper body lowered, hips raised, turning head to look back at the owner"
+        },
+        "environment": "kitchen, morning sunlight streaming through the window"
+      },
+      "regenerated_from": "/static/sakura/images/sakura_00108_.png",
+      "regeneration_count": 1
+    }
   }
 ]

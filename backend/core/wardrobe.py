@@ -1,9 +1,4 @@
-"""Deterministic layered wardrobe state and compatibility projections.
-
-The canonical wardrobe keeps a small, extensible set of layer stacks. The
-continuity agent emits complete replacements only for slots changed this turn;
-omitted slots retain their previous layers.
-"""
+"""Deterministic layered wardrobe state used by the World tool."""
 
 from __future__ import annotations
 
@@ -60,9 +55,8 @@ def empty_wardrobe() -> dict[str, Any]:
         "schema_version": WARDROBE_SCHEMA_VERSION,
         "items": {},
         "layers": {slot: [] for slot in DEFAULT_SLOTS},
-        # Absence of hidden underwear is only projected after it has been
-        # explicitly established by a continuity patch. Legacy flat status
-        # files cannot prove that an omitted bra or panties are absent.
+        # Hidden underwear absence is only recorded by explicit World facts.
+        # Migrated flat status files cannot prove an omitted layer is absent.
         "known_absent": [],
         # Unknown legacy tags remain visible and suppress absence inference.
         "legacy_visible": [],
@@ -165,181 +159,6 @@ def normalize_wardrobe(value: Any) -> dict[str, Any]:
     return _reconcile_absence(result)
 
 
-def _expand_director_wardrobe_patch(
-    wardrobe: dict[str, Any],
-    patch: dict[str, Any],
-) -> dict[str, Any]:
-    """Convert compact string-array slot replacements to the canonical patch."""
-    if not any(isinstance(value, list) for value in patch.values()):
-        return patch
-
-    normalized_lists: dict[str, list[str]] = {}
-    for raw_slot, raw_change in patch.items():
-        slot = _norm_slot(raw_slot)
-        if isinstance(raw_change, list):
-            phrases: list[str] = []
-            for raw_phrase in raw_change:
-                if not isinstance(raw_phrase, str):
-                    raise WardrobeOperationError(
-                        f"wardrobe patch for {slot} must contain garment strings"
-                    )
-                phrase = _norm_tag(raw_phrase)
-                if phrase and phrase not in phrases:
-                    phrases.append(phrase)
-            normalized_lists[slot] = phrases
-
-    phrase_slots: dict[str, list[str]] = {}
-    for slot, phrases in normalized_lists.items():
-        for phrase in phrases:
-            phrase_slots.setdefault(phrase, []).append(slot)
-
-    definitions: dict[str, dict[str, Any]] = {}
-    phrase_ids: dict[tuple[str, tuple[str, ...]], str] = {}
-    expanded: dict[str, Any] = {}
-    for raw_slot, raw_change in patch.items():
-        slot = _norm_slot(raw_slot)
-        if not isinstance(raw_change, list):
-            expanded[raw_slot] = raw_change
-            continue
-        layers: list[dict[str, Any]] = []
-        for phrase in normalized_lists.get(slot, []):
-            shared_slots = phrase_slots.get(phrase, [slot])
-            slots = (
-                [candidate for candidate in ("upper", "lower") if candidate in shared_slots]
-                if "upper" in shared_slots and "lower" in shared_slots
-                else [slot]
-            )
-            key = (phrase, tuple(slots))
-            item_id = phrase_ids.get(key)
-            if item_id is None:
-                item_id = _next_item_id_for_sets(wardrobe, definitions, slots[0])
-                definition = {
-                    "slots": slots,
-                    "tags": [phrase],
-                    "category": infer_category([phrase], slots),
-                }
-                phrase_ids[key] = item_id
-                definitions[item_id] = definition
-            layers.append({"id": item_id, **definitions[item_id]})
-        expanded[slot] = {"mode": "replace", "layers": layers}
-    return expanded
-
-
-def apply_wardrobe_patch(wardrobe: dict[str, Any], patch: Any) -> dict[str, Any]:
-    """Merge VisualContinuityAgent slot replacements into canonical state.
-
-    Each mentioned slot is a complete inner-to-outer layer list. Omitted slots
-    remain unchanged. The language model decides meaning; this function only
-    validates and persists its structured result.
-    """
-    result = normalize_wardrobe(deepcopy(wardrobe))
-    if patch in (None, {}):
-        return result
-    if not isinstance(patch, dict):
-        raise WardrobeOperationError("wardrobe patch must be an object")
-    patch = _expand_director_wardrobe_patch(result, patch)
-
-    replacements: dict[str, list[dict[str, Any]]] = {}
-    for raw_slot, raw_change in patch.items():
-        slot = _norm_slot(raw_slot)
-        if slot not in DEFAULT_SLOTS:
-            raise WardrobeOperationError(f"unknown wardrobe slot in patch: {slot or '<empty>'}")
-        if raw_change is None:
-            continue
-        if not isinstance(raw_change, dict):
-            raise WardrobeOperationError(f"wardrobe patch for {slot} must be an object or null")
-        mode = str(raw_change.get("mode") or "replace").strip().lower()
-        if mode != "replace":
-            raise WardrobeOperationError(f"unsupported wardrobe patch mode for {slot}: {mode}")
-        layers = raw_change.get("layers")
-        if not isinstance(layers, list):
-            raise WardrobeOperationError(f"wardrobe patch for {slot} requires a layers array")
-        replacements[slot] = layers
-
-    if not replacements:
-        return result
-
-    # Removing one side of a multi-slot garment removes the same item from all
-    # occupied slots before the replacement layers are installed.
-    removed_ids = {
-        item_id
-        for slot in replacements
-        for item_id in result["layers"].get(slot, [])
-    }
-    for item_id in removed_ids:
-        occupied = set(result["items"].get(item_id, {}).get("slots") or [])
-        omitted = occupied - set(replacements)
-        if omitted:
-            raise WardrobeOperationError(
-                f"multi-slot garment {item_id} also occupies omitted slots: {', '.join(sorted(omitted))}"
-            )
-    for item_id in removed_ids:
-        for layer in result["layers"].values():
-            while item_id in layer:
-                layer.remove(item_id)
-        result["items"].pop(item_id, None)
-
-    definitions: dict[str, dict[str, Any]] = {}
-    requested_order: dict[str, list[str]] = {slot: [] for slot in replacements}
-    for slot, layers in replacements.items():
-        for index, raw_garment in enumerate(layers, start=1):
-            if not isinstance(raw_garment, dict):
-                raise WardrobeOperationError(f"garment layer {slot}[{index}] must be an object")
-            tags = _compact_garment_tags(_normalize_tags(raw_garment.get("tags")))
-            slots = _normalize_slots(raw_garment.get("slots") or [slot])
-            if not tags or not slots or slot not in slots:
-                raise WardrobeOperationError(
-                    f"garment layer {slot}[{index}] requires tags and must include slot {slot}"
-                )
-            if any(item_slot not in DEFAULT_SLOTS for item_slot in slots):
-                raise WardrobeOperationError(f"garment layer {slot}[{index}] uses an unknown slot")
-            omitted_slots = set(slots) - set(replacements)
-            if omitted_slots:
-                raise WardrobeOperationError(
-                    f"multi-slot garment in {slot}[{index}] also changes omitted slots: "
-                    f"{', '.join(sorted(omitted_slots))}"
-                )
-            item_id = str(raw_garment.get("id") or raw_garment.get("item_id") or "").strip()
-            if not item_id:
-                item_id = _next_item_id_for_sets(result, definitions, slots[0])
-            definition = {
-                "slots": slots,
-                "tags": tags,
-                "category": _normalize_category(raw_garment.get("category")) or infer_category(tags, slots),
-            }
-            existing = definitions.get(item_id)
-            if existing is not None and existing != definition:
-                raise WardrobeOperationError(f"garment id has conflicting definitions: {item_id}")
-            definitions[item_id] = definition
-            if item_id not in requested_order[slot]:
-                requested_order[slot].append(item_id)
-
-    result["items"].update(definitions)
-    for slot, order in requested_order.items():
-        result["layers"][slot] = list(order)
-    for item_id, item in definitions.items():
-        for slot in item["slots"]:
-            result["layers"].setdefault(slot, [])
-            if item_id not in result["layers"][slot]:
-                result["layers"][slot].append(item_id)
-
-    # A complete replacement of upper/lower establishes hidden underwear
-    # presence or absence without creating separate top-level slots.
-    known_absent = set(result.get("known_absent") or [])
-    if "upper" in replacements:
-        if _slot_has_category(result, "upper", "underwear"):
-            known_absent.discard("no_bra")
-        else:
-            known_absent.add("no_bra")
-    if "lower" in replacements:
-        if _slot_has_category(result, "lower", "underwear"):
-            known_absent.discard("no_panties")
-        else:
-            known_absent.add("no_panties")
-    result["known_absent"] = sorted(known_absent)
-    return _reconcile_absence(normalize_wardrobe(result))
-
-
 def wardrobe_agent_view(wardrobe: dict[str, Any]) -> dict[str, Any]:
     """Return a complete, model-readable inner-to-outer wardrobe view."""
     value = normalize_wardrobe(wardrobe)
@@ -360,21 +179,6 @@ def wardrobe_agent_view(wardrobe: dict[str, Any]) -> dict[str, Any]:
         "known_absent": list(value.get("known_absent") or []),
         "visible_tags": wardrobe_visible_tags(value),
     }
-
-
-def wardrobe_director_view(wardrobe: dict[str, Any]) -> dict[str, list[str]]:
-    """Return the compact inner-to-outer slot view used by the director."""
-    value = normalize_wardrobe(wardrobe)
-    result: dict[str, list[str]] = {}
-    for slot in DEFAULT_SLOTS:
-        phrases: list[str] = []
-        for item_id in value["layers"].get(slot, []):
-            item = value["items"].get(item_id) or {}
-            phrase = _compact_garment_tags(_normalize_tags(item.get("tags")))
-            if phrase and phrase[0] not in phrases:
-                phrases.append(phrase[0])
-        result[slot] = phrases
-    return result
 
 
 def reduce_wardrobe(wardrobe: dict[str, Any], operations: list[dict]) -> dict[str, Any]:
@@ -438,10 +242,9 @@ def wardrobe_visible_tags(wardrobe: dict[str, Any]) -> list[str]:
 def wardrobe_visible_prompt_tags(wardrobe: dict[str, Any]) -> list[str]:
     """Project visible garments as compact phrases for an image model.
 
-    State tags may stay granular for reasoning (``white``, ``lace``,
-    ``panties``), but the image prompt must keep one garment's attributes
-    together (``white lace panties``) so the generator cannot attach them to
-    different garments.
+    A garment remains one compact state phrase (for example,
+    ``white_lace_panties``); prompt projection converts underscores to spaces
+    without splitting its attributes into independent garments.
     """
     value = normalize_wardrobe(wardrobe)
     result: list[str] = []
@@ -600,10 +403,7 @@ def _apply_replace(operation: dict) -> dict[str, Any]:
                 raise WardrobeOperationError("replace garments must be objects")
             _apply_wear(result, {"garment": garment, "position": garment.get("position")})
         return result
-    tags = operation.get("tags") or operation.get("outfit_tags")
-    if isinstance(tags, list) or isinstance(tags, str):
-        return wardrobe_from_tags(_normalize_tags(tags))
-    raise WardrobeOperationError("replace requires wardrobe, garments, or tags")
+    raise WardrobeOperationError("replace requires wardrobe or garments")
 
 
 def _normalize_tags(value: Any) -> list[str]:
@@ -661,18 +461,6 @@ def _next_item_id(wardrobe: dict[str, Any], slot: str) -> str:
     prefix = _norm_slot(slot) or "garment"
     index = 1
     while f"{prefix}_{index}" in wardrobe["items"]:
-        index += 1
-    return f"{prefix}_{index}"
-
-
-def _next_item_id_for_sets(
-    wardrobe: dict[str, Any],
-    definitions: dict[str, dict[str, Any]],
-    slot: str,
-) -> str:
-    prefix = _norm_slot(slot) or "garment"
-    index = 1
-    while f"{prefix}_{index}" in wardrobe["items"] or f"{prefix}_{index}" in definitions:
         index += 1
     return f"{prefix}_{index}"
 

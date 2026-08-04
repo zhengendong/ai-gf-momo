@@ -12,7 +12,9 @@ if str(ROOT) not in sys.path:
 
 from backend.agents.momo import MomoAgent, MomoOutputError
 from backend.core.runtime import AgentRuntime
-from backend.services.llm import LLMServiceError, classify_http_failure
+from backend.services.llm import LLMServiceError, classify_http_failure, visible_model_feedback
+from backend.services.llm_compat import shape_tool_call_payload
+from scripts.runtime_conversation_probe import native_tool_message
 
 
 def main():
@@ -22,49 +24,100 @@ def main():
     assert classify_http_failure(422, "maximum context length exceeded") == "context_rejected"
     assert classify_http_failure(401, "invalid api key") == "authentication_failed"
     assert classify_http_failure(422, "invalid request body") == "request_rejected"
+    feedback = visible_model_feedback({
+        "role": "assistant",
+        "content": "<think>不应出现在日志中的推理</think>工具参数有误",
+        "reasoning_content": "隐藏推理",
+        "tool_calls": [{
+            "function": {"name": "turn_finalize", "arguments": "{broken"},
+        }],
+    })
+    assert feedback["content"] == "工具参数有误"
+    assert "reasoning_content" not in feedback
+    assert feedback["tool_calls"][0]["function"]["arguments"] == "{broken"
 
     agent = MomoAgent(None)
     try:
-        agent._parse_output("I cannot help with that because of the safety policy.")
+        agent._parse_native_step({"content": "I cannot help with that because of the safety policy."})
     except MomoOutputError as error:
         assert error.code == "content_blocked"
     else:
         raise AssertionError("policy refusal must be classified")
 
-    plain_roleplay = "小樱轻轻攥住床单，抬起湿润的眼眸望向你。\n\n“主人……我在这里。”"
-    recovered = agent._parse_output(plain_roleplay)
-    assert recovered.reply == plain_roleplay
-    assert recovered.memory_candidate is None
-    assert recovered.persist_context is True
-
     try:
-        agent._parse_output("<think>模型认为连续性性描述或强迫型描述需要拒绝回复。</think>")
+        agent._parse_native_step({"content": "<think>模型认为连续性性描述或强迫型描述需要拒绝回复。</think>"})
     except MomoOutputError as error:
         assert error.code == "content_blocked"
     else:
         raise AssertionError("think-only policy refusal must never become a role reply")
 
     try:
-        agent._parse_output("这不是 JSON")
+        agent._parse_native_step({"content": "这不是工具调用"})
     except MomoOutputError as error:
         assert error.code == "output_format_invalid"
     else:
         raise AssertionError("plain model text must be classified as a format error")
 
     try:
-        agent._parse_output(None)
+        agent._parse_native_step({})
     except MomoOutputError as error:
         assert error.code == "output_format_invalid"
     else:
         raise AssertionError("empty model content must be classified as a format error")
 
-    old_field = agent._parse_output(json.dumps({
-        "reply": "正常回复",
-        "image_goal": {"purpose": "legacy"},
-        "memory_candidate": None,
-        "persist_context": True,
-    }, ensure_ascii=False))
-    assert old_field.image_goal is None
+    try:
+        agent._parse_native_step({"content": json.dumps({"reply": "旧回复协议"}, ensure_ascii=False)})
+    except MomoOutputError as error:
+        assert error.code == "output_format_invalid"
+    else:
+        raise AssertionError("legacy reply JSON must not be accepted")
+
+    native = agent._parse_native_step(native_tool_message({"tool": "world.inspect", "arguments": {}}))
+    assert native.tool_call.tool == "world.inspect"
+    assert native.tool_call.call_id == "call_probe"
+
+    base_payload = {"model": "probe", "messages": [], "tools": []}
+    deepseek = shape_tool_call_payload(base_payload, {
+        "provider": "deepseek",
+        "base_url": "https://api.deepseek.com",
+    })
+    assert "tool_choice" not in deepseek
+    assert "reasoning_split" not in deepseek
+    minimax = shape_tool_call_payload(base_payload, {
+        "provider": "minimax",
+        "base_url": "https://api.minimaxi.com/v1",
+    })
+    assert minimax["tool_choice"] == "required"
+    assert minimax["reasoning_split"] is True
+    custom = shape_tool_call_payload(base_payload, {"provider": "custom"})
+    assert custom["tool_choice"] == "required"
+    override = shape_tool_call_payload(base_payload, {
+        "provider": "custom",
+        "tool_calling": {"tool_choice_mode": "omit", "thinking_mode": "disabled"},
+    })
+    assert "tool_choice" not in override
+    assert override["thinking"] == {"type": "disabled"}
+
+    try:
+        message = native_tool_message({"tool": "world.inspect", "arguments": {}})
+        message["tool_calls"].append(native_tool_message({
+            "tool": "turn.finalize",
+            "arguments": {},
+        })["tool_calls"][0])
+        agent._parse_native_step(message)
+    except MomoOutputError as error:
+        assert error.code == "output_format_invalid"
+    else:
+        raise AssertionError("multiple tool calls must not be accepted")
+
+    try:
+        malformed = native_tool_message({"tool": "world.inspect", "arguments": {}})
+        malformed["tool_calls"][0]["function"]["arguments"] = "{broken"
+        agent._parse_native_step(malformed)
+    except MomoOutputError as error:
+        assert error.code == "output_format_invalid"
+    else:
+        raise AssertionError("malformed native tool arguments must not be accepted")
 
     assert "安全策略" in AgentRuntime._momo_error_message(
         LLMServiceError("content_blocked", "blocked")

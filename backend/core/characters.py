@@ -8,6 +8,7 @@ import logging
 import shutil
 import gc
 import os
+import time
 from pathlib import Path
 from typing import Optional
 
@@ -72,7 +73,7 @@ def create_character(name: str, profile: dict):
     char_dir.mkdir(parents=True, exist_ok=True)
 
     # profile.json 是“皮肤”文件，皮肤信息只落进 visual_anchor（不重复存平铺字段）。
-    skin_keys = {"name", "avatar", "gender", "visual_anchor", "initial_outfit_tags", "initial_scene"}
+    skin_keys = {"name", "avatar", "gender", "visual_anchor", "initial_scene"}
     default_profile = {"name": name, "avatar": "💕", "gender": ""}
     for k, v in profile.items():
         if k in skin_keys:
@@ -111,19 +112,22 @@ def create_character(name: str, profile: dict):
 
 
 def _default_soul(display_name: str) -> str:
-    return f"""# {display_name}的灵魂
+    return f"""# {display_name}的 Soul
 
 ## 自我认知
-- （随长期互动慢慢形成）
+（尚未形成）
 
-## 情感倾向
-- （随长期互动慢慢形成）
+## 对用户的情感倾向
+（尚未形成）
+
+## 对用户的说话语气
+（尚未形成）
+
+## 对用户请求的总体倾向
+（尚未形成）
 
 ## 底线
-- （随长期互动慢慢形成）
-
-## 执念
-- （随长期互动慢慢形成）
+（尚未形成）
 """
 
 
@@ -162,16 +166,14 @@ def reset_character_memory(name: str):
     if not char_dir.exists():
         raise ValueError(f"角色 '{name}' 不存在")
 
-    from .memory_v3 import migrate_character_memory_v3
-    migrate_character_memory_v3(name)
-
     memory_dir = settings.get_memory_dir(name)
     images_dir = settings.get_images_dir(name)
     vector_dir = settings.get_vector_dir(name)
 
-    _release_vector_locks()
     from .memory_policy import clear_vector_store_cache
     clear_vector_store_cache(name)
+    _release_vector_locks()
+
     if memory_dir.exists():
         _remove_tree(memory_dir)
     if images_dir.exists():
@@ -241,7 +243,15 @@ def _remove_tree(path: Path):
         except Exception:
             raise
 
-    shutil.rmtree(path, onerror=_onerror)
+    for attempt in range(3):
+        try:
+            shutil.rmtree(path, onerror=_onerror)
+            return
+        except PermissionError:
+            if attempt == 2:
+                raise
+            _release_vector_locks()
+            time.sleep(0.15 * (attempt + 1))
 
 
 def _load_settings() -> dict:

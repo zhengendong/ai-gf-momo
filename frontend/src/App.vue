@@ -8,6 +8,7 @@
       :character-avatar="profile.avatar"
       :characters="characters"
       :active-char-id="activeCharId"
+      :context-usage="contextUsage"
       @refresh-memory="onRefreshMemory"
       @switch-character="switchCharacter"
     />
@@ -60,7 +61,7 @@ import SceneTransitionPanel from './components/SceneTransitionPanel.vue'
 
 const {
   isConnected, messages, lastMessage,
-  imageStatus, statusUpdate, characterState,
+  imageStatus, statusUpdate, characterState, contextUsage,
   sendMessage, refreshMemory, syncCharacter, loadHistory,
 } = useWebSocket()
 

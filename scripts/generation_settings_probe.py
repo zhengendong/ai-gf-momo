@@ -59,9 +59,10 @@ def _template_latent_inputs(workflow: dict) -> dict:
 
 
 def _build(service: ComfyUIService, profile):
-    return service.build_workflow_from_template(
+    return service.build_workflow(
         prompt="probe",
         workflow_name=profile.workflow,
+        workflow_dir=profile.workflow_dir,
         negative_prompt=profile.negative_prompt,
         width=profile.width,
         height=profile.height,
@@ -69,7 +70,6 @@ def _build(service: ComfyUIService, profile):
         cfg=profile.cfg,
         sampler=profile.sampler,
         scheduler=profile.scheduler,
-        inject_character_tags=False,
     )
 
 

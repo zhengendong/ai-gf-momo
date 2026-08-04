@@ -1,0 +1,15 @@
+{
+  "name": "小奈",
+  "avatar": "🐱",
+  "gender": "female",
+  "visual_anchor": {
+    "role_tags": "nekomiya mana, zenless zone zero",
+    "body_tags": "cat girl, dark-skinned female, cat ears, animal ear fluff, cat tail, small breasts",
+    "appearance_tags": "red eyes, black hair, long hair, red hairband, ponytail"
+  },
+  "initial_scene": {
+    "concept": "雨夜，我很晚才下班回家",
+    "opening_mode": "character_first",
+    "revision": 1
+  }
+}

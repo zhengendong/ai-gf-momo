@@ -7,6 +7,7 @@
       <div class="tabs">
         <button v-for="t in tabs" :key="t" @click="activeTab = t" :class="{ active: activeTab === t }">{{ t }}</button>
       </div>
+      <div v-if="saved" class="saved">已保存并生效</div>
 
       <div v-if="activeTab === '通用'" class="tab-content">
         <div class="form-field">
@@ -14,9 +15,9 @@
           <input v-model.number="contextWindowK" type="number" min="8" max="1024" step="1" />
         </div>
         <div class="form-field">
-          <label>压缩阈值</label>
+          <label>压缩后保留比例</label>
           <input v-model.number="settings.context.compress_at" type="number" step="0.05" min="0.5" max="0.95" />
-          <div class="field-hint">将在约 {{ compressionTriggerK }}K 时后台开始压缩，当前回复不会等待压缩完成。</div>
+          <div class="field-hint">上下文达到 {{ contextWindowK }}K 上限时压缩，完成后回落到约 {{ compressionTargetK }}K。</div>
         </div>
         <button @click="saveGeneral" class="save-btn">保存设置</button>
       </div>
@@ -158,8 +159,16 @@
               <button @click="triggerLongTermCondense" class="save-btn">刷新记忆</button>
             </div>
             <div class="form-field">
-              <label>每几轮沉淀</label>
-              <input v-model.number="settings.memory.long_term_turns_per_condense" type="number" min="0" />
+              <label>每几轮刷新</label>
+              <input v-model.number="settings.memory.long_term_turns_per_refresh" type="number" min="0" />
+            </div>
+            <div class="form-field">
+              <label>长期记忆容量 (K Tokens)</label>
+              <input v-model.number="longTermCapacityK" type="number" min="1" max="50" step="1" />
+              <div class="field-hint">
+                当前约 {{ longTermUsedK }}K / {{ longTermCapacityK }}K（{{ longTermUsagePercent }}%）。
+                每次刷新会同时新增、合并和归档，重要记忆不会按长度强制删除。
+              </div>
             </div>
             <button @click="saveMemorySettings" class="cancel-btn">保存设置</button>
             <div class="form-field">
@@ -170,12 +179,12 @@
           </div>
           <div class="form-card memory-pane">
             <div class="pane-head">
-              <div class="pane-title">灵魂</div>
-              <button @click="triggerSoulCondense" class="save-btn">刷新灵魂</button>
+              <div class="pane-title">Soul：人格与关系立场</div>
+              <button @click="triggerSoulRefresh" class="save-btn">重新评估 Soul</button>
             </div>
             <div class="form-field">
-              <label>每几轮沉淀</label>
-              <input v-model.number="settings.memory.soul_turns_per_condense" type="number" min="0" />
+              <label>每几轮重新评估</label>
+              <input v-model.number="settings.memory.soul_turns_per_refresh" type="number" min="0" />
             </div>
             <button @click="saveMemorySettings" class="cancel-btn">保存设置</button>
             <div class="form-field">
@@ -286,10 +295,10 @@ const settings = reactive({
     height: null
   },
   memory: {
-    condensation_days: 1,
     retention_days: 30,
-    long_term_turns_per_condense: 15,
-    soul_turns_per_condense: 15,
+    long_term_turns_per_refresh: 15,
+    long_term_max_tokens: 5000,
+    soul_turns_per_refresh: 15,
     vector_recall_enabled: true,
     vector_top_k: 5,
     vector_max_distance: 0.55
@@ -301,15 +310,54 @@ const contextWindowK = computed({
   set: (val) => { settings.context.max_tokens = Math.round(val * 1000) }
 })
 
-const compressionTriggerK = computed(() => {
+const compressionTargetK = computed(() => {
   const windowK = Number(contextWindowK.value) || 0
   const ratio = Number(settings.context.compress_at) || 0
   return Math.round(windowK * ratio * 10) / 10
 })
 
+const longTermCapacityK = computed({
+  get: () => Math.max(1, Math.round((Number(settings.memory.long_term_max_tokens) || 5000) / 1000)),
+  set: (val) => {
+    settings.memory.long_term_max_tokens = Math.round((Number(val) || 5) * 1000)
+  }
+})
+
+const estimateTextTokens = (text) => {
+  const value = String(text || '')
+  const chinese = (value.match(/[\u3400-\u4dbf\u4e00-\u9fff]/g) || []).length
+  return Math.floor(chinese * 1.5 + (value.length - chinese) * 0.3)
+}
+
+const longTermUsedTokens = computed(() => estimateTextTokens(longTermContent.value))
+const longTermUsedK = computed(() => Math.round(longTermUsedTokens.value / 100) / 10)
+const longTermUsagePercent = computed(() => Math.round(
+  longTermUsedTokens.value / Math.max(1, Number(settings.memory.long_term_max_tokens) || 5000) * 100
+))
+
 const showSaved = () => {
   saved.value = true
   setTimeout(() => saved.value = false, 2000)
+}
+
+const requestJson = async (url, options, fallbackMessage = '请求失败') => {
+  const response = await fetch(url, options)
+  const data = await response.json().catch(() => ({}))
+  if (!response.ok) {
+    throw new Error(data.detail || response.statusText || fallbackMessage)
+  }
+  return data
+}
+
+const runSave = async (action, fallbackMessage = '保存失败') => {
+  try {
+    await action()
+    showSaved()
+    return true
+  } catch (error) {
+    alert(`${fallbackMessage}：${error?.message || '无法连接后端'}`)
+    return false
+  }
 }
 
 const loadProviders = async () => {
@@ -320,14 +368,16 @@ const loadProviders = async () => {
 }
 
 const saveProviderKey = async (providerName) => {
-  await fetch(`${API}/llm/providers/${encodeURIComponent(providerName)}/key`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ key: newProviderKey.value })
+  await runSave(async () => {
+    await requestJson(`${API}/llm/providers/${encodeURIComponent(providerName)}/key`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ key: newProviderKey.value })
+    }, '保存接口密钥失败')
+    newProviderKey.value = ''
+    editingProviderKey.value = null
+    await loadProviders()
   })
-  newProviderKey.value = ''
-  editingProviderKey.value = null
-  await loadProviders()
 }
 
 const fetchModels = async () => {
@@ -349,12 +399,13 @@ const loadProfiles = async () => {
 }
 
 const onSwitchProfile = async () => {
-  await fetch(`${API}/llm/profiles/active`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name: activeProfileName.value })
+  await runSave(async () => {
+    await requestJson(`${API}/llm/profiles/active`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: activeProfileName.value })
+    }, '切换模型配置失败')
   })
-  showSaved()
 }
 
 const editProfile = (name) => {
@@ -370,52 +421,60 @@ const saveProfileEdit = async () => {
   if (!editingProfile.value || !editingProfile.value.name) return
   const clean = { ...editingProfile.value }
   delete clean.api_key
-  const existing = llmProfiles.value.find(p => p.name === clean.name)
-  if (!existing) llmProfiles.value.push({ ...clean })
+  const nextProfiles = llmProfiles.value.map(p => ({ ...p }))
+  const existing = nextProfiles.find(p => p.name === clean.name)
+  if (!existing) nextProfiles.push({ ...clean })
   else Object.assign(existing, clean)
-  if (!activeProfileName.value) activeProfileName.value = clean.name
-  const profiles = llmProfiles.value.map(p => { const { api_key, ...rest } = p; return rest })
-  await fetch(`${API}/llm/profiles`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ active: activeProfileName.value, profiles })
+  const nextActive = activeProfileName.value || clean.name
+  const profiles = nextProfiles.map(p => { const { api_key, ...rest } = p; return rest })
+  await runSave(async () => {
+    await requestJson(`${API}/llm/profiles`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ active: nextActive, profiles })
+    }, '保存模型配置失败')
+    editingProfile.value = null
+    await loadProfiles()
+    await loadProviders()
   })
-  editingProfile.value = null
-  await loadProfiles()
-  await loadProviders()
-  showSaved()
 }
 
 const deleteProfile = async () => {
   if (!editingProfile.value || llmProfiles.value.length <= 1) return
-  llmProfiles.value = llmProfiles.value.filter(p => p.name !== editingProfile.value.name)
-  if (activeProfileName.value === editingProfile.value.name) activeProfileName.value = llmProfiles.value[0]?.name || ''
-  editingProfile.value = null
-  await fetch(`${API}/llm/profiles`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ active: activeProfileName.value, profiles: llmProfiles.value })
+  const deletedName = editingProfile.value.name
+  const nextProfiles = llmProfiles.value.filter(p => p.name !== deletedName)
+  const nextActive = activeProfileName.value === deletedName
+    ? nextProfiles[0]?.name || ''
+    : activeProfileName.value
+  await runSave(async () => {
+    await requestJson(`${API}/llm/profiles`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ active: nextActive, profiles: nextProfiles })
+    }, '删除模型配置失败')
+    editingProfile.value = null
+    await loadProfiles()
   })
-  await loadProfiles()
 }
 
 const loadCharacterDocs = async () => {
   const char = activeCharId.value
   if (!char) return
+  const encodedChar = encodeURIComponent(char)
   try {
-    const r = await fetch(`${API}/characters/${char}/identity`)
+    const r = await fetch(`${API}/characters/${encodedChar}/identity`)
     if (r.ok) identityContent.value = (await r.json()).content
   } catch (e) { /* ignore */ }
   try {
-    const r = await fetch(`${API}/characters/${char}/user-profile`)
+    const r = await fetch(`${API}/characters/${encodedChar}/user-profile`)
     if (r.ok) Object.assign(userProfile, { gender: '', user_pet_name: '', identity: '', communication_style: '', notes: '' }, await r.json())
   } catch (e) { /* ignore */ }
   try {
-    const r = await fetch(`${API}/characters/${char}/long-term`)
+    const r = await fetch(`${API}/characters/${encodedChar}/long-term`)
     if (r.ok) longTermContent.value = (await r.json()).content
   } catch (e) { /* ignore */ }
   try {
-    const r = await fetch(`${API}/characters/${char}/soul`)
+    const r = await fetch(`${API}/characters/${encodedChar}/soul`)
     if (r.ok) soulContent.value = (await r.json()).content
   } catch (e) { /* ignore */ }
 }
@@ -472,19 +531,33 @@ const onMemoryUpdated = (event) => {
 
 const normalizeMemorySettings = () => {
   const legacy = Number(settings.memory.turns_per_condense || 0)
-  if (!settings.memory.long_term_turns_per_condense) {
-    settings.memory.long_term_turns_per_condense = legacy || 15
+  if (settings.memory.long_term_turns_per_refresh === undefined || settings.memory.long_term_turns_per_refresh === null) {
+    if (Object.prototype.hasOwnProperty.call(settings.memory, 'long_term_turns_per_condense')) {
+      settings.memory.long_term_turns_per_refresh = Number(settings.memory.long_term_turns_per_condense || 0)
+    } else {
+      settings.memory.long_term_turns_per_refresh = legacy || 15
+    }
   }
-  if (!settings.memory.soul_turns_per_condense) {
-    settings.memory.soul_turns_per_condense = legacy || 15
+  settings.memory.long_term_max_tokens = Math.min(
+    50000,
+    Math.max(1000, Number(settings.memory.long_term_max_tokens) || 5000)
+  )
+  if (settings.memory.soul_turns_per_refresh === undefined || settings.memory.soul_turns_per_refresh === null) {
+    if (Object.prototype.hasOwnProperty.call(settings.memory, 'soul_turns_per_condense')) {
+      settings.memory.soul_turns_per_refresh = Number(settings.memory.soul_turns_per_condense || 0)
+    } else if (Object.prototype.hasOwnProperty.call(settings.memory, 'turns_per_condense')) {
+      settings.memory.soul_turns_per_refresh = legacy
+    } else {
+      settings.memory.soul_turns_per_refresh = 15
+    }
   }
-  if (!settings.memory.condensation_days) settings.memory.condensation_days = 1
   if (!settings.memory.retention_days) settings.memory.retention_days = 30
 }
 
 const onSaveProfile = async () => {
-  await saveProfile()
-  showSaved()
+  const result = await saveProfile()
+  if (result?.ok) showSaved()
+  else alert(`保存角色失败：${result?.error || '无法连接后端'}`)
 }
 
 const applySkinMapping = (item) => {
@@ -499,44 +572,54 @@ const applySkinMapping = (item) => {
 const saveSkin = async () => {
   // visual_anchor.* 已由 v-model 直接绑定，无需重新构造。
   // saveProfile() 会从 profile.visual_anchor 读取并序列化。
-  await saveProfile()
-  showSaved()
+  const result = await saveProfile()
+  if (result?.ok) showSaved()
+  else alert(`保存皮肤失败：${result?.error || '无法连接后端'}`)
 }
 
 const saveIdentity = async () => {
-  await fetch(`${API}/characters/${activeCharId.value}/identity`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ content: identityContent.value })
+  const char = encodeURIComponent(activeCharId.value)
+  await runSave(async () => {
+    await requestJson(`${API}/characters/${char}/identity`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ content: identityContent.value })
+    }, '保存身份设定失败')
   })
-  showSaved()
 }
 
 const saveUserProfile = async () => {
-  await fetch(`${API}/characters/${activeCharId.value}/user-profile`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(userProfile)
+  const char = encodeURIComponent(activeCharId.value)
+  await runSave(async () => {
+    const savedProfile = await requestJson(`${API}/characters/${char}/user-profile`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(userProfile)
+    }, '保存用户信息失败')
+    Object.assign(userProfile, { gender: '', user_pet_name: '', identity: '', communication_style: '', notes: '' }, savedProfile)
   })
-  showSaved()
 }
 
 const saveLongTerm = async () => {
-  await fetch(`${API}/characters/${activeCharId.value}/long-term`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ content: longTermContent.value })
+  const char = encodeURIComponent(activeCharId.value)
+  await runSave(async () => {
+    await requestJson(`${API}/characters/${char}/long-term`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ content: longTermContent.value })
+    }, '保存长期记忆失败')
   })
-  showSaved()
 }
 
 const saveSoul = async () => {
-  await fetch(`${API}/characters/${activeCharId.value}/soul`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ content: soulContent.value })
+  const char = encodeURIComponent(activeCharId.value)
+  await runSave(async () => {
+    await requestJson(`${API}/characters/${char}/soul`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ content: soulContent.value })
+    }, '保存 Soul 失败')
   })
-  showSaved()
 }
 
 const saveGeneral = async () => {
@@ -546,25 +629,26 @@ const saveGeneral = async () => {
     max_tokens: Math.round(maxK * 1000),
     compress_at: compressAt,
   }
-  const response = await fetch(`${API}/settings`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ context })
+  await runSave(async () => {
+    await requestJson(`${API}/settings`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ context })
+    }, '保存通用设置失败')
+    Object.assign(settings.context, context)
   })
-  if (!response.ok) return
-  Object.assign(settings.context, context)
-  showSaved()
 }
 
 const saveComfyui = async () => {
   const comfyui = normalizeComfyuiOverrides()
-  await fetch(`${API}/settings`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ comfyui })
+  return runSave(async () => {
+    await requestJson(`${API}/settings`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ comfyui })
+    }, '保存 ComfyUI 设置失败')
+    Object.assign(settings.comfyui, comfyui)
   })
-  Object.assign(settings.comfyui, comfyui)
-  showSaved()
 }
 
 const normalizeComfyuiOverrides = () => {
@@ -605,17 +689,25 @@ const resetComfyuiOverrides = async () => {
 const saveMemorySettings = async () => {
   const memory = {
     ...settings.memory,
-    long_term_turns_per_condense: Number(settings.memory.long_term_turns_per_condense || 0),
-    soul_turns_per_condense: Number(settings.memory.soul_turns_per_condense || 0)
+    long_term_turns_per_refresh: Number(settings.memory.long_term_turns_per_refresh || 0),
+    long_term_max_tokens: Math.min(
+      50000,
+      Math.max(1000, Number(settings.memory.long_term_max_tokens) || 5000)
+    ),
+    soul_turns_per_refresh: Number(settings.memory.soul_turns_per_refresh || 0)
   }
   delete memory.turns_per_condense
-  await fetch(`${API}/settings`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ memory })
+  delete memory.long_term_turns_per_condense
+  delete memory.soul_turns_per_condense
+  delete memory.condensation_days
+  await runSave(async () => {
+    await requestJson(`${API}/settings`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ memory })
+    }, '保存记忆设置失败')
+    settings.memory = memory
   })
-  settings.memory = memory
-  showSaved()
 }
 
 const triggerCondenseTarget = async (target) => {
@@ -624,28 +716,57 @@ const triggerCondenseTarget = async (target) => {
     alert('当前角色还没加载完成')
     return
   }
-  const days = settings.memory.condensation_days || 1
-  const r = await fetch(`${API}/memory/condense?character=${activeCharId.value}&days=${days}&target=${target}`, { method: 'POST' })
+  const r = await fetch(`${API}/memory/condense?character=${activeCharId.value}&target=${target}`, { method: 'POST' })
   const data = await r.json().catch(() => ({}))
   await loadCharacterDocs()
   if (!r.ok) {
     alert('沉淀失败')
     return
   }
+  if (data.status === 'unchanged') {
+    alert(target === 'soul'
+      ? 'Soul 重新评估完成，当前人格与关系立场保持不变'
+      : '长期记忆复核完成，没有需要沉淀的稳定变化')
+    return
+  }
+  if (data.status === 'current') {
+    alert(target === 'soul'
+      ? 'Soul 已是最新状态，没有尚未复核的对话'
+      : '长期记忆已是最新状态，没有尚未复核的对话')
+    return
+  }
   const result = data.result || {}
   if (result.soul || result.long_term) {
     const changed = [
       result.long_term ? '长期记忆' : '',
-      result.soul ? '灵魂记忆' : ''
+      result.soul ? 'Soul 人格与关系立场' : ''
     ].filter(Boolean).join('、')
     alert(`沉淀完成，已刷新：${changed}`)
   } else {
-    alert('没有可沉淀的新内容，或模型没有返回有效记忆')
+    const reason = result.reason || ''
+    const messages = {
+      invalid_output: target === 'soul'
+        ? '刷新失败：模型连续两次没有返回符合 Soul 结构的结果'
+        : '刷新失败：模型没有返回有效的长期记忆增量操作',
+      invalid_operations: '刷新失败：模型返回的长期记忆操作未通过安全校验',
+      content_blocked: '刷新失败：对话材料被当前模型的安全策略拒绝',
+      context_rejected: '刷新失败：对话材料超过当前模型的上下文限制',
+      request_timed_out: '刷新失败：模型响应超时，请稍后重试',
+      rate_limited: '刷新失败：模型服务当前限流，请稍后重试',
+      authentication_failed: '刷新失败：模型接口鉴权失败，请检查模型配置',
+      connection_failed: '刷新失败：无法连接模型服务',
+      provider_unavailable: '刷新失败：模型服务暂时不可用',
+      write_error: '刷新失败：Soul 文件写入失败',
+      stale_cursor: '刷新结果已过期，没有覆盖更新后的状态，请重试',
+      stale_long_term: '刷新期间长期记忆已被手工修改，旧结果没有覆盖新内容，请重试',
+      error: '刷新失败：后台处理长期记忆时发生异常'
+    }
+    alert(messages[reason] || '刷新失败：模型服务返回异常，请稍后重试')
   }
 }
 
 const triggerLongTermCondense = () => triggerCondenseTarget('long_term')
-const triggerSoulCondense = () => triggerCondenseTarget('soul')
+const triggerSoulRefresh = () => triggerCondenseTarget('soul')
 </script>
 
 <style scoped>
