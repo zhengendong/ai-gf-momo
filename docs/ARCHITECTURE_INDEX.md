@@ -110,7 +110,7 @@ schema 使用 required、enum、数量限制和 `additionalProperties=false`，�
 
 Momo System Prompt 缓存 Agent 协议、Identity 和 Soul；`long_term.md`、摘要、窗口对话、向量召回与当前 World 每轮动态装配。手工保存 Identity/Soul 后立即按角色失效缓存。
 
-Soul 延续原来的合适触发体验：普通情绪不反思；只有 `reply_publish.soul_candidate` 非空时才后台即时审核，另保留按已完成回合数触发的低频周期审计。即时候选和周期结果都必须通过写入前的实质变化阈值，轻微润色返回 `insignificant_change`；旧结构迁移是唯一允许完整重建的例外。SoulAgent 不参与当前回合，也不改回复、World 或图片。
+Soul 延续原来的合适触发体验：普通情绪不反思；只有 `reply_publish.soul_candidate` 非空时才后台即时审核，另保留按已完成回合数触发的低频周期审计。SoulAgent 不参与当前回合，也不改回复、World 或图片。
 
 `memory_propose` 只提交会影响未来互动的明确重要事实，必须携带当前回合证据：
 

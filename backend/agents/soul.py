@@ -6,7 +6,6 @@ import hashlib
 import json
 import logging
 import os
-from difflib import SequenceMatcher
 from pathlib import Path
 from uuid import uuid4
 
@@ -37,7 +36,6 @@ SOUL_MIN_LENGTHS = {
     "request_tendency": 55,
     "bottom_line": 35,
 }
-SOUL_MATERIAL_DELTA = 0.35
 
 
 class SoulAgent:
@@ -250,9 +248,6 @@ class SoulAgent:
             rendered = render_soul_markdown(char_name, data)
             if rendered.strip() == current_soul.strip():
                 return {"written": False, "reason": "unchanged"}
-            if not requires_rebuild and not _has_material_change(current_fields, data):
-                logger.info("Soul change below material threshold for %s (%s)", character, mode)
-                return {"written": False, "reason": "insignificant_change"}
             if not self._commit_if_current(soul_path, expected_hash, rendered):
                 return {"written": False, "reason": "stale"}
             logger.info("Soul refreshed for %s (%s)", character, mode)
@@ -371,24 +366,6 @@ def _soul_fields_need_rebuild(fields: dict | None) -> bool:
         len(fields.get(field, "")) < SOUL_MIN_LENGTHS[field]
         for field in SOUL_FIELD_NAMES
     )
-
-
-def _has_material_change(current: dict | None, proposed: dict) -> bool:
-    """Reject cosmetic rewrites while allowing one genuinely changed Soul field."""
-    if not current:
-        return True
-    deltas = []
-    for field in SOUL_FIELD_NAMES:
-        before = str(current.get(field) or "").strip()
-        after = str(proposed.get(field) or "").strip()
-        if before == after:
-            continue
-        deltas.append(1.0 - SequenceMatcher(None, before, after).ratio())
-    if not deltas:
-        return False
-    if len(deltas) == 1:
-        return deltas[0] >= SOUL_MATERIAL_DELTA
-    return max(deltas) >= SOUL_MATERIAL_DELTA or sum(deltas) >= SOUL_MATERIAL_DELTA * 1.5
 
 
 def parse_soul_markdown(content: str) -> dict | None:

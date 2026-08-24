@@ -185,19 +185,6 @@ async def main():
             assert "正在逐步恢复我的信任" in partial_soul
             soul = partial_soul
 
-            cosmetic_before = soul_path.read_text(encoding="utf-8")
-            cosmetic = await SoulAgent(FakeSoulLLM({
-                "should_update": True,
-                "changes": {
-                    "speaking_tone": "我对测试员的语气正在从克制转回温和，回应会更完整，也会恢复适度主动；遇到分歧时仍会保持直接，不再用沉默掩饰真实感受。",
-                },
-            })).refresh(
-                "probe",
-                "十五轮对话中只有轻微的表达差异，没有稳定的大幅变化。",
-            )
-            assert cosmetic["reason"] == "insignificant_change"
-            assert soul_path.read_text(encoding="utf-8") == cosmetic_before
-
             def manual_edit():
                 soul_path.write_text("# 用户手动编辑的 Soul\n", encoding="utf-8")
 
