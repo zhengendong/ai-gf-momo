@@ -9,7 +9,11 @@
                          ↓ 同一 assistant/tool 原生链
                 world_commit | world_no_change
                          ↓
-       image_request? / memory.propose? / turn_complete
+       skill_load(image_generation) | image_skip
+                         ↓（已加载）
+                   image_request
+                         ↓
+             memory.propose? / turn_complete
                          ↓
               图片、Soul、Memory 后台执行
 ```
@@ -46,9 +50,9 @@
 
 - `config/settings.json.image_generation.enabled` 是服务端全局持久配置，不属于角色数据、World 或浏览器偏好；缺失时默认启用。
 - 每轮开始读取并冻结，回合中修改只影响后续回合。
-- 关闭时 Capability Runtime 根本不注册 `image_request`；World、历史、Memory 和 Soul 正常运行，已创建的后台 ImageJob 不取消。
-- 开启时 Momo 在 World 对账后自主决定是否调用 `image_request`。明确观看请求只有在角色已经答应且固定 action 实际展示时才调用；拒绝、推迟、仅台词调侃不调用。角色主动完成有意义服饰/场景变化，或亲密、色情剧情出现新的可视发展时应调用；普通寒暄、仅语言暗示和无新增画面时不调用。不得用关键词或固定路由代替 Momo。
-- `image_request` 只有 `state_version/reason`，不包含镜头或提示词。提示词仍由 World 更新后的后台 Image Director 专门生成。
+- 关闭时 Capability Runtime 根本不注册生图决策或请求工具；World、历史、Memory 和 Soul 正常运行，已创建的后台 ImageJob 不取消。
+- 开启时 World 对账后必须在 `skill_load(image_generation)` 与 `image_skip(reason)` 之间显式选择；完成前不开放 `turn_complete`。明确观看请求只有在角色已经答应且固定 action 实际展示时才加载；拒绝、推迟、仅台词调侃时跳过。角色主动完成有意义服饰/场景变化，或亲密、色情剧情出现新的可视发展时应加载；普通寒暄、仅语言暗示和无新增画面时跳过。不得用关键词或固定路由代替 Momo。
+- Skill 加载结果把完整指令注入同一原生工具链，并只开放 `image_request`。`image_request` 只有 `state_version/reason`，不包含镜头或提示词。提示词仍由 World 更新后的后台 Image Director 专门生成。
 
 ## Image Director 与提示词
 
@@ -87,7 +91,7 @@
 
 - Momo System Prompt 缓存 Agent 协议、Identity 与 Soul；`long_term.md`、摘要、窗口对话、向量召回和 World 每轮动态装配。Identity/Soul 保存后立即失效缓存。
 - `reply_publish` 首包只等待一次完整上下文模型调用。后续能力仍沿用同一请求链，所以 API 请求会携带前序上下文，但不会重新检索、压缩或让另一个模型复核回复。
-- 无持久变化的普通回合通常是 reply_publish、world_no_change、turn_complete 三次 Momo 工具调用；需要图片或记忆候选时增加对应能力调用。新增耗时发生在文字已经显示之后。
+- 生图开启时，无持久变化的普通回合通常是 reply_publish、world_no_change、image_skip、turn_complete 四次 Momo 工具调用；需要图片时改为 skill_load、image_request 后再完成。新增耗时发生在文字已经显示之后。生图关闭时不增加生图决策调用。
 - 能力每步按真实 `messages + tools` 估算 token，并最终上报最后一步 `context_usage`。首步上下文预算为能力续跑预留 3000 tokens；达到上限前先压缩最旧完整对话对。
 - 图片导演和 ComfyUI 完全后台；周期 Memory/Soul 刷新按回合计数而非自然日。真实日期与时钟不进入角色语义。
 

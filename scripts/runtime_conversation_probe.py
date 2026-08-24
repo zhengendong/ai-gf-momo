@@ -165,6 +165,9 @@ async def main():
                     },
                     "scene": None,
                 }},
+                {"tool": "skill_load", "arguments": {
+                    "name": "image_generation",
+                }},
                 {"tool": "image_request", "arguments": {
                     "state_version": 1,
                     "reason": "用户明确要求看见脱鞋后坐在床边的角色",
@@ -186,18 +189,20 @@ async def main():
             types = [chunk.type for chunk in sender.chunks]
             assert types.index("reply") < types.index("state_update")
             assert types.index("reply") < types.index("image_status")
-            assert len(llm.calls) == 5
+            assert len(llm.calls) == 6
             assert [call["returned_tool"] for call in llm.calls] == [
-                "reply_publish", "world_commit", "image_request", "turn_complete", "image_direct",
+                "reply_publish", "world_commit", "skill_load", "image_request",
+                "turn_complete", "image_direct",
             ]
             first_request = json.dumps(llm.calls[0]["messages"], ensure_ascii=False)
             capability_request = json.dumps(llm.calls[1]["messages"], ensure_ascii=False)
-            image_request = json.dumps(llm.calls[4]["messages"], ensure_ascii=False)
+            image_request = json.dumps(llm.calls[5]["messages"], ensure_ascii=False)
             assert "动态长期记忆探针" in first_request
             assert "动态长期记忆探针" in capability_request
             assert "reply_publish" in capability_request
             assert "动态长期记忆探针" not in image_request
-            assert llm.calls[4]["kwargs"].get("max_tokens") == 2048
+            assert "loaded_instructions" in json.dumps(llm.calls[3]["messages"], ensure_ascii=False)
+            assert llm.calls[5]["kwargs"].get("max_tokens") == 2048
             assert "black_mary_jane_shoes" not in read_status(CHARACTER)
             history = read_chat_history(CHARACTER)
             assistant = next(item for item in history if item.get("role") == "assistant" and item.get("type") == "reply")

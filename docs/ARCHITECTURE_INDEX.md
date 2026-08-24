@@ -38,12 +38,14 @@ flowchart TD
   G --> I["确定性 reducer 原子提交"]
   H --> J["World 已对账"]
   I --> J
-  J --> K{"Momo 选择可选能力"}
-  K -->|需要图片且开关开启| L["image_request"]
-  K -->|明确重要记忆| M["memory_propose"]
-  K -->|无更多能力| N["turn_complete"]
-  L --> N
-  M --> N
+  J --> K{"生图开关开启？"}
+  K -->|是且需要图片| SL["skill_load(image_generation)"]
+  K -->|是但无需图片| IS["image_skip"]
+  K -->|否| M["可选 memory_propose"]
+  SL --> L["image_request"]
+  IS --> M
+  L --> M
+  M --> N["turn_complete"]
   N --> O["state_ready / done；释放角色前台回合"]
   L --> P["后台 Image Director → ImageJob → ComfyUI"]
   M --> Q["后台或下周期 MemoryAgent 审核"]
@@ -77,7 +79,8 @@ flowchart TD
 `reply_publish` 返回后，运行时把同一条 assistant 工具消息与 tool_call_id 原样接入能力链。每步只动态注册当前合法工具、只允许一个原生 tool_call，并把成功或错误作为 Observation 返回同一个 Momo。
 
 - World 尚未对账：仅注册 `world_commit/world_no_change`。
-- World 已对账：按开关注册 `image_request`，并注册 `memory_propose/turn_complete`。
+- World 已对账且生图开启、尚未决策：只注册 `skill_load(image_generation)/image_skip`，形成不可省略的显式生图决策。
+- Skill 加载后：只注册 `image_request`；请求完成或明确跳过后，才注册 `memory_propose/turn_complete`。
 - `turn_complete` 在仍有阻塞义务时拒绝执行。
 - 每步按真实 `messages + tools` 估算上下文；最后一步通过 `context_usage` 报告。首步压缩预算预留 3000 tokens 给后续原生工具链。能力阶段沿用原上下文是为了维持同一 Agent，不再次检索或重新装配记忆。
 - 工具格式错误只允许修复一次；业务工具错误不猜测，由同一个 Momo 根据 Observation 改参数或改变选择。
@@ -95,9 +98,9 @@ schema 使用 required、enum、数量限制和 `additionalProperties=false`，�
 
 ## 生图开关与后台图片能力
 
-`config/settings.json.image_generation.enabled` 是服务端全局持久配置，每轮开始冻结；关闭时 Capability Runtime 不注册 `image_request`，World、历史、Memory 与 Soul 仍正常工作。
+`config/settings.json.image_generation.enabled` 是服务端全局持久配置，每轮开始冻结；关闭时 Capability Runtime 不注册 `skill_load/image_skip/image_request`，World、历史、Memory 与 Soul 仍正常工作。
 
-开关开启时，同一个 Momo 根据完整剧情决定是否调用 `image_request(state_version, reason)`。用户观看请求只有在角色已答应且固定 action 已实际展示时才触发；角色拒绝、推迟或仅用台词调侃时不触发。角色主动完成有意义的服饰/场景可视变化，或亲密、色情剧情出现新的可视发展时也应触发。该工具只决定是否交付图片，不生成镜头或 prompt。安全 `turn_complete` 后，后台 Image Director 根据固定 action/speech 与冻结 World 生成 `render_intent + camera/action/environment`，再创建 ImageJob。导演不能重新判断是否生图、改写剧情或读取更新后的 World；结构化镜头调用保留 2048 输出预算，避免推理模型在工具参数完成前被截断。
+开关开启时，同一个 Momo 根据完整剧情在 `skill_load(image_generation)` 与 `image_skip(reason)` 之间做显式决策；在完成决策前不开放 `turn_complete`。用户观看请求只有在角色已答应且固定 action 已实际展示时才加载 Skill；角色拒绝、推迟或仅用台词调侃时明确跳过。角色主动完成有意义的服饰/场景可视变化，或亲密、色情剧情出现新的可视发展时也应加载。Skill 指令通过原生 tool result 注入同一 Momo，随后只开放 `image_request(state_version, reason)`。该工具只决定交付图片，不生成镜头或 prompt。安全 `turn_complete` 后，后台 Image Director 根据固定 action/speech 与冻结 World 生成 `render_intent + camera/action/environment`，再创建 ImageJob。导演不能重新判断是否生图、改写剧情或读取更新后的 World；结构化镜头调用保留 2048 输出预算，避免推理模型在工具参数完成前被截断。
 
 后台图片错误通过 `image_status=error` 的 `message` 字段返回阶段化安全说明。Image Director、工作流构建、ComfyUI 提交或保存失败不得只在前端显示无法定位的通用错误，也不得把供应商原始响应直接暴露给用户。
 

@@ -168,6 +168,42 @@ def image_request_tool_schema() -> dict:
     )
 
 
+def skill_load_tool_schema() -> dict:
+    return _function(
+        "skill_load",
+        (
+            "加载 image_generation 生图能力。以下任一条件成立时必须加载：观看请求已被角色答应且 action 已实际展示；"
+            "角色主动完成有意义的可视变化；亲密或色情剧情出现新的可视发展。加载后继续调用 image_request。"
+        ),
+        {
+            "type": "object",
+            "properties": {
+                "name": {"type": "string", "enum": ["image_generation"]},
+            },
+            "required": ["name"],
+            "additionalProperties": False,
+        },
+    )
+
+
+def image_skip_tool_schema() -> dict:
+    return _function(
+        "image_skip",
+        (
+            "明确决定本轮不生图。仅适用于角色拒绝或推迟观看请求、action 尚未实际展示、"
+            "普通寒暄、只有语言暗示、重复既有画面或没有新增可视内容。"
+        ),
+        {
+            "type": "object",
+            "properties": {
+                "reason": {"type": "string", "minLength": 1, "maxLength": 200},
+            },
+            "required": ["reason"],
+            "additionalProperties": False,
+        },
+    )
+
+
 def memory_propose_tool_schema() -> dict:
     return _function(
         "memory_propose",

@@ -13,8 +13,10 @@ from .compressor import estimate_tokens
 from .memory_policy import context_settings
 from ..models.schemas import AgentOutput
 from ..tools.agent_tools import (
+    image_skip_tool_schema,
     image_request_tool_schema,
     memory_propose_tool_schema,
+    skill_load_tool_schema,
     turn_complete_tool_schema,
     world_commit_tool_schema,
     world_no_change_tool_schema,
@@ -57,6 +59,8 @@ class TurnSession:
     reply_id: str = field(default_factory=lambda: f"reply_{uuid4().hex}")
     image_requested: bool = False
     image_reason: str = ""
+    image_skill_loaded: bool = False
+    image_skipped: bool = False
     memory_proposal_ids: list[str] = field(default_factory=list)
     immediate_memory_review: bool = False
     completed: bool = False
@@ -65,7 +69,15 @@ class TurnSession:
 
     @property
     def pending_obligations(self) -> list[str]:
-        return [] if self.world_reconciled else ["world_reconciliation"]
+        if not self.world_reconciled:
+            return ["world_reconciliation"]
+        if self.image_enabled and not (
+            self.image_skill_loaded or self.image_skipped or self.image_requested
+        ):
+            return ["image_decision"]
+        if self.image_skill_loaded and not self.image_requested:
+            return ["image_request"]
+        return []
 
     def execution_view(self) -> dict[str, Any]:
         return {
@@ -78,7 +90,9 @@ class TurnSession:
             },
             "current_world": inspect_world(self.character),
             "image_capability_available": self.image_enabled,
+            "image_skill_loaded": self.image_skill_loaded,
             "image_requested": self.image_requested,
+            "image_skipped": self.image_skipped,
             "memory_proposal_submitted": bool(self.memory_proposal_ids),
             "allowed_evidence_message_ids": ["current_turn", self.turn_id, self.reply_id],
             "pending_obligations": self.pending_obligations,
@@ -88,7 +102,9 @@ class TurnSession:
         return {
             "state_version": (self.world_snapshot or {}).get("version"),
             "image_capability_available": self.image_enabled,
+            "image_skill_loaded": self.image_skill_loaded,
             "image_requested": self.image_requested,
+            "image_skipped": self.image_skipped,
             "memory_proposal_submitted": bool(self.memory_proposal_ids),
             "pending_obligations": self.pending_obligations,
         }
@@ -110,9 +126,13 @@ class CapabilityRegistry:
     def tools_for(self, session: TurnSession) -> list[dict]:
         if not session.world_reconciled:
             return [world_commit_tool_schema(), world_no_change_tool_schema()]
+        if session.image_enabled and not (
+            session.image_skill_loaded or session.image_skipped or session.image_requested
+        ):
+            return [skill_load_tool_schema(), image_skip_tool_schema()]
+        if session.image_skill_loaded and not session.image_requested:
+            return [image_request_tool_schema()]
         tools = []
-        if session.image_enabled and not session.image_requested:
-            tools.append(image_request_tool_schema())
         if not session.memory_proposal_ids:
             tools.append(memory_propose_tool_schema())
         tools.append(turn_complete_tool_schema())
@@ -153,11 +173,37 @@ class CapabilityRegistry:
                     "state_version": current.get("version"),
                     "observation": current,
                 }
+            elif tool == "skill_load":
+                if not session.world_reconciled:
+                    raise ValueError("skill_load requires World reconciliation")
+                if not session.image_enabled:
+                    raise ValueError("image capability is disabled")
+                if str(arguments.get("name") or "").strip() != "image_generation":
+                    raise ValueError("unknown skill")
+                session.image_skill_loaded = True
+                content = {
+                    "loaded": True,
+                    "skill": "image_generation",
+                    "loaded_instructions": _read_image_skill(),
+                    "tools_enabled": ["image_request"],
+                }
+            elif tool == "image_skip":
+                if not session.world_reconciled:
+                    raise ValueError("image_skip requires World reconciliation")
+                if not session.image_enabled:
+                    raise ValueError("image capability is disabled")
+                session.image_skipped = True
+                content = {
+                    "skipped": True,
+                    "reason": str(arguments.get("reason") or "").strip(),
+                }
             elif tool == "image_request":
                 if not session.world_reconciled:
                     raise ValueError("image_request requires World reconciliation")
                 if not session.image_enabled:
                     raise ValueError("image capability is disabled")
+                if not session.image_skill_loaded:
+                    raise ValueError("image_request requires skill_load(image_generation)")
                 version = int((session.world_snapshot or {}).get("version") or 0)
                 if int(arguments.get("state_version", -1)) != version:
                     raise ValueError("image_request state_version is stale")
@@ -342,3 +388,12 @@ def _parse_capability_call(message: dict[str, Any]) -> tuple[str, dict[str, Any]
     if not tool or not call_id or not isinstance(arguments, dict):
         raise CapabilityRuntimeError("tool call name, id or arguments are invalid")
     return tool, arguments, call_id
+
+
+def _read_image_skill() -> str:
+    from ..config import settings
+
+    path = settings.config_dir / "skills" / "image_generation" / "SKILL.md"
+    if not path.exists():
+        raise CapabilityRuntimeError("image_generation Skill is not installed")
+    return path.read_text(encoding="utf-8").strip()

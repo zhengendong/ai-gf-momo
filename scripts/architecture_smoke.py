@@ -20,8 +20,10 @@ from backend.core.memory_proposals import (
 from backend.tools.agent_tools import (
     agent_tool_schemas,
     image_direction_tool_schema,
+    image_skip_tool_schema,
     image_request_tool_schema,
     memory_propose_tool_schema,
+    skill_load_tool_schema,
     turn_complete_tool_schema,
     world_commit_tool_schema,
     world_no_change_tool_schema,
@@ -56,6 +58,8 @@ def main():
     assert world_commit_tool_schema()["function"]["name"] == "world_commit"
     assert world_no_change_tool_schema()["function"]["name"] == "world_no_change"
     assert image_request_tool_schema()["function"]["name"] == "image_request"
+    assert skill_load_tool_schema()["function"]["name"] == "skill_load"
+    assert image_skip_tool_schema()["function"]["name"] == "image_skip"
     assert memory_propose_tool_schema()["function"]["name"] == "memory_propose"
     assert turn_complete_tool_schema()["function"]["name"] == "turn_complete"
 
@@ -87,6 +91,7 @@ def main():
     image_skill = (ROOT / "config" / "skills" / "image_generation" / "SKILL.md").read_text(encoding="utf-8")
     assert "action" in agent_prompt and "speech" in agent_prompt and "reply_publish" in agent_prompt
     assert "world_commit" in agent_prompt and "turn_complete" in agent_prompt
+    assert "skill_load(image_generation)" in agent_prompt and "image_skip" in agent_prompt
     for contract in (agent_prompt, image_skill):
         assert "角色已经答应" in contract
         assert "有意义的可视变化" in contract

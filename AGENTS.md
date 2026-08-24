@@ -38,7 +38,7 @@
 - `memory_propose` 只为用户资料、长期偏好、边界、承诺、关系里程碑、稳定经历或重复模式提交证据绑定候选。用户明确要求记住时用 `basis=user_explicit, review=immediate` 并在历史落盘后后台审核；其他候选用 `next_cycle`。临时情绪、当前 World、一次性动作和普通剧情不得提交，候选不得直接写入 long_term。
 - MemoryAgent 只在长期记忆的 N 轮周期刷新、手动刷新或 explicit immediate proposal 审核中工作。每次刷新同时依据新增对话、待审候选、现有活跃记忆和 `long_term_max_tokens` 执行少量 `add/revise/merge/archive` 增量操作，不得返回整份 `long_term.md` 覆盖旧记录，也不另起长期记忆压缩任务。`long_term.md` 是默认 5000 tokens 的活跃投影；容量是软目标，重要或受保护记忆不得为达标而删除，无法安全缩减时允许暂时超限。被修订、合并、归档或手工替换的旧内容写入 `long_term_archive.jsonl`，结构化索引写入 `long_term_store.json`，模型结果必须经过旧内容哈希检查和原子投影写入。
 - 向量召回与长期记忆写入是两条独立链路。长期上下文由窗口内完整对话、窗口外 `conversation_summary.md` 连续剧情摘要、`long_term.md` 稳定事实和按需向量细节共同组成。完整首步请求达到 `context.max_tokens` 上限前保留全部未压缩对话；触顶时由 MemoryAgent 在本轮 Momo 调用前滚动合并最旧的完整对话对，使有效上下文回落到约 `max_tokens * compress_at`。摘要和游标同一事务推进，每个角色只能有一个在途压缩任务。
-- 生图开关在回合开始时冻结。关闭时 Capability Runtime 不注册 `image_request`，World、历史、记忆和 Soul 仍正常工作；开启时同一个 Momo 在 World 对账后自主决定是否调用 `image_request`，回复阶段和该工具都不生成镜头或提示词。
+- 生图开关在回合开始时冻结。关闭时 Capability Runtime 不注册生图决策或请求工具，World、历史、记忆和 Soul 仍正常工作；开启时同一个 Momo 在 World 对账后必须显式调用 `skill_load(image_generation)` 或 `image_skip`，完成前不得开放 `turn_complete`。Skill 加载后才注册 `image_request`，回复阶段和这些工具都不生成镜头或提示词。
 - Momo 的生图语义基线：用户明确希望看见角色、部位或当前情景时，只有角色已经答应且固定 action 实际展示才应生图；拒绝、推迟或仅台词调侃时不生图。角色主动完成有意义的服饰/场景可视变化，或亲密、色情剧情出现新的可视发展时应生图；日常问候、仅语言暗示和没有新增可视内容的普通聊天不生图。该规则由 Momo 结合完整上下文判断，不得实现为后端关键词、正则或固定会话路由。
 - 不提供接收自由 prompt 的旁路生图 API。安全完成的回合调用 `image_request` 后，Image Director 在后台读取固定回复、冻结 World、Image Skill 与视觉手册，通过 `image_direct` 生成 `render_intent + camera/action/environment`；它不能改变回复、World 或生图决定。
 - ImageJob 必须携带创建时冻结的状态快照。质量词、唯一角色人数性别标签、完整 `role/body/appearance` 和冻结服饰/裸露事实由后端按固定顺序拼接；图片、回复和 World 不一致时宁可不生图。
