@@ -92,6 +92,14 @@ def main():
     assert "action" in agent_prompt and "speech" in agent_prompt and "reply_publish" in agent_prompt
     assert "world_commit" in agent_prompt and "turn_complete" in agent_prompt
     assert "skill_load(image_generation)" in agent_prompt and "image_skip" in agent_prompt
+    for soul_guardrail in (
+        "明确且稳定的变化证据",
+        "不总结整份 Soul",
+        "普通开心、生气、调情、分歧、单次请求",
+        "与当前 Soul 大差不差",
+        "后台 SoulAgent 独立审核",
+    ):
+        assert soul_guardrail in agent_prompt
     for contract in (agent_prompt, image_skill):
         assert "角色已经答应" in contract
         assert "有意义的可视变化" in contract

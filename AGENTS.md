@@ -28,7 +28,7 @@
 - `reply_publish` 后存在不可跳过的 World 对账义务：有持久变化调用 `world_commit`，无变化调用 `world_no_change`。`world_commit` 使用 required、enum、数量约束和 `additionalProperties=false`，输出完整服饰/场景投影而非自由 operations 小语言；确定性 reducer 校验 `expected_version` 并原子更新状态。
 - 开场/转场的预建立使用严格 `world_project`：开场完整返回五槽服饰与场景，转场必须返回新场景且无换装时 wardrobe 为 `null`。预建立后能力链视 World 义务已完成。
 - `persist_context=false` 的特殊回复不得修改 World、写历史或创建图片。
-- Momo 在 `reply_publish` 输出 `action`、`speech`、`soul_candidate` 和 `persist_context`。action 是单个灰色沉浸式动作段；speech 是单个对话字段、不得换行但不设业务字符上限，可按人物和情境自然发挥。工具输出预算保持约 2048，避免 JSON 截断。稳定关系、边界或内在立场候选仍需 SoulAgent 二次审核。
+- Momo 在 `reply_publish` 输出 `action`、`speech`、`soul_candidate` 和 `persist_context`。action 是单个灰色沉浸式动作段；speech 是单个对话字段、不得换行但不设业务字符上限，可按人物和情境自然发挥。工具输出预算保持约 2048，避免 JSON 截断。`soul_candidate` 只有在本轮为深层自我认知、稳定情感、默认语气、请求总体倾向或底线提供明确且稳定的变化证据时才填写一句；普通开心、生气、调情、分歧、单次请求及与当前 Soul 大差不差的表现必须为 `null`。候选只描述可能变化，不总结整份 Soul，仍需 SoulAgent 二次审核。
 - Momo 的 System Prompt 只装配 Agent 协议、`identity.md` 和 `soul.md`。Identity 定义角色是谁；Soul 只用五段短总结定义深层自我认知、对用户的情感倾向、当前说话语气、对用户请求的总体倾向和底线，用于决定本轮说话风格与请求判断基调。`long_term.md` 每轮读取到动态上下文，作为不能覆盖 identity、Soul 或当前 World 的事实记忆参考。
 - 手工保存 `identity.md` 或 `soul.md` 后必须立即按角色失效 Momo 的 System Prompt 缓存，下一回合无需重启、清除记录或刷新浏览器即可生效。保存 `profile.json` 时后端返回规范化后的完整 profile，前端据此更新共享角色资料与角色目录对应缓存；所有设置只有在接口成功后才能显示已保存，失败不得伪装成功。
 - Momo 每轮结合 Identity、Soul、长期经历和当前对话形成当轮立场。用户请求是提议；以 Soul 的请求总体倾向和底线为基调，再结合角色身份与当前剧情决定同意、附带条件、推迟或拒绝。当前言行可立即改变本轮热情或冷淡程度，普通单次情绪不直接改写持久 Soul。
