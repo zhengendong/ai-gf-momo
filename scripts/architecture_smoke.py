@@ -84,8 +84,14 @@ def main():
 
     agent_prompt = (ROOT / "config" / "agent.md").read_text(encoding="utf-8")
     director_prompt = (ROOT / "config" / "image_prompting_agent.md").read_text(encoding="utf-8")
+    image_skill = (ROOT / "config" / "skills" / "image_generation" / "SKILL.md").read_text(encoding="utf-8")
     assert "action" in agent_prompt and "speech" in agent_prompt and "reply_publish" in agent_prompt
     assert "world_commit" in agent_prompt and "turn_complete" in agent_prompt
+    for contract in (agent_prompt, image_skill):
+        assert "角色已经答应" in contract
+        assert "有意义的可视变化" in contract
+        assert "亲密或色情剧情" in contract
+        assert "拒绝" in contract
     assert "不能改变回复" in director_prompt
 
     original_base = settings.base_dir

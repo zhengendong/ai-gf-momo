@@ -97,7 +97,9 @@ schema 使用 required、enum、数量限制和 `additionalProperties=false`，�
 
 `config/settings.json.image_generation.enabled` 是服务端全局持久配置，每轮开始冻结；关闭时 Capability Runtime 不注册 `image_request`，World、历史、Memory 与 Soul 仍正常工作。
 
-开关开启时，同一个 Momo 根据完整剧情决定是否调用 `image_request(state_version, reason)`。该工具只决定是否交付图片，不生成镜头或 prompt。安全 `turn_complete` 后，后台 Image Director 根据固定 action/speech 与冻结 World 生成 `render_intent + camera/action/environment`，再创建 ImageJob。导演不能重新判断是否生图、改写剧情或读取更新后的 World。
+开关开启时，同一个 Momo 根据完整剧情决定是否调用 `image_request(state_version, reason)`。用户观看请求只有在角色已答应且固定 action 已实际展示时才触发；角色拒绝、推迟或仅用台词调侃时不触发。角色主动完成有意义的服饰/场景可视变化，或亲密、色情剧情出现新的可视发展时也应触发。该工具只决定是否交付图片，不生成镜头或 prompt。安全 `turn_complete` 后，后台 Image Director 根据固定 action/speech 与冻结 World 生成 `render_intent + camera/action/environment`，再创建 ImageJob。导演不能重新判断是否生图、改写剧情或读取更新后的 World；结构化镜头调用保留 2048 输出预算，避免推理模型在工具参数完成前被截断。
+
+后台图片错误通过 `image_status=error` 的 `message` 字段返回阶段化安全说明。Image Director、工作流构建、ComfyUI 提交或保存失败不得只在前端显示无法定位的通用错误，也不得把供应商原始响应直接暴露给用户。
 
 最终 prompt 固定拼接质量词、唯一人数性别、人物锚点、冻结服饰裸露、镜头、动作和可视环境。构图中景别与部位焦点二选一，角度最多一个；角色始终是唯一主体，玩家只通过 POV、局部身体或动作关系出现。
 

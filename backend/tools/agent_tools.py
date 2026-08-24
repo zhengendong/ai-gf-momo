@@ -151,7 +151,11 @@ def world_no_change_tool_schema() -> dict:
 def image_request_tool_schema() -> dict:
     return _function(
         "image_request",
-        "请求把已发布回复与已对账 World 交给后台图片导演。只表达交付图片的决定，不生成提示词。",
+        (
+            "请求把已发布回复与已对账 World 交给后台图片导演。适用于：观看请求已被角色答应且 action 已实际展示；"
+            "角色主动完成有意义的可视变化；亲密或色情剧情出现新的可视发展。角色拒绝、推迟、仅语言暗示或没有新增画面时不调用。"
+            "只表达交付图片的决定，不生成提示词。"
+        ),
         {
             "type": "object",
             "properties": {

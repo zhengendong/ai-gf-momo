@@ -14,6 +14,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from backend.config import settings
+from backend.agents.image_director import ImageDirectionError
 from backend.core.background_tasks import bg_tasks
 from backend.core.chat_history import read_chat_history
 from backend.core.runtime import AgentRuntime
@@ -76,6 +77,11 @@ class CapturingSender:
         if character and not chunk.character:
             chunk.character = character
         self.chunks.append(chunk)
+
+
+class FailingImageDirector:
+    async def create_job(self, **kwargs):
+        raise ImageDirectionError("provider payload was truncated")
 
 
 def write(path: Path, content: str):
@@ -191,12 +197,35 @@ async def main():
             assert "动态长期记忆探针" in capability_request
             assert "reply_publish" in capability_request
             assert "动态长期记忆探针" not in image_request
+            assert llm.calls[4]["kwargs"].get("max_tokens") == 2048
             assert "black_mary_jane_shoes" not in read_status(CHARACTER)
             history = read_chat_history(CHARACTER)
             assistant = next(item for item in history if item.get("role") == "assistant" and item.get("type") == "reply")
             assert assistant["action"].startswith("她把黑色小皮鞋脱到床边")
             assert assistant["speech"].startswith("现在可以看了吗？")
             assert any(chunk.type == "image" for chunk in sender.chunks)
+
+            failure_sender = CapturingSender()
+            failure_runtime = AgentRuntime(FakeLLM([]), FakeComfy(), failure_sender)
+            failure_runtime.image_director = FailingImageDirector()
+            turn_session_snapshot = json.loads(
+                (root / "characters" / CHARACTER / "memory" / "state_snapshot.json").read_text(
+                    encoding="utf-8"
+                )
+            )
+            await failure_runtime._async_image_capability(
+                "probe_session",
+                CHARACTER,
+                "她抬起脚，明确展示在你面前。",
+                "看吧。",
+                turn_session_snapshot,
+            )
+            assert turn_session_snapshot["initialized"] is True
+            image_error = next(
+                chunk for chunk in reversed(failure_sender.chunks)
+                if chunk.type == "image_status" and chunk.content == "error"
+            )
+            assert image_error.message == "画面设计失败：模型没有返回完整的镜头参数，请重试。"
             print("runtime conversation probe: ok")
     finally:
         settings.base_dir = original_base

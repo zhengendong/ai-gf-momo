@@ -991,14 +991,22 @@ class AgentRuntime:
             logger.error("Background image direction failed for %s: %s", character, exc)
             await self.sender.send_chunk(
                 session_id,
-                StreamChunk(type="image_status", content="error"),
+                StreamChunk(
+                    type="image_status",
+                    content="error",
+                    message="画面设计失败：模型没有返回完整的镜头参数，请重试。",
+                ),
                 character=character,
             )
         except Exception as exc:
             logger.error("Background image capability failed for %s: %s", character, exc)
             await self.sender.send_chunk(
                 session_id,
-                StreamChunk(type="image_status", content="error"),
+                StreamChunk(
+                    type="image_status",
+                    content="error",
+                    message="图片任务准备失败，请重试。",
+                ),
                 character=character,
             )
 

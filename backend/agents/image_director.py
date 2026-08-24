@@ -14,6 +14,8 @@ from ..tools.agent_tools import image_direction_tool_schema
 
 logger = logging.getLogger(__name__)
 
+IMAGE_DIRECTION_MAX_TOKENS = 2048
+
 
 class ImageDirectionError(RuntimeError):
     """A requested image could not be converted into a safe frozen shot."""
@@ -67,7 +69,11 @@ class ImageDirector:
                     ],
                     tools=[tool],
                     temperature=0.2,
-                    max_tokens=1000,
+                    # Reasoning models may spend a substantial part of the
+                    # completion budget before emitting the tool arguments.
+                    # Keep this aligned with Momo's safe structured-output
+                    # budget so the JSON tool call is not truncated.
+                    max_tokens=IMAGE_DIRECTION_MAX_TOKENS,
                 )
                 arguments = _parse_direction(message)
                 render_intent = str(arguments.pop("render_intent") or "").strip()
@@ -82,9 +88,11 @@ class ImageDirector:
             except Exception as exc:
                 last_error = exc
                 logger.warning(
-                    "Image direction failed: character=%s attempt=%s error=%s",
+                    "Image direction failed: character=%s attempt=%s/%s error_type=%s error=%s",
                     character,
                     attempt + 1,
+                    2,
+                    type(exc).__name__,
                     exc,
                 )
         raise ImageDirectionError(str(last_error or "image direction failed"))

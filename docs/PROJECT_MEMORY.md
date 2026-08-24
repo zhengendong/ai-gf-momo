@@ -47,13 +47,14 @@
 - `config/settings.json.image_generation.enabled` 是服务端全局持久配置，不属于角色数据、World 或浏览器偏好；缺失时默认启用。
 - 每轮开始读取并冻结，回合中修改只影响后续回合。
 - 关闭时 Capability Runtime 根本不注册 `image_request`；World、历史、Memory 和 Soul 正常运行，已创建的后台 ImageJob 不取消。
-- 开启时 Momo 在 World 对账后自主决定是否调用 `image_request`。明确观看请求被接受、有意义服饰/场景变化、亲密剧情出现新可视发展时通常调用；普通寒暄和无新增画面时不调用。不得用关键词或固定路由代替 Momo。
+- 开启时 Momo 在 World 对账后自主决定是否调用 `image_request`。明确观看请求只有在角色已经答应且固定 action 实际展示时才调用；拒绝、推迟、仅台词调侃不调用。角色主动完成有意义服饰/场景变化，或亲密、色情剧情出现新的可视发展时应调用；普通寒暄、仅语言暗示和无新增画面时不调用。不得用关键词或固定路由代替 Momo。
 - `image_request` 只有 `state_version/reason`，不包含镜头或提示词。提示词仍由 World 更新后的后台 Image Director 专门生成。
 
 ## Image Director 与提示词
 
 - Image Director 只在安全完成回合已请求图片后运行，读取固定 action/speech 和创建时冻结的 World，输出 `render_intent + camera/action/environment`。
 - 它不读取完整对话和长期记忆，不重新决定剧情、是否生图或 World；失败不回滚回复与 World，只取消该图片。
+- Image Director 的原生工具调用使用 2048 输出预算，不能降至易截断推理和 JSON 参数的 800–1000。图片后台失败必须通过 `image_status.message` 返回安全的阶段说明，原始供应商错误只记后端日志。
 - ImageJob 携带冻结状态，后台禁止重读最新 World。最终 prompt 顺序为质量、唯一人数性别、人物锚点、冻结服饰裸露、镜头、动作、环境。
 - 构图中景别与部位焦点二选一，角度最多一个。动作与环境超长时压缩，不因长度取消图片。
 - 角色始终是唯一主体，玩家只通过 POV、局部身体或动作关系出现。没有自由 prompt 生图旁路；历史重绘只复用原图冻结 prompt。

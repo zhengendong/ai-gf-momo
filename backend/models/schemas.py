@@ -18,6 +18,7 @@ class StreamChunk(BaseModel):
         ),
     )
     content: Optional[str] = Field(None, description="文本内容")
+    message: Optional[str] = Field(None, description="面向用户的简短状态或错误说明")
     url: Optional[str] = Field(None, description="图片 URL")
     character: Optional[str] = Field(None, description="角色 ID")
     done: bool = Field(False, description="是否结束")
