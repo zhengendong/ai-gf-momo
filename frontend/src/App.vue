@@ -18,12 +18,16 @@
         :messages="messages"
         :is-loading="isLoading"
         :is-connected="isConnected"
+        :status-update="statusUpdate"
         :character-name="profile.name"
         :character-avatar="profile.avatar"
         :regenerating-image-url="regeneratingImageUrl"
         :regeneration-error="regenerationError"
+        :image-generation-enabled="imageGenerationEnabled"
+        :image-generation-saving="imageGenerationSaving"
         @send="onSendMessage"
         @regenerate="onRegenerateImage"
+        @toggle-image-generation="onToggleImageGeneration"
       />
       <div class="right-side">
         <StatePanel :character-state="characterState" />
@@ -71,11 +75,14 @@ onMounted(async () => {
   await loadAll()
   await loadHistory(activeCharId.value)
   syncCharacter(activeCharId.value)
+  await loadImageGenerationSetting()
   window.addEventListener('character-records-cleared', onCharacterRecordsCleared)
+  window.addEventListener('image-generation-setting-changed', onImageGenerationSettingChanged)
 })
 
 onUnmounted(() => {
   window.removeEventListener('character-records-cleared', onCharacterRecordsCleared)
+  window.removeEventListener('image-generation-setting-changed', onImageGenerationSettingChanged)
 })
 
 watch(() => profile.name, (name) => {
@@ -84,15 +91,60 @@ watch(() => profile.name, (name) => {
 
 watch(isConnected, (connected) => {
   if (connected && activeCharId.value) syncCharacter(activeCharId.value)
+  if (!connected && isLoading.value) isLoading.value = false
 })
 
 const isLoading = ref(false)
 const regeneratingImageUrl = ref('')
 const regenerationError = ref(null)
 const imageHistoryRefreshToken = ref(0)
+const imageGenerationEnabled = ref(true)
+const imageGenerationSaving = ref(false)
+
+async function loadImageGenerationSetting() {
+  try {
+    const response = await fetch('/api/settings')
+    if (!response.ok) throw new Error('settings unavailable')
+    const data = await response.json()
+    imageGenerationEnabled.value = Boolean(data.image_generation?.enabled ?? true)
+  } catch (error) {
+    statusUpdate.value = '无法读取生图设置，暂按开启处理。'
+  }
+}
+
+function onImageGenerationSettingChanged(event) {
+  imageGenerationEnabled.value = Boolean(event.detail?.enabled ?? true)
+}
+
+async function onToggleImageGeneration(enabled) {
+  if (imageGenerationSaving.value) return
+  imageGenerationSaving.value = true
+  try {
+    const response = await fetch('/api/settings', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ image_generation: { enabled: Boolean(enabled) } }),
+    })
+    const data = await response.json().catch(() => ({}))
+    if (!response.ok || typeof data.image_generation?.enabled !== 'boolean') {
+      throw new Error(data.detail || '保存失败')
+    }
+    imageGenerationEnabled.value = data.image_generation.enabled
+    window.dispatchEvent(new CustomEvent('image-generation-setting-changed', {
+      detail: { enabled: data.image_generation.enabled },
+    }))
+    statusUpdate.value = data.image_generation.enabled
+      ? '自动生图已开启，将从下一回合生效。'
+      : '自动生图已关闭，将从下一回合进入仅对话模式。'
+  } catch (error) {
+    statusUpdate.value = `保存生图设置失败：${error.message || '请稍后重试'}`
+  } finally {
+    imageGenerationSaving.value = false
+  }
+}
 
 watch(lastMessage, (msg) => {
-  if (msg) isLoading.value = false
+  if (msg?.type === 'done') isLoading.value = false
 })
 
 watch(messages, () => {
@@ -101,7 +153,10 @@ watch(messages, () => {
 }, { deep: true })
 
 const onSendMessage = (text) => {
+  if (!isConnected.value || isLoading.value) return
   const characterId = activeCharId.value
+  isLoading.value = true
+  statusUpdate.value = '正在连接模型并准备对话...'
   messages.value.push({
     id: Date.now(),
     role: 'user',
@@ -115,6 +170,7 @@ const onSendMessage = (text) => {
 const onInitialScene = () => {
   if (!isConnected.value || isLoading.value) return
   isLoading.value = true
+  statusUpdate.value = '正在准备故事开场...'
   sendMessage({
     type: 'initial_scene',
     character_id: activeCharId.value,
@@ -167,6 +223,7 @@ async function onCharacterRecordsCleared(event) {
 const onSceneTransition = ({ mode, concept }) => {
   if (!isConnected.value || isLoading.value) return
   isLoading.value = true
+  statusUpdate.value = '正在准备下一幕...'
   sendMessage({
     type: 'scene_transition',
     character_id: activeCharId.value,

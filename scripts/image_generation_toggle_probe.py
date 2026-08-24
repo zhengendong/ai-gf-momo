@@ -1,0 +1,99 @@
+"""Verify the global image-generation capability toggle preserves World continuity."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from backend.config import settings
+from backend.api.routes import SettingsUpdate, get_settings, update_settings
+from backend.core.background_tasks import bg_tasks
+from backend.core.runtime import AgentRuntime
+from backend.core.state import read_state_snapshot
+from backend.services.generation_settings import (
+    image_generation_enabled,
+    normalize_image_generation_settings,
+)
+from backend.tools.agent_tools import agent_tool_schemas
+from scripts.runtime_conversation_probe import (
+    CHARACTER,
+    CapturingSender,
+    FakeComfy,
+    FakeLLM,
+    setup_temp_app,
+)
+
+
+async def main() -> None:
+    original_base = settings.base_dir
+    try:
+        with tempfile.TemporaryDirectory(prefix="ai_gf_image_toggle_") as tmp:
+            root = Path(tmp)
+            setup_temp_app(root)
+            config_path = root / "config" / "settings.json"
+            raw = json.loads(config_path.read_text(encoding="utf-8"))
+            assert image_generation_enabled() is True
+            assert normalize_image_generation_settings(None) == {"enabled": True}
+            assert (await get_settings())["image_generation"] == {"enabled": True}
+            saved = await update_settings(
+                SettingsUpdate(image_generation={"enabled": False})
+            )
+            assert saved["image_generation"] == {"enabled": False}
+            raw = json.loads(config_path.read_text(encoding="utf-8"))
+            assert raw["image_generation"] == {"enabled": False}
+            assert image_generation_enabled() is False
+
+            disabled_tools = {
+                item["function"]["name"]
+                for item in agent_tool_schemas(image_generation_enabled=False)
+            }
+            assert "skill_load" not in disabled_tools
+            assert "image_create" not in disabled_tools
+            assert "image_cancel" not in disabled_tools
+
+            llm = FakeLLM([
+                {"tool": "turn_respond", "arguments": {
+                    "action": "她把白色长袜褪下放到床边，赤脚踩在地板上。",
+                    "speech": "已经脱好了。",
+                    "image_intent": False,
+                    "soul_candidate": None,
+                    "persist_context": True,
+                }},
+                {"tool": "world_project", "arguments": {
+                    "expected_version": 0,
+                    "wardrobe": {
+                        "upper": [{"id": "top", "category": "outerwear", "tag": "white_shirt"}],
+                        "lower": [{"id": "skirt", "category": "outerwear", "tag": "black_pleated_skirt"}],
+                        "legwear": [],
+                        "footwear": [{"id": "shoes", "category": "footwear", "tag": "black_mary_jane_shoes"}],
+                        "accessories": [],
+                    },
+                    "scene": None,
+                }},
+            ])
+            sender = CapturingSender()
+            runtime = AgentRuntime(llm, FakeComfy(), sender)
+            await runtime.handle_message("toggle_probe", CHARACTER, "脱掉丝袜")
+            if bg_tasks.active_count:
+                await asyncio.gather(*list(bg_tasks._tasks), return_exceptions=False)
+
+            snapshot = read_state_snapshot(CHARACTER)
+            assert snapshot["version"] == 1
+            assert not snapshot["wardrobe"]["layers"]["legwear"]
+            assert len(llm.calls) == 2
+            assert not any(chunk.type == "image" for chunk in sender.chunks)
+            assert any(chunk.type == "reply" for chunk in sender.chunks)
+            print("image_generation_toggle_probe: OK")
+    finally:
+        settings.base_dir = original_base
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

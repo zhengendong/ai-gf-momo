@@ -68,22 +68,22 @@ def compile_shot(shot: dict[str, Any]) -> str:
 def normalize_image_request(value: dict[str, Any]) -> dict[str, Any]:
     """Validate Image Skill arguments without interpreting their story meaning."""
     if not isinstance(value, dict):
-        raise ValueError("image.create requires an object")
+        raise ValueError("image direction requires an object")
     camera_value = value.get("camera")
     if not isinstance(camera_value, dict):
-        raise ValueError("image.create requires camera")
+        raise ValueError("image direction requires camera")
     view = str(camera_value.get("view") or "").strip()
     if not view:
-        raise ValueError("image.create requires camera.view")
+        raise ValueError("image direction requires camera.view")
 
     action_value = value.get("action")
     if not isinstance(action_value, dict):
-        raise ValueError("image.create requires action")
+        raise ValueError("image direction requires action")
     tags = _dedupe(_string_list(action_value.get("tags")))
     action_text = _compact_phrase(action_value.get("text"), 25)
     environment = _compact_phrase(value.get("environment"), 18)
     if not environment:
-        raise ValueError("image.create requires environment")
+        raise ValueError("image direction requires environment")
     return {
         "camera": {
             "view": view,

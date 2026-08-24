@@ -5,7 +5,7 @@ import logging
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, StrictBool
 
 from ..config import settings
 from ..core.characters import (
@@ -19,7 +19,10 @@ from ..core.characters import (
 )
 from ..core.skin_mapping import search_skin_mappings
 from ..core.memory_policy import normalize_context_settings, normalize_memory_settings
-from ..services.generation_settings import load_generation_settings
+from ..services.generation_settings import (
+    load_generation_settings,
+    normalize_image_generation_settings,
+)
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -34,10 +37,19 @@ def _invalidate_character_runtime_caches(name: str) -> None:
     runtime.clear_character_cache(name)
 
 
+class ImageGenerationUpdate(BaseModel):
+    """The global capability policy must not accept coercible UI values."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: StrictBool
+
+
 class SettingsUpdate(BaseModel):
     active_character: str = None
     context: dict = None
     comfyui: dict = None
+    image_generation: ImageGenerationUpdate | None = None
     memory: dict = None
 
 
@@ -51,8 +63,11 @@ async def get_settings():
             current["context"] = normalize_context_settings(current.get("context"))
         if "memory" in current:
             current["memory"] = normalize_memory_settings(current.get("memory"))
+        current["image_generation"] = normalize_image_generation_settings(
+            current.get("image_generation")
+        )
         return current
-    return {}
+    return {"image_generation": normalize_image_generation_settings(None)}
 
 
 @router.put("/settings")
@@ -66,9 +81,16 @@ async def update_settings(updates: SettingsUpdate):
                 val = normalize_context_settings(val)
             elif key == "memory":
                 val = normalize_memory_settings(val)
+            elif key == "image_generation":
+                val = normalize_image_generation_settings(val)
             current[key] = val
+    current["image_generation"] = normalize_image_generation_settings(
+        current.get("image_generation")
+    )
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(current, ensure_ascii=False, indent=2), encoding="utf-8")
+    temporary_path = path.with_name(f".{path.name}.tmp")
+    temporary_path.write_text(json.dumps(current, ensure_ascii=False, indent=2), encoding="utf-8")
+    temporary_path.replace(path)
     return current
 
 

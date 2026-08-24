@@ -99,6 +99,7 @@ def assemble_momo_prompt(
     conversation_summary: str = "",
     recalled_memories: str = "",
     interaction_mode: str = "chat",
+    scene_world_established: bool = False,
 ) -> str:
     """
     组装 Momo Agent 的 user prompt
@@ -191,10 +192,23 @@ def assemble_momo_prompt(
     # 用户消息
     if initialized:
         parts.append("## 当前视觉事实约束")
-        parts.append(
-            "决策前必须以 World Observation 为本轮起点。若历史与 World 冲突，以 World 为准；"
-            "需要改变持久事实时先调用对应的服饰或场景工具，并依据工具返回结果继续。"
-        )
+        if (
+            interaction_mode.startswith("initial_scene")
+            or interaction_mode == "scene_transition"
+        ) and scene_world_established:
+            parts.append(
+                "本次开场或转场的 World 已预先提交。必须以 World Observation 为唯一舞台事实生成动作和台词；"
+                "不得在回复中再次改变地点、时间或穿着。"
+            )
+        elif interaction_mode == "scene_transition":
+            parts.append(
+                "当前 World 是转场前的权威起点。请通过本阶段注册的 World 工具建立下一幕已经成立的客观舞台。"
+            )
+        else:
+            parts.append(
+                "决策前必须以 World Observation 为本轮起点。若历史与 World 冲突，以 World 为准；"
+                "本轮确实完成的持久变化必须在 action 中明确表达，后续投影器会据此同步 World。"
+            )
     if interaction_mode.startswith("initial_scene"):
         parts.append("## 7. 当前交互：构建初始场景")
         parts.append("这是界面或首条消息触发的故事初始化任务，不是用户角色说出的系统指令。")

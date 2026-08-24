@@ -297,6 +297,32 @@ def mark_condense_failed(character: str, trigger: str = "manual", error: str = "
         save_runtime_state(character, state)
 
 
+def clear_in_progress_flags(character: str, target: str = "all") -> None:
+    """Force-clear background update in-progress flags without touching counters.
+
+    A cancelled or crashed refresh task can leave its in-progress flag set, which
+    silently blocks every future auto refresh while manual refreshes still work.
+    This is used both on startup (recovery) and in a finally block so a cancelled
+    run can never leave auto-refresh stuck.
+    """
+    with _runtime_state_lock(character):
+        state = load_runtime_state(character)
+        changed = False
+        for item in condense_targets_for(target):
+            key = _in_progress_key(item)
+            if state.get(key):
+                state[key] = False
+                changed = True
+        expected = any(
+            state.get(_in_progress_key(item)) for item in BACKGROUND_UPDATE_TARGETS
+        )
+        if state.get("condense_in_progress") != expected:
+            state["condense_in_progress"] = expected
+            changed = True
+        if changed:
+            save_runtime_state(character, state)
+
+
 def _interval_key(target: str) -> str:
     return "soul_turns_per_refresh" if target == "soul" else "long_term_turns_per_refresh"
 
@@ -494,7 +520,7 @@ def _keywords(text: str) -> list[str]:
 def format_chat_messages(messages: list[dict], char_name: str, user_label: str) -> str:
     lines = []
     for msg in messages:
-        if msg.get("type") not in (None, "text"):
+        if msg.get("type") not in (None, "text", "reply"):
             continue
         content = (msg.get("content") or "").strip()
         if not content:
@@ -527,7 +553,7 @@ def _completed_text_messages(character: str) -> list[dict]:
     return [
         message
         for message in read_chat_history(character, repair=False)
-        if message.get("type") in (None, "text")
+        if message.get("type") in (None, "text", "reply")
         and message.get("role") in ("user", "assistant")
         and message.get("completed", True)
         and (message.get("content") or "").strip()
@@ -685,7 +711,7 @@ async def prepare_context_window(
     source_messages = all_messages if all_messages is not None else read_chat_history(character)
     text_messages = [
         message for message in source_messages
-        if message.get("type") in (None, "text")
+        if message.get("type") in (None, "text", "reply")
         and (message.get("content") or "").strip()
         and message.get("role") in ("user", "assistant")
     ]
@@ -842,7 +868,7 @@ def commit_context_compression(plan: ContextCompressionPlan, new_summary: str) -
         if plan.message_count:
             messages = [
                 message for message in read_chat_history(character, repair=False)
-                if message.get("type") in (None, "text")
+                if message.get("type") in (None, "text", "reply")
                 and (message.get("content") or "").strip()
                 and message.get("role") in ("user", "assistant")
             ]

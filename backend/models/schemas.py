@@ -3,7 +3,7 @@ Pydantic 数据模型
 """
 
 from datetime import datetime
-from typing import Any, Optional
+from typing import Optional
 
 from pydantic import BaseModel, Field
 
@@ -13,7 +13,7 @@ class StreamChunk(BaseModel):
     type: str = Field(
         ...,
         description=(
-            "类型: text, scene_divider, image, image_status, status_update, "
+            "类型: text, reply, scene_divider, image, image_status, status_update, "
             "state_update, context_usage, memory_updated, done"
         ),
     )
@@ -24,25 +24,23 @@ class StreamChunk(BaseModel):
 
 
 class AgentOutput(BaseModel):
-    """Character agent output."""
-    reply: str = Field(..., description="角色的对话回复")
+    """Immutable narrative decision produced before World projection."""
+    action: str = Field(..., description="一个简洁的动作或状态描写")
+    speech: Optional[str] = Field(..., description="一句核心台词；特殊无台词模式可为空")
+    image_intent: bool = Field(False, description="本轮是否需要真实图片")
     soul_candidate: Optional[str] = Field(
         None,
         description="主 Agent识别出的稳定关系、边界或内在立场变化候选；由后台 SoulAgent 二次审核",
     )
     persist_context: bool = Field(True, description="是否写入上下文和记忆")
 
-
-class AgentToolCall(BaseModel):
-    """One bounded action selected by the controlling Momo Agent."""
-    tool: str = Field(..., description="工具名称")
-    arguments: dict[str, Any] = Field(default_factory=dict, description="工具参数")
-    call_id: str = Field(..., description="供应商原生工具调用 ID")
-
-
-class AgentStep(BaseModel):
-    """One ReAct iteration; the runtime executes the call and feeds back observation."""
-    tool_call: AgentToolCall
+    @property
+    def reply_text(self) -> str:
+        """Compact labelled projection for memory, indexing and model context."""
+        parts = [f"[动作] {self.action.strip()}"]
+        if self.speech and self.speech.strip():
+            parts.append(f"[台词] {self.speech.strip()}")
+        return "\n".join(parts)
 
 
 class ImageRegenerationResponse(BaseModel):

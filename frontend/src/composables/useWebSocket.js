@@ -53,6 +53,27 @@ export function useWebSocket() {
             messages.value.push(divider)
           }
 
+        } else if (data.type === 'reply' && data.content) {
+          let reply = {}
+          try {
+            reply = JSON.parse(data.content)
+          } catch (e) {
+            console.error('解析结构化回复失败:', e)
+          }
+          if (reply.action || reply.speech) {
+            messages.value.push({
+              id: `reply_${Date.now()}`,
+              role: 'assistant',
+              type: 'reply',
+              action: reply.action || '',
+              speech: reply.speech || '',
+              content: '',
+              timestamp: new Date(),
+              completed: false
+            })
+            lastMessage.value = data
+          }
+
         } else if (data.type === 'text' && data.content) {
           const lastMsg = messages.value[messages.value.length - 1]
           if (lastMsg && lastMsg.role === 'assistant' && lastMsg.type !== 'image' && !lastMsg.completed) {
@@ -90,6 +111,9 @@ export function useWebSocket() {
           if (data.content === 'directing' || data.content === 'generating') {
             imageStatus.value = 'generating'
             const progressText = data.content === 'directing' ? '正在设计画面...' : '正在生成图片...'
+            statusUpdate.value = data.content === 'directing'
+              ? '回复已显示，正在设计画面...'
+              : '回复已显示，正在生成图片...'
             if (!pendingImageId) {
               pendingImageId = `image_pending_${Date.now()}`
               messages.value.push({
@@ -135,10 +159,10 @@ export function useWebSocket() {
           }
 
         } else if (data.type === 'done') {
-          const lastMsg = messages.value[messages.value.length - 1]
-          if (lastMsg && lastMsg.role === 'assistant' && lastMsg.type !== 'image_pending') {
-            lastMsg.completed = true
-          }
+          const lastMsg = [...messages.value].reverse().find(
+            msg => msg.role === 'assistant' && msg.type !== 'image_pending'
+          )
+          if (lastMsg) lastMsg.completed = true
           lastMessage.value = data
 
         } else if (data.type === 'state_update') {
@@ -168,6 +192,7 @@ export function useWebSocket() {
 
     socket.onclose = (event) => {
       isConnected.value = false
+      statusUpdate.value = event.code === 1000 ? '连接已关闭。' : '连接已断开，正在尝试重连...'
       stopHeartbeat()
       if (event.code !== 1000) scheduleReconnect()
     }
@@ -202,6 +227,8 @@ export function useWebSocket() {
         role: msg.role || 'assistant',
         type: msg.type || 'text',
         content: msg.content || '',
+        action: msg.action || '',
+        speech: msg.speech || '',
         imageUrl: msg.imageUrl || msg.image_url || '',
         timestamp: msg.timestamp ? new Date(msg.timestamp) : new Date(),
         completed: msg.completed !== false

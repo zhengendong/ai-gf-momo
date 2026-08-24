@@ -1,6 +1,6 @@
 """Image history, regeneration, and ComfyUI status endpoints.
 
-New images are created only through MomoAgent -> AgentLoop -> ImageTool.  This
+New images are created only through Momo response -> World projection -> Image Director. This
 module never accepts a free-form generation prompt and never constructs a new
 World state.
 """

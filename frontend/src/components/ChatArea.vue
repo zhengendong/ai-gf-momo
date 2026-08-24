@@ -3,6 +3,15 @@
     <div class="chat-header">
       <span class="name">{{ characterAvatar }} {{ characterName }}</span>
       <div class="header-actions">
+        <button
+          class="image-generation-btn"
+          :class="{ enabled: imageGenerationEnabled }"
+          :disabled="imageGenerationSaving"
+          @click="emit('toggle-image-generation', !imageGenerationEnabled)"
+          :title="imageGenerationEnabled ? '关闭后从下一回合开始仅进行文字互动' : '开启后从下一回合恢复自动生图'"
+        >
+          {{ imageGenerationSaving ? '保存中…' : (imageGenerationEnabled ? '生图：开' : '生图：关') }}
+        </button>
         <button class="image-visibility-btn" @click="imagesVisible = !imagesVisible">
           {{ imagesVisible ? '隐藏图片' : '显示图片' }}
         </button>
@@ -21,7 +30,11 @@
           <span>{{ msg.content || '新场景' }}</span>
         </div>
         <template v-else>
-          <div v-if="isImage(msg)" class="image-bubble">
+          <div v-if="msg.type === 'reply'" class="reply-turn">
+            <div v-if="msg.action" class="action-text">{{ msg.action }}</div>
+            <div v-if="msg.speech" class="speech-bubble">{{ msg.speech }}</div>
+          </div>
+          <div v-else-if="isImage(msg)" class="image-bubble">
             <template v-if="imagesVisible">
               <img :src="imageSrc(msg)" :alt="`${characterName}的照片`" />
             </template>
@@ -50,7 +63,10 @@
         </template>
       </div>
       <div v-if="isLoading" class="msg assistant">
-        <div class="typing"><span></span><span></span><span></span></div>
+        <div class="interaction-progress" role="status" aria-live="polite">
+          <div class="typing"><span></span><span></span><span></span></div>
+          <span class="interaction-progress-text">{{ loadingText }}</span>
+        </div>
       </div>
     </div>
     <div class="input-area">
@@ -61,7 +77,7 @@
         rows="1"
         ref="inputRef"
       ></textarea>
-      <button @click="onSend" :disabled="!inputText.trim()" class="send-btn">{{ characterAvatar || '💕' }}</button>
+      <button @click="onSend" :disabled="!inputText.trim() || !isConnected || isLoading" class="send-btn">{{ characterAvatar || '💕' }}</button>
     </div>
   </div>
 </template>
@@ -73,23 +89,31 @@ const props = defineProps({
   messages: Array,
   isLoading: Boolean,
   isConnected: Boolean,
+  statusUpdate: { type: String, default: '' },
   characterName: { type: String, default: '...' },
   characterAvatar: String,
   regeneratingImageUrl: { type: String, default: '' },
   regenerationError: { type: Object, default: null },
+  imageGenerationEnabled: { type: Boolean, default: true },
+  imageGenerationSaving: { type: Boolean, default: false },
 })
-const emit = defineEmits(['send', 'regenerate'])
+const emit = defineEmits(['send', 'regenerate', 'toggle-image-generation'])
 
 const inputText = ref('')
 const msgList = ref(null)
 const inputRef = ref(null)
 const imagesVisible = ref(true)
 
-const placeholder = computed(() => `跟${props.characterName}说点什么吧～`)
+const placeholder = computed(() => {
+  if (!props.isConnected) return '连接已断开，正在等待重连…'
+  if (props.isLoading) return '可继续输入，本轮完成后发送…'
+  return `跟${props.characterName}说点什么吧～`
+})
+const loadingText = computed(() => props.statusUpdate || '正在连接模型并准备回复...')
 
 const onSend = () => {
   const text = inputText.value.trim()
-  if (!text) return
+  if (!text || !props.isConnected || props.isLoading) return
   emit('send', text)
   inputText.value = ''
 }
@@ -102,7 +126,7 @@ const formatTime = (d) => {
 const imageSrc = (msg) => msg.imageUrl || msg.image_url || msg.url || ''
 const isImage = (msg) => msg?.type === 'image' && imageSrc(msg)
 
-watch(() => props.messages.length, async () => {
+watch(() => [props.messages.length, props.isLoading, props.statusUpdate], async () => {
   await nextTick()
   if (msgList.value) msgList.value.scrollTop = msgList.value.scrollHeight
 }, { deep: true })
@@ -127,6 +151,14 @@ watch(() => props.messages.length, async () => {
   font: inherit; font-size: 11px; cursor: pointer;
 }
 .image-visibility-btn:hover { background: rgba(255,255,255,.25); }
+.image-generation-btn {
+  border: 1px solid rgba(255,255,255,.42); border-radius: 6px;
+  padding: 4px 8px; background: rgba(45,45,65,.20); color: #fff;
+  font: inherit; font-size: 11px; cursor: pointer;
+}
+.image-generation-btn.enabled { background: rgba(34,197,94,.26); }
+.image-generation-btn:hover:not(:disabled) { background: rgba(255,255,255,.25); }
+.image-generation-btn:disabled { cursor: wait; opacity: .65; }
 .status { font-size: 12px; opacity: 0.8; }
 .status.online { color: #4ade80; }
 .messages { flex: 1; overflow-y: auto; padding: 16px; }
@@ -136,6 +168,21 @@ watch(() => props.messages.length, async () => {
 .msg.user { align-items: flex-end; }
 .msg.assistant { align-items: flex-start; }
 .msg.system { align-items: stretch; }
+.reply-turn {
+  display: flex; flex-direction: column; align-items: flex-start;
+  max-width: 78%; gap: 7px;
+}
+.action-text {
+  color: #8d8798; font-size: 12px; line-height: 1.6;
+  padding: 1px 4px 1px 9px; border-left: 2px solid #d9d3e3;
+  white-space: pre-wrap; word-break: break-word;
+}
+.speech-bubble {
+  max-width: 100%; padding: 10px 14px; border-radius: 18px;
+  border-bottom-left-radius: 4px; background: #fff; color: #4a4a4a;
+  font-size: 14px; line-height: 1.5; word-break: break-word;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+}
 .scene-divider {
   width: 100%; display: flex; align-items: center; gap: 10px;
   color: #9a93ad; font-size: 11px; letter-spacing: .5px;
@@ -193,6 +240,14 @@ watch(() => props.messages.length, async () => {
   0%,80%,100% { transform: scale(0.6); opacity: 0.5; }
   40% { transform: scale(1); opacity: 1; }
 }
+.interaction-progress {
+  display: flex; align-items: center; gap: 8px; max-width: 78%;
+  padding: 2px 10px 2px 0; border-radius: 18px;
+  background: rgba(255,255,255,.72); color: #8b8497;
+  box-shadow: 0 2px 8px rgba(0,0,0,.035);
+}
+.interaction-progress .typing { box-shadow: none; background: transparent; padding-right: 4px; }
+.interaction-progress-text { font-size: 12px; line-height: 1.4; white-space: nowrap; }
 .input-area {
   display: flex; gap: 8px; padding: 12px; background: #fff;
   border-top: 1px solid var(--border-light); align-items: flex-end;

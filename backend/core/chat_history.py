@@ -93,23 +93,43 @@ def replace_chat_image_url(character: str, old_url: str, new_url: str) -> int:
     return replaced
 
 
-def append_chat_pair(character: str, user_text: str, assistant_text: str):
+def format_assistant_reply(action: str, speech: str | None = None) -> str:
+    """Render one structured assistant turn for model and memory consumers."""
+    parts = []
+    if str(action or "").strip():
+        parts.append(f"[动作] {str(action).strip()}")
+    if str(speech or "").strip():
+        parts.append(f"[台词] {str(speech).strip()}")
+    return "\n".join(parts)
+
+
+def _assistant_reply_message(action: str, speech: str | None = None) -> dict:
+    action_text = str(action or "").strip()
+    speech_text = str(speech or "").strip() or None
+    return normalize_message({
+        "role": "assistant",
+        "type": "reply",
+        "action": action_text,
+        "speech": speech_text,
+        "content": format_assistant_reply(action_text, speech_text),
+        "completed": True,
+    })
+
+
+def append_chat_pair(character: str, user_text: str, action: str, speech: str | None = None):
     messages = read_chat_history(character, repair=False)
     messages.append(normalize_message({
         "role": "user",
         "type": "text",
         "content": user_text,
     }))
-    messages.append(normalize_message({
-        "role": "assistant",
-        "type": "text",
-        "content": strip_photo_prompt_block(assistant_text),
-        "completed": True,
-    }))
+    messages.append(_assistant_reply_message(action, speech))
     write_chat_history(character, messages)
 
 
-def append_scene_transition(character: str, assistant_text: str, label: str = "新场景"):
+def append_scene_transition(
+    character: str, action: str, speech: str | None = None, label: str = "新场景",
+):
     """Persist a scene boundary and its narration without a synthetic user bubble."""
     messages = read_chat_history(character)
     messages.append(normalize_message({
@@ -117,18 +137,14 @@ def append_scene_transition(character: str, assistant_text: str, label: str = "�
         "type": "scene_divider",
         "content": label,
     }))
-    messages.append(normalize_message({
-        "role": "assistant",
-        "type": "text",
-        "content": strip_photo_prompt_block(assistant_text),
-        "completed": True,
-    }))
+    messages.append(_assistant_reply_message(action, speech))
     write_chat_history(character, messages)
 
 
 def append_initial_scene(
     character: str,
-    assistant_text: str,
+    action: str,
+    speech: str | None = None,
     user_text: str = "",
     label: str = "故事开始",
 ):
@@ -145,12 +161,7 @@ def append_initial_scene(
             "type": "text",
             "content": str(user_text).strip(),
         }))
-    messages.append(normalize_message({
-        "role": "assistant",
-        "type": "text",
-        "content": strip_photo_prompt_block(assistant_text),
-        "completed": True,
-    }))
+    messages.append(_assistant_reply_message(action, speech))
     write_chat_history(character, messages)
 
 
@@ -216,7 +227,7 @@ def should_rebuild_from_daily(character: str, messages: list[dict]) -> bool:
                 if abs(image_time - previous_text_time) > timedelta(hours=6):
                     return any((settings.get_memory_dir(character)).glob("*.md"))
             continue
-        if msg.get("type") in (None, "text") and msg.get("content"):
+        if msg.get("type") in (None, "text", "reply") and msg.get("content"):
             previous_text_time = _parse_timestamp(msg.get("timestamp")) or previous_text_time
     return False
 
@@ -269,7 +280,7 @@ def format_recent_chat_for_prompt(
 ) -> str:
     lines = []
     for msg in read_chat_history(character, limit=max_messages):
-        if msg.get("type") not in (None, "text"):
+        if msg.get("type") not in (None, "text", "reply"):
             continue
         content = (msg.get("content") or "").strip()
         if not content:

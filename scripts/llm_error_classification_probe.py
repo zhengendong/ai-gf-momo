@@ -29,7 +29,7 @@ def main():
         "content": "<think>不应出现在日志中的推理</think>工具参数有误",
         "reasoning_content": "隐藏推理",
         "tool_calls": [{
-            "function": {"name": "turn_finalize", "arguments": "{broken"},
+            "function": {"name": "turn_respond", "arguments": "{broken"},
         }],
     })
     assert feedback["content"] == "工具参数有误"
@@ -37,44 +37,49 @@ def main():
     assert feedback["tool_calls"][0]["function"]["arguments"] == "{broken"
 
     agent = MomoAgent(None)
+    parse = lambda message: agent._parse_response(
+        message, interaction_mode="chat", image_generation_enabled=True,
+    )
     try:
-        agent._parse_native_step({"content": "I cannot help with that because of the safety policy."})
+        parse({"content": "I cannot help with that because of the safety policy."})
     except MomoOutputError as error:
         assert error.code == "content_blocked"
     else:
         raise AssertionError("policy refusal must be classified")
 
     try:
-        agent._parse_native_step({"content": "<think>模型认为连续性性描述或强迫型描述需要拒绝回复。</think>"})
+        parse({"content": "<think>模型认为连续性性描述或强迫型描述需要拒绝回复。</think>"})
     except MomoOutputError as error:
         assert error.code == "content_blocked"
     else:
         raise AssertionError("think-only policy refusal must never become a role reply")
 
     try:
-        agent._parse_native_step({"content": "这不是工具调用"})
+        parse({"content": "这不是工具调用"})
     except MomoOutputError as error:
         assert error.code == "output_format_invalid"
     else:
         raise AssertionError("plain model text must be classified as a format error")
 
     try:
-        agent._parse_native_step({})
+        parse({})
     except MomoOutputError as error:
         assert error.code == "output_format_invalid"
     else:
         raise AssertionError("empty model content must be classified as a format error")
 
     try:
-        agent._parse_native_step({"content": json.dumps({"reply": "旧回复协议"}, ensure_ascii=False)})
+        parse({"content": json.dumps({"reply": "旧回复协议"}, ensure_ascii=False)})
     except MomoOutputError as error:
         assert error.code == "output_format_invalid"
     else:
         raise AssertionError("legacy reply JSON must not be accepted")
 
-    native = agent._parse_native_step(native_tool_message({"tool": "world.inspect", "arguments": {}}))
-    assert native.tool_call.tool == "world.inspect"
-    assert native.tool_call.call_id == "call_probe"
+    native = parse(native_tool_message({"tool": "turn_respond", "arguments": {
+        "action": "她安静地坐着。", "speech": "我在听。", "image_intent": False,
+        "soul_candidate": None, "persist_context": True,
+    }}))
+    assert native.speech == "我在听。"
 
     base_payload = {"model": "probe", "messages": [], "tools": []}
     deepseek = shape_tool_call_payload(base_payload, {
@@ -99,21 +104,21 @@ def main():
     assert override["thinking"] == {"type": "disabled"}
 
     try:
-        message = native_tool_message({"tool": "world.inspect", "arguments": {}})
+        message = native_tool_message({"tool": "turn_respond", "arguments": {}})
         message["tool_calls"].append(native_tool_message({
-            "tool": "turn.finalize",
+            "tool": "turn_respond",
             "arguments": {},
         })["tool_calls"][0])
-        agent._parse_native_step(message)
+        parse(message)
     except MomoOutputError as error:
         assert error.code == "output_format_invalid"
     else:
         raise AssertionError("multiple tool calls must not be accepted")
 
     try:
-        malformed = native_tool_message({"tool": "world.inspect", "arguments": {}})
+        malformed = native_tool_message({"tool": "turn_respond", "arguments": {}})
         malformed["tool_calls"][0]["function"]["arguments"] = "{broken"
-        agent._parse_native_step(malformed)
+        parse(malformed)
     except MomoOutputError as error:
         assert error.code == "output_format_invalid"
     else:

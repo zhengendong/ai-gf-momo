@@ -9,10 +9,17 @@ from typing import Protocol
 from ..services.image_pipeline import ImagePipeline
 from ..agents.memory import MemoryAgent
 from ..agents.momo import MomoAgent, MomoOutputError
+from ..agents.world_projector import WorldProjector
+from ..agents.image_director import ImageDirectionError, ImageDirector
 from ..agents.soul import SoulAgent, soul_needs_migration
 from ..config import settings
-from ..core.chat_history import append_chat_pair, append_initial_scene, append_scene_transition, read_chat_history
-from ..core.characters import get_profile, normalize_initial_scene, reset_character_memory
+from ..core.chat_history import (
+    append_chat_pair,
+    append_initial_scene,
+    append_scene_transition,
+    read_chat_history,
+)
+from ..core.characters import get_profile, list_characters, normalize_initial_scene, reset_character_memory
 from ..core.context import (
     append_daily_memory,
     assemble_momo_prompt,
@@ -23,6 +30,7 @@ from ..core.memory_policy import (
     bump_turn_and_due_targets,
     commit_background_update,
     commit_context_compression,
+    clear_in_progress_flags,
     current_context_summary,
     BackgroundUpdatePlan,
     ContextCompressionPlan,
@@ -37,12 +45,12 @@ from ..core.memory_policy import (
     reset_condense_counter,
 )
 from ..core.compressor import estimate_tokens
-from ..core.agent_loop import AgentLoop, AgentLoopError
 from ..core.background_tasks import bg_tasks
 from ..services.llm import LLMServiceError
-from ..core.state import is_state_initialized
+from ..services.generation_settings import image_generation_enabled
+from ..core.state import capture_state_snapshot, is_state_initialized, restore_world_snapshot
 from ..models.schemas import StreamChunk
-from ..tools.agent_tools import agent_tool_schemas
+from ..tools.agent_tools import agent_tool_schemas, world_projection_tool_schema
 
 logger = logging.getLogger(__name__)
 
@@ -72,11 +80,24 @@ def estimate_initial_context_tokens(
     system_prompt: str,
     prepared_prompt: str,
     interaction_mode: str,
+    *,
+    image_generation_enabled: bool = True,
 ) -> int:
     """Estimate the complete first Momo request, including native tool schemas."""
-    tools = agent_tool_schemas(
-        initializing=interaction_mode.startswith("initial_scene"),
-        interaction_mode=interaction_mode,
+    establishes_world_first = (
+        interaction_mode.startswith("initial_scene")
+        or interaction_mode == "scene_transition"
+    )
+    tools = (
+        [world_projection_tool_schema(
+            initializing=interaction_mode.startswith("initial_scene"),
+            establishment=True,
+        )]
+        if establishes_world_first
+        else agent_tool_schemas(
+            interaction_mode=interaction_mode,
+            image_generation_enabled=image_generation_enabled,
+        )
     )
     request_text = json.dumps(
         {
@@ -158,9 +179,10 @@ class AgentRuntime:
     def __init__(self, llm_service, comfyui_service, sender: ChunkSender):
         self.sender = sender
         self.momo_agent = MomoAgent(llm_service)
+        self.world_projector = WorldProjector(llm_service)
+        self.image_director = ImageDirector(llm_service)
         self.memory_agent = MemoryAgent(llm_service)
         self.soul_agent = SoulAgent(llm_service)
-        self.agent_loop = AgentLoop(self.momo_agent)
         self.image_pipeline = ImagePipeline(comfyui_service, sender)
         self.chat_history_buffer: dict[tuple[str, str], list[str]] = {}
         self._character_locks: dict[str, asyncio.Lock] = {}
@@ -168,6 +190,24 @@ class AgentRuntime:
         self._soul_locks: dict[str, asyncio.Lock] = {}
         self._context_compression_pending: set[str] = set()
         self._vector_flush_pending: set[str] = set()
+        self._recover_stale_background_flags()
+
+    def _recover_stale_background_flags(self) -> None:
+        """Clear in-progress flags left by cancelled/crashed background refreshes.
+
+        Without this, a cancelled condense task can leave its flag set and silently
+        block every future auto refresh while manual refreshes keep working. Runs
+        once at startup for every existing character.
+        """
+        for character in list_characters():
+            try:
+                clear_in_progress_flags(character, target="all")
+            except Exception as exc:
+                logger.warning(
+                    "Stale background flag recovery failed for %s: %s",
+                    character,
+                    exc,
+                )
 
     def clear_session(self, session_id: str):
         for key in list(self.chat_history_buffer):
@@ -242,7 +282,7 @@ class AgentRuntime:
         mode: str = "auto",
         concept: str = "",
     ):
-        """Advance the story through the same Momo ReAct transaction as chat."""
+        """Advance the story through the same staged turn pipeline as chat."""
         instruction = build_scene_transition_instruction(mode, concept)
         lock = self._character_locks.setdefault(character, asyncio.Lock())
         async with lock:
@@ -274,8 +314,22 @@ class AgentRuntime:
         user_label = get_user_pet_name(char) or "用户"
         buffer_key = (session_id, char)
         stage = "context"
+        turn_opening_snapshot = capture_state_snapshot(char)
+        established_world = False
+        reply_delivered = False
+        turn_image_generation_enabled = image_generation_enabled()
+        logger.info(
+            "Runtime turn admitted: character=%s image_generation_enabled=%s",
+            char,
+            turn_image_generation_enabled,
+        )
 
         try:
+            await self.sender.send_chunk(
+                session_id,
+                StreamChunk(type="status_update", content="正在准备对话上下文..."),
+                character=char,
+            )
             history = self.chat_history_buffer.get(buffer_key, [])
             persisted_history = read_chat_history(char, repair=False)
             recent_context = "\n".join(history[-6:])
@@ -305,6 +359,7 @@ class AgentRuntime:
                 system_prompt,
                 fixed_prompt,
                 interaction_mode,
+                image_generation_enabled=turn_image_generation_enabled,
             )
 
             context_compression_plan = None
@@ -368,20 +423,74 @@ class AgentRuntime:
                 len(chat_history or ""),
             )
 
-            stage = "agent_loop"
+            establishes_world_first = (
+                interaction_mode.startswith("initial_scene")
+                or interaction_mode == "scene_transition"
+            )
+            projection = None
+            if establishes_world_first:
+                stage = "world_establishment"
+                establishment_label = (
+                    "正在构建故事开场的时间、地点与穿着..."
+                    if interaction_mode.startswith("initial_scene")
+                    else "正在规划下一幕的时间、地点与穿着..."
+                )
+                await self.sender.send_chunk(
+                    session_id,
+                    StreamChunk(type="status_update", content=establishment_label),
+                    character=char,
+                )
+                establishment_started = time.perf_counter()
+                projection = await self.world_projector.establish_and_commit(
+                    character=char,
+                    narrative_system_prompt=self.momo_agent.scene_system_prompt(char),
+                    narrative_context=prepared_prompt,
+                    interaction_mode=interaction_mode,
+                )
+                established_world = True
+                logger.info(
+                    "Runtime World establishment done: character=%s elapsed=%.3fs version=%s",
+                    char,
+                    time.perf_counter() - establishment_started,
+                    projection.state_snapshot.get("version"),
+                )
+                await self.push_current_state(session_id, char)
+                await self.sender.send_chunk(
+                    session_id,
+                    StreamChunk(type="status_update", content="场景已建立，正在生成角色回复..."),
+                    character=char,
+                )
+                prepared_prompt = assemble_momo_prompt(
+                    char,
+                    content,
+                    chat_history=chat_history,
+                    conversation_summary=summary,
+                    recalled_memories=recalled_memories,
+                    interaction_mode=interaction_mode,
+                    scene_world_established=True,
+                )
+            else:
+                await self.sender.send_chunk(
+                    session_id,
+                    StreamChunk(type="status_update", content="上下文已准备，正在生成角色回复..."),
+                    character=char,
+                )
+
+            stage = "momo_response"
             llm_started = time.perf_counter()
-            turn_result = await self.agent_loop.run(
+            response_result = await self.momo_agent.respond(
                 character=char,
                 interaction_mode=interaction_mode,
-                initial_prompt=prepared_prompt,
+                prompt=prepared_prompt,
+                image_generation_enabled=turn_image_generation_enabled,
             )
-            output = turn_result.output
-            context_usage = turn_result.context_usage
+            output = response_result.output
+            context_usage = response_result.context_usage
             logger.info(
-                "Runtime Agent loop done: character=%s elapsed=%.3fs steps=%s context=%s/%s",
+                "Runtime reply ready: character=%s elapsed=%.3fs image_intent=%s context=%s/%s",
                 char,
                 time.perf_counter() - llm_started,
-                turn_result.steps,
+                output.image_intent,
                 context_usage.get("used_tokens", 0),
                 context_usage.get("max_tokens", 0),
             )
@@ -394,31 +503,7 @@ class AgentRuntime:
                     ),
                     character=char,
                 )
-            if not output.persist_context:
-                await self.sender.send_chunk(
-                    session_id,
-                    StreamChunk(type="text", content=output.reply),
-                    character=char,
-                )
-                await self.sender.send_chunk(
-                    session_id,
-                    StreamChunk(type="image_status", content="done"),
-                    character=char,
-                )
-                await self.sender.send_chunk(
-                    session_id,
-                    StreamChunk(type="done", done=True),
-                    character=char,
-                )
-                return
-
-            wrote_runtime_state = turn_result.state_changed
-            image_job = turn_result.image_job
-
             stage = "reply_delivery"
-            if wrote_runtime_state:
-                await self.push_current_state(session_id, char)
-
             if interaction_mode.startswith("initial_scene"):
                 await self.sender.send_chunk(
                     session_id,
@@ -434,9 +519,105 @@ class AgentRuntime:
 
             await self.sender.send_chunk(
                 session_id,
-                StreamChunk(type="text", content=output.reply),
+                StreamChunk(
+                    type="reply",
+                    content=json.dumps({
+                        "action": output.action,
+                        "speech": output.speech,
+                    }, ensure_ascii=False),
+                ),
                 character=char,
             )
+            reply_delivered = True
+
+            if not output.persist_context:
+                if established_world:
+                    restore_world_snapshot(char, turn_opening_snapshot)
+                    established_world = False
+                    await self.push_current_state(session_id, char)
+                await self.sender.send_chunk(
+                    session_id,
+                    StreamChunk(type="image_status", content="done"),
+                    character=char,
+                )
+                await self.sender.send_chunk(
+                    session_id,
+                    StreamChunk(type="done", done=True),
+                    character=char,
+                )
+                return
+
+            if establishes_world_first:
+                await self.sender.send_chunk(
+                    session_id,
+                    StreamChunk(type="status_update", content="回复已生成，场景状态已同步。"),
+                    character=char,
+                )
+            else:
+                stage = "world_projection"
+                await self.sender.send_chunk(
+                    session_id,
+                    StreamChunk(type="status_update", content="回复已生成，正在同步剧情状态..."),
+                    character=char,
+                )
+                projection_started = time.perf_counter()
+                projection = await self.world_projector.project_and_commit(
+                    character=char,
+                    action=output.action,
+                    speech=output.speech,
+                    interaction_mode=interaction_mode,
+                )
+                logger.info(
+                    "Runtime World projection done: character=%s elapsed=%.3fs changed=%s version=%s",
+                    char,
+                    time.perf_counter() - projection_started,
+                    projection.changed,
+                    projection.state_snapshot.get("version"),
+                )
+                if projection.changed:
+                    await self.push_current_state(session_id, char)
+                await self.sender.send_chunk(
+                    session_id,
+                    StreamChunk(type="status_update", content="剧情状态已同步。"),
+                    character=char,
+                )
+
+            image_job = None
+            image_direction_failed = False
+            if output.image_intent and turn_image_generation_enabled:
+                stage = "image_direction"
+                await self.sender.send_chunk(
+                    session_id,
+                    StreamChunk(type="image_status", content="directing"),
+                    character=char,
+                )
+                direction_started = time.perf_counter()
+                try:
+                    image_job = await self.image_director.create_job(
+                        character=char,
+                        action=output.action,
+                        speech=output.speech,
+                        state_snapshot=projection.state_snapshot,
+                    )
+                    logger.info(
+                        "Runtime image direction done: character=%s elapsed=%.3fs",
+                        char,
+                        time.perf_counter() - direction_started,
+                    )
+                except ImageDirectionError as exc:
+                    image_direction_failed = True
+                    logger.error("Image direction abandoned for %s: %s", char, exc)
+                    await self.sender.send_chunk(
+                        session_id,
+                        StreamChunk(type="image_status", content="error"),
+                        character=char,
+                    )
+                    await self.sender.send_chunk(
+                        session_id,
+                        StreamChunk(type="status_update", content="回复与剧情状态已完成，但画面设计失败。"),
+                        character=char,
+                    )
+                    image_job = None
 
             # Submit the image task before low-priority persistence and memory
             # work. The image task itself remains asynchronous and can run
@@ -459,7 +640,7 @@ class AgentRuntime:
                         char,
                         soul_candidate,
                         content,
-                        output.reply,
+                        output.reply_text,
                     ),
                     character=char,
                 )
@@ -469,7 +650,7 @@ class AgentRuntime:
                 self._async_append_daily(
                     char,
                     persisted_user_text,
-                    output.reply,
+                    output.reply_text,
                     image_job.render_intent if image_job else None,
                     interaction_mode=interaction_mode,
                 ),
@@ -479,23 +660,24 @@ class AgentRuntime:
                 history_task = bg_tasks.schedule(
                     self._async_append_initial_scene(
                         char,
-                        output.reply,
+                        output.action,
+                        output.speech,
                         persisted_user_message,
                     ),
                     character=char,
                 )
             elif interaction_mode == "scene_transition":
                 history_task = bg_tasks.schedule(
-                    self._async_append_scene_transition(char, output.reply),
+                    self._async_append_scene_transition(char, output.action, output.speech),
                     character=char,
                 )
             else:
                 history_task = bg_tasks.schedule(
-                    self._async_append_chat_history(char, content, output.reply),
+                    self._async_append_chat_history(char, content, output.action, output.speech),
                     character=char,
                 )
             if memory_settings().get("vector_recall_enabled", True):
-                self._schedule_vector_index(char, persisted_user_text, output.reply)
+                self._schedule_vector_index(char, persisted_user_text, output.reply_text)
             bg_tasks.schedule(
                 self._async_bump_and_schedule_condense(
                     session_id,
@@ -505,7 +687,7 @@ class AgentRuntime:
                 character=char,
             )
             self._schedule_context_compression(context_compression_plan)
-            if not image_job:
+            if not image_job and not image_direction_failed:
                 await self.sender.send_chunk(
                     session_id,
                     StreamChunk(type="image_status", content="done"),
@@ -516,7 +698,7 @@ class AgentRuntime:
                 history.append(f"{user_label}：{content}")
             elif interaction_mode == "initial_scene_with_user" and persisted_user_message:
                 history.append(f"{user_label}：{persisted_user_message}")
-            history.append(f"{char_name}：{output.reply}")
+            history.append(f"{char_name}：{output.reply_text}")
             self.chat_history_buffer[buffer_key] = history[-MAX_HISTORY_TURNS:]
 
             await self.sender.send_chunk(
@@ -531,6 +713,17 @@ class AgentRuntime:
             )
 
         except Exception as e:
+            if established_world and not reply_delivered:
+                try:
+                    restore_world_snapshot(char, turn_opening_snapshot)
+                    await self.push_current_state(session_id, char)
+                except Exception as rollback_error:
+                    logger.critical(
+                        "World establishment rollback failed for %s: %s",
+                        char,
+                        rollback_error,
+                        exc_info=True,
+                    )
             logger.error(
                 "Message handling failed for %s at stage=%s: %s",
                 char,
@@ -541,13 +734,19 @@ class AgentRuntime:
             stage_messages = {
                 "context": "上下文准备失败，请重新发送。",
                 "context_compression": "上下文压缩失败，请重新发送。",
-                "agent_loop": (
+                "world_establishment": (
+                    "故事开场构建失败，World 已恢复为未开场状态；请重试。"
+                    if interaction_mode.startswith("initial_scene")
+                    else "下一幕构建失败，World 已恢复到转场前状态；请重试。"
+                ),
+                "momo_response": (
                     self._initial_scene_error_message(e)
                     if interaction_mode.startswith("initial_scene")
                     else self._momo_error_message(e)
                 ),
-                "image_job": "图片任务准备失败，请重新发送。",
                 "reply_delivery": "本轮回复发送失败，请重新发送。",
+                "world_projection": "回复已显示，但剧情状态同步失败；本轮没有写入历史或启动生图。",
+                "image_direction": "回复与剧情状态已经完成，但本轮画面设计失败。",
             }
             await self._send_turn_error(
                 session_id,
@@ -573,8 +772,6 @@ class AgentRuntime:
         }
         if isinstance(error, (LLMServiceError, MomoOutputError)):
             return messages.get(code, "模型服务发生未知异常，请重新发送。")
-        if isinstance(error, AgentLoopError):
-            return "角色 Agent 未能安全完成本轮工具事务，状态已回滚；请重新发送。"
         return "角色回复生成失败，请重新发送。"
 
     @staticmethod
@@ -710,6 +907,12 @@ class AgentRuntime:
             )
             if due_condense_targets:
                 target = "all" if len(due_condense_targets) > 1 else due_condense_targets[0]
+                logger.info(
+                    "Background refresh scheduled: character=%s targets=%s target=%s",
+                    character,
+                    ",".join(due_condense_targets),
+                    target,
+                )
                 bg_tasks.schedule(
                     self._async_condense_memory(
                         session_id,
@@ -768,26 +971,37 @@ class AgentRuntime:
         except Exception as e:
             logger.error("Append daily memory failed for %s: %s", character, e)
 
-    async def _async_append_chat_history(self, character: str, user_msg: str, reply: str):
+    async def _async_append_chat_history(
+        self, character: str, user_msg: str, action: str, speech: str | None,
+    ):
         try:
-            await asyncio.to_thread(append_chat_pair, character, user_msg, reply)
+            await asyncio.to_thread(append_chat_pair, character, user_msg, action, speech)
         except Exception as e:
             logger.error("Append chat_history failed for %s: %s", character, e)
 
-    async def _async_append_scene_transition(self, character: str, reply: str):
+    async def _async_append_scene_transition(
+        self, character: str, action: str, speech: str | None,
+    ):
         try:
-            await asyncio.to_thread(append_scene_transition, character, reply)
+            await asyncio.to_thread(append_scene_transition, character, action, speech)
         except Exception as e:
             logger.error("Append scene transition failed for %s: %s", character, e)
 
     async def _async_append_initial_scene(
         self,
         character: str,
-        reply: str,
+        action: str,
+        speech: str | None,
         user_message: str = "",
     ):
         try:
-            await asyncio.to_thread(append_initial_scene, character, reply, user_message)
+            await asyncio.to_thread(
+                append_initial_scene,
+                character,
+                action,
+                speech,
+                user_message,
+            )
         except Exception as e:
             logger.error("Append initial scene failed for %s: %s", character, e)
 
@@ -864,12 +1078,19 @@ class AgentRuntime:
         target: str = "all",
     ):
         result = await self._condense_memory(character, trigger=trigger, target=target)
+        logger.info(
+            "Background refresh finished: character=%s trigger=%s target=%s status=%s",
+            character,
+            trigger,
+            target,
+            self._background_refresh_status(result),
+        )
         await self._notify_memory_updated(session_id, character, result)
 
     async def _condense_memory(self, character: str, trigger: str = "manual", target: str = "all"):
+        normalized = self._normalize_background_target(target)
+        result: dict = {}
         try:
-            normalized = self._normalize_background_target(target)
-            result = {}
             if normalized in ("long_term", "all"):
                 lock = self._memory_locks.setdefault(character, asyncio.Lock())
                 async with lock:
@@ -956,10 +1177,26 @@ class AgentRuntime:
                         target="soul",
                     )
             return result
+        except asyncio.CancelledError:
+            logger.warning(
+                "Memory condensation cancelled for %s (target=%s)",
+                character,
+                normalized,
+            )
+            raise
         except Exception as e:
-            mark_condense_failed(character, trigger=trigger, error=str(e), target=target)
+            mark_condense_failed(
+                character,
+                trigger=trigger,
+                error=str(e),
+                target=normalized,
+            )
             logger.error("Memory condensation failed for %s: %s", character, e)
             return {}
+        finally:
+            # A cancelled or crashed refresh must never leave the in-progress
+            # flag set, or every future auto refresh is silently skipped.
+            clear_in_progress_flags(character, target=normalized)
 
     async def _commit_refresh_result(
         self,
@@ -1000,6 +1237,22 @@ class AgentRuntime:
             "unchanged",
             "no_new_messages",
         }
+
+    @staticmethod
+    def _background_refresh_status(result: dict | None) -> str:
+        """Compact status string for logs, without dumping memory documents."""
+        if not isinstance(result, dict):
+            return "empty"
+        summaries = []
+        for key in ("long_term", "soul"):
+            sub = result.get(f"{key}_result")
+            if isinstance(sub, dict):
+                reason = sub.get("reason") or ("written" if sub.get("written") else "unknown")
+                summaries.append(f"{key}={reason}")
+        if not summaries:
+            reason = result.get("reason") or ("written" if result.get("written") else "empty")
+            summaries.append(f"status={reason}")
+        return ",".join(summaries)
 
     @staticmethod
     def _normalize_background_target(target: str = "all") -> str:

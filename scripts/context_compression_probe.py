@@ -11,7 +11,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from backend.config import settings
-from backend.agents.momo import MomoAgent, MomoOutputError, MomoTurn
+from backend.agents.momo import MomoAgent, MomoOutputError
 from backend.core.chat_history import read_chat_history, write_chat_history
 from backend.core.context import load_conversation_summary
 from backend.core.memory_policy import (
@@ -142,9 +142,9 @@ async def main():
             assert len(llm.calls) == 1
             assert llm.calls[0]["max_tokens"] == window.compression_plan.summary_max_tokens
 
-            oversized = MomoTurn(messages=[
+            oversized = [
                 {"role": "user", "content": "超出窗口" * 2000},
-            ])
+            ]
             try:
                 MomoAgent._measure_context(oversized, [])
             except MomoOutputError as exc:

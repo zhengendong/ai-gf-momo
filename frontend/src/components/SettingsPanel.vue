@@ -110,6 +110,17 @@
 
       <div v-if="activeTab === '生图'" class="tab-content">
         <div class="form-field">
+          <label class="checkbox-label">
+            <input
+              type="checkbox"
+              :checked="settings.image_generation.enabled"
+              @change="saveImageGeneration"
+            />
+            自动生成图片
+          </label>
+          <div class="field-hint">关闭后仅进行文字互动；剧情、服饰与场景仍会正常推进。新设置从下一回合生效。</div>
+        </div>
+        <div class="form-field">
           <label>ComfyUI 服务地址</label>
           <input v-model="settings.comfyui.base_url" placeholder="http://127.0.0.1:8188" />
           <div class="field-hint">填写 ComfyUI 实际 API 地址；支持反向代理地址和路径前缀。</div>
@@ -294,6 +305,7 @@ const settings = reactive({
     width: null,
     height: null
   },
+  image_generation: { enabled: true },
   memory: {
     retention_days: 30,
     long_term_turns_per_refresh: 15,
@@ -649,6 +661,23 @@ const saveComfyui = async () => {
     }, '保存 ComfyUI 设置失败')
     Object.assign(settings.comfyui, comfyui)
   })
+}
+
+const saveImageGeneration = async (event) => {
+  const enabled = Boolean(event.target.checked)
+  const previous = Boolean(settings.image_generation?.enabled)
+  const savedSuccessfully = await runSave(async () => {
+    const updated = await requestJson(`${API}/settings`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ image_generation: { enabled } })
+    }, '保存生图开关失败')
+    Object.assign(settings.image_generation, updated.image_generation)
+    window.dispatchEvent(new CustomEvent('image-generation-setting-changed', {
+      detail: { enabled: updated.image_generation.enabled }
+    }))
+  }, '保存生图开关失败')
+  if (!savedSuccessfully) event.target.checked = previous
 }
 
 const normalizeComfyuiOverrides = () => {

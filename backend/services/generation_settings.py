@@ -12,6 +12,22 @@ from ..config import settings
 
 DEFAULT_WORKFLOW = "waiNSFWIllustrious_v140.json"
 DEFAULT_COMFYUI_ROOT = Path("D:/ComfyUI")
+DEFAULT_IMAGE_GENERATION_ENABLED = True
+
+
+def normalize_image_generation_settings(raw: Any) -> dict[str, bool]:
+    """Return the canonical global image-generation capability policy."""
+    profile = raw if isinstance(raw, dict) else {}
+    enabled = profile.get("enabled", DEFAULT_IMAGE_GENERATION_ENABLED)
+    return {
+        "enabled": enabled if isinstance(enabled, bool) else DEFAULT_IMAGE_GENERATION_ENABLED,
+    }
+
+
+def image_generation_enabled() -> bool:
+    """Read the server-authoritative capability used to admit a new turn."""
+    raw = _load_settings_json()
+    return normalize_image_generation_settings(raw.get("image_generation")).get("enabled", True)
 
 
 def load_comfyui_base_url() -> str:
