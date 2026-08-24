@@ -13,7 +13,7 @@
                          ↓（已加载）
                    image_request
                          ↓
-             memory.propose? / turn_complete
+                     turn_complete
                          ↓
               图片、Soul、Memory 后台执行
 ```
@@ -71,13 +71,13 @@
 - 另保留按已完成回合数触发的低频周期审计，用于修复旧版过薄 Soul 或发现累计变化。不得每轮反思。
 - SoulAgent 不参与当前回合，不改回复、World、图片或长期记忆；写入使用旧内容哈希和原子替换，不能覆盖用户手工编辑。
 
-## `memory_propose` 触发策略
+## 长期记忆触发策略
 
-- Momo 只为会影响未来互动的明确重要事实提交候选：用户资料、长期偏好、边界、承诺、关系里程碑、稳定经历或重复模式。
-- 临时情绪、当前 World、一次性动作和普通剧情不提交；后端不把候选直接写进 `long_term.md`。
-- 用户明确要求记住时使用 `basis=user_explicit, review=immediate`，候选与当前回合证据先进入 `memory_proposals.jsonl`，等历史落盘后在后台审核。
-- 其他候选使用 `review=next_cycle`，在下一次周期 MemoryAgent 刷新时和游标后的新消息一起审核。
-- MemoryAgent 仍执行少量 add/revise/merge/archive 增量操作。成功复核后候选标记 reviewed 并记录是否写入；失败或陈旧结果保持可重试。
+- Momo 当前回合不再调用长期记忆候选工具，也不为单条消息即时启动 MemoryAgent。长期记忆只在手动刷新，或达到前端配置的 `long_term_turns_per_refresh` 已完成回合数时后台审计。
+- `long_term_turns_per_refresh=0` 表示关闭自动长期记忆刷新。Soul 使用独立的前端配置 `soul_turns_per_refresh`，同样支持 `0`；两者不共享计数，业务链路和提示词均不得固定轮数。
+- 达到配置轮数只是一次检查机会，不是写入配额。没有明确长期价值时，MemoryAgent 必须输出空 operations 并推进已复核游标。
+- 只有用户明确要求长期记住的内容、稳定身份或长期偏好、持续有效的重要边界与承诺、关键关系或剧情里程碑，以及多次独立证据支持的稳定模式，才进入长期记忆。普通闲聊、一次性行为、临时情绪和当前 World 细节不写入。
+- MemoryAgent 只执行少量 add/revise/merge/archive 增量操作；写入仍经过旧内容哈希检查与原子投影，陈旧结果不得覆盖用户手工编辑。
 
 ## 服饰、场景与结构化历史
 
@@ -94,7 +94,7 @@
 - `reply_publish` 首包只等待一次完整上下文模型调用。后续能力仍沿用同一请求链，所以 API 请求会携带前序上下文，但不会重新检索、压缩或让另一个模型复核回复。
 - 生图开启时，无持久变化的普通回合通常是 reply_publish、world_no_change、image_skip、turn_complete 四次 Momo 工具调用；需要图片时改为 skill_load、image_request 后再完成。新增耗时发生在文字已经显示之后。生图关闭时不增加生图决策调用。
 - 能力每步按真实 `messages + tools` 估算 token，并最终上报最后一步 `context_usage`。首步上下文预算为能力续跑预留 3000 tokens；达到上限前先压缩最旧完整对话对。
-- 图片导演和 ComfyUI 完全后台；周期 Memory/Soul 刷新按回合计数而非自然日。真实日期与时钟不进入角色语义。
+- 图片导演和 ComfyUI 完全后台；长期记忆不在 Momo 当前回合能力链中。周期 Memory/Soul 刷新分别读取前端配置的独立回合数，而非固定轮数或自然日。真实日期与时钟不进入角色语义。
 
 ## 用户数据、配置与传输
 
@@ -112,7 +112,6 @@
 - 禁止让 Image Director 决定是否生图、改写剧情或重读最新 World。
 - 禁止后端关键词路由、自由 operations、自然语言直接写状态、失败后猜测状态。
 - 禁止每轮运行 Soul 或 Memory 反思；禁止 MemoryAgent 读写 Soul。
-- 禁止将 memory proposal 直接当成已确认长期记忆。
 - 禁止把完整标签表注入提示词。
 
 ## 修改检查

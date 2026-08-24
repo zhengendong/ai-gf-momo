@@ -15,13 +15,11 @@ from ..models.schemas import AgentOutput
 from ..tools.agent_tools import (
     image_skip_tool_schema,
     image_request_tool_schema,
-    memory_propose_tool_schema,
     skill_load_tool_schema,
     turn_complete_tool_schema,
     world_commit_tool_schema,
     world_no_change_tool_schema,
 )
-from .memory_proposals import queue_memory_proposal
 from .world import inspect_world
 
 logger = logging.getLogger(__name__)
@@ -61,8 +59,6 @@ class TurnSession:
     image_reason: str = ""
     image_skill_loaded: bool = False
     image_skipped: bool = False
-    memory_proposal_ids: list[str] = field(default_factory=list)
-    immediate_memory_review: bool = False
     completed: bool = False
     receipts: list[CapabilityReceipt] = field(default_factory=list)
     context_usage: dict[str, Any] | None = None
@@ -93,8 +89,6 @@ class TurnSession:
             "image_skill_loaded": self.image_skill_loaded,
             "image_requested": self.image_requested,
             "image_skipped": self.image_skipped,
-            "memory_proposal_submitted": bool(self.memory_proposal_ids),
-            "allowed_evidence_message_ids": ["current_turn", self.turn_id, self.reply_id],
             "pending_obligations": self.pending_obligations,
         }
 
@@ -105,7 +99,6 @@ class TurnSession:
             "image_skill_loaded": self.image_skill_loaded,
             "image_requested": self.image_requested,
             "image_skipped": self.image_skipped,
-            "memory_proposal_submitted": bool(self.memory_proposal_ids),
             "pending_obligations": self.pending_obligations,
         }
 
@@ -132,11 +125,7 @@ class CapabilityRegistry:
             return [skill_load_tool_schema(), image_skip_tool_schema()]
         if session.image_skill_loaded and not session.image_requested:
             return [image_request_tool_schema()]
-        tools = []
-        if not session.memory_proposal_ids:
-            tools.append(memory_propose_tool_schema())
-        tools.append(turn_complete_tool_schema())
-        return tools
+        return [turn_complete_tool_schema()]
 
     async def execute(
         self,
@@ -215,27 +204,6 @@ class CapabilityRegistry:
                     "state_version": version,
                     "background": True,
                 }
-            elif tool == "memory_propose":
-                evidence = (
-                    f"[用户] {session.user_message}\n"
-                    f"[动作] {session.reply.action}\n"
-                    f"[台词] {session.reply.speech or ''}"
-                )
-                record = queue_memory_proposal(
-                    session.character,
-                    turn_id=session.turn_id,
-                    current_evidence=evidence,
-                    arguments=arguments,
-                    allowed_evidence_ids={"current_turn", session.turn_id, session.reply_id},
-                )
-                session.memory_proposal_ids.append(record["proposal_id"])
-                session.immediate_memory_review = record.get("review") == "immediate"
-                content = {
-                    "queued": True,
-                    "proposal_id": record["proposal_id"],
-                    "review": record.get("review"),
-                    "background": True,
-                }
             elif tool == "turn_complete":
                 if session.pending_obligations:
                     raise ValueError(
@@ -248,7 +216,6 @@ class CapabilityRegistry:
                     "state_version": (session.world_snapshot or {}).get("version"),
                     "background_jobs": {
                         "image": session.image_requested,
-                        "memory": bool(session.memory_proposal_ids),
                         "soul": bool(session.reply.soul_candidate),
                     },
                 }

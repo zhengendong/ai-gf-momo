@@ -68,6 +68,12 @@ async def main():
     assert migrated["long_term_turns_per_refresh"] == 7
     assert migrated["long_term_max_tokens"] == 5000
     assert "long_term_turns_per_condense" not in migrated
+    assert normalize_memory_settings({
+        "long_term_turns_per_refresh": 4,
+    })["long_term_turns_per_refresh"] == 4
+    assert normalize_memory_settings({
+        "long_term_turns_per_refresh": 0,
+    })["long_term_turns_per_refresh"] == 0
 
     _, paragraph_entries = parse_long_term_markdown(
         "# 记忆\n\n## 偏好\n喜欢安静。\n\n## 约定\n下次一起看雨。\n"
@@ -153,6 +159,13 @@ async def main():
             assert prepare_background_update("probe", "long_term") is None
             assert "配置上限：5000 tokens" in llm.calls[0]["user"]
             assert "long_term.md" in llm.calls[0]["system"]
+            for guardrail in (
+                "默认输出空 operations",
+                "未来相隔许多轮",
+                "鸡毛蒜皮",
+                "多次独立且一致的证据",
+            ):
+                assert guardrail in llm.calls[0]["system"]
 
             append_chat_pair("probe", "蓝莓和清淡饮品都是我一直喜欢的。", "我记得。")
             second_plan = prepare_background_update("probe", "long_term")

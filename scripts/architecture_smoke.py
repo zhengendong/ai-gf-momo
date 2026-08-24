@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import tempfile
 import sys
 from pathlib import Path
 
@@ -11,29 +10,23 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from backend.agents.momo import MomoAgent, MomoOutputError
-from backend.config import settings
-from backend.core.memory_proposals import (
-    mark_proposals_reviewed,
-    pending_proposal_evidence,
-    queue_memory_proposal,
-)
 from backend.tools.agent_tools import (
     agent_tool_schemas,
     image_direction_tool_schema,
     image_skip_tool_schema,
     image_request_tool_schema,
-    memory_propose_tool_schema,
     skill_load_tool_schema,
     turn_complete_tool_schema,
     world_commit_tool_schema,
     world_no_change_tool_schema,
     world_projection_tool_schema,
 )
-from scripts.runtime_conversation_probe import CHARACTER, native_tool_message, setup_temp_app
+from scripts.runtime_conversation_probe import native_tool_message
 
 
 def main():
     assert not (ROOT / "backend" / "core" / "agent_loop.py").exists()
+    assert not (ROOT / "backend" / "core" / "memory_proposals.py").exists()
     assert (ROOT / "backend" / "agents" / "world_projector.py").exists()
     assert (ROOT / "backend" / "agents" / "image_director.py").exists()
 
@@ -60,7 +53,6 @@ def main():
     assert image_request_tool_schema()["function"]["name"] == "image_request"
     assert skill_load_tool_schema()["function"]["name"] == "skill_load"
     assert image_skip_tool_schema()["function"]["name"] == "image_skip"
-    assert memory_propose_tool_schema()["function"]["name"] == "memory_propose"
     assert turn_complete_tool_schema()["function"]["name"] == "turn_complete"
 
     long_speech = "我在听。" * 60
@@ -106,33 +98,6 @@ def main():
         assert "亲密或色情剧情" in contract
         assert "拒绝" in contract
     assert "不能改变回复" in director_prompt
-
-    original_base = settings.base_dir
-    try:
-        with tempfile.TemporaryDirectory(prefix="ai_gf_architecture_") as tmp:
-            setup_temp_app(Path(tmp))
-            assert settings.get_character_dir(CHARACTER).exists()
-            proposal = queue_memory_proposal(
-                CHARACTER,
-                turn_id="turn_probe",
-                current_evidence="[用户] 请记住我不喝咖啡。",
-                arguments={
-                    "category": "preference",
-                    "candidate": "用户不喝咖啡",
-                    "basis": "user_explicit",
-                    "evidence_message_ids": ["current_turn"],
-                    "review": "immediate",
-                },
-                allowed_evidence_ids={"current_turn"},
-            )
-            evidence, ids = pending_proposal_evidence(CHARACTER)
-            assert proposal["proposal_id"] in ids and "用户不喝咖啡" in evidence
-            mark_proposals_reviewed(
-                CHARACTER, ids, result={"written": True, "reason": "committed"},
-            )
-            assert pending_proposal_evidence(CHARACTER) == ("", [])
-    finally:
-        settings.base_dir = original_base
 
     print("architecture smoke: ok")
 

@@ -4,7 +4,7 @@
 
 ## 系统边界
 
-项目采用“单一 Momo Agent + Capability Runtime”。普通聊天先用完整动态上下文调用 `reply_publish`，前端立刻显示冻结的 `action/speech`；随后沿用同一供应商原生 assistant/tool 链，动态注册 World、图片、记忆和回合完成能力。能力调用不能改写已经发布的文字。
+项目采用“单一 Momo Agent + Capability Runtime”。普通聊天先用完整动态上下文调用 `reply_publish`，前端立刻显示冻结的 `action/speech`；随后沿用同一供应商原生 assistant/tool 链，动态注册 World、图片和回合完成能力。能力调用不能改写已经发布的文字。
 
 开场和下一幕是 World-first 特例：先建立严格舞台，重新装配最新 World，再进入相同的回复发布与能力续跑。确定性 World reducer、Memory/Soul 审核器和 ComfyUI 都不是第二个剧情决策中心。
 
@@ -14,7 +14,6 @@
 | --- | --- |
 | `backend/agents/momo.py` | 完整上下文角色决策，发布不可修改的 action/speech 与低频 soul_candidate |
 | `backend/core/capability_runtime.py` | 动态能力注册、原生工具链续跑、义务校验与回执 |
-| `backend/core/memory_proposals.py` | 重要长期记忆候选的持久队列、证据绑定与审核状态 |
 | `backend/agents/world_projector.py` | 开场/转场舞台预建立；严格 World 参数的确定性提交边界 |
 | `backend/agents/image_director.py` | 后台根据冻结回复与 World 生成镜头语义 |
 | `backend/core/world.py` | World 校验、版本检查与确定性 reducer |
@@ -41,14 +40,13 @@ flowchart TD
   J --> K{"生图开关开启？"}
   K -->|是且需要图片| SL["skill_load(image_generation)"]
   K -->|是但无需图片| IS["image_skip"]
-  K -->|否| M["可选 memory_propose"]
+  K -->|否| N["turn_complete"]
   SL --> L["image_request"]
-  IS --> M
-  L --> M
-  M --> N["turn_complete"]
+  IS --> N
+  L --> N
   N --> O["state_ready / done；释放角色前台回合"]
   L --> P["后台 Image Director → ImageJob → ComfyUI"]
-  M --> Q["后台或下周期 MemoryAgent 审核"]
+  O --> Q["按前端配置轮数后台运行 MemoryAgent"]
   C --> R{"soul_candidate 非空？"}
   R -->|是| S["后台 SoulAgent 二次审核"]
 ```
@@ -80,7 +78,7 @@ flowchart TD
 
 - World 尚未对账：仅注册 `world_commit/world_no_change`。
 - World 已对账且生图开启、尚未决策：只注册 `skill_load(image_generation)/image_skip`，形成不可省略的显式生图决策。
-- Skill 加载后：只注册 `image_request`；请求完成或明确跳过后，才注册 `memory_propose/turn_complete`。
+- Skill 加载后：只注册 `image_request`；请求完成或明确跳过后，注册 `turn_complete`。
 - `turn_complete` 在仍有阻塞义务时拒绝执行。
 - 每步按真实 `messages + tools` 估算上下文；最后一步通过 `context_usage` 报告。首步压缩预算预留 3000 tokens 给后续原生工具链。能力阶段沿用原上下文是为了维持同一 Agent，不再次检索或重新装配记忆。
 - 工具格式错误只允许修复一次；业务工具错误不猜测，由同一个 Momo 根据 Observation 改参数或改变选择。
@@ -112,13 +110,11 @@ Momo System Prompt 缓存 Agent 协议、Identity 和 Soul；`long_term.md`、�
 
 Soul 延续原来的合适触发体验：普通情绪不反思；只有 `reply_publish.soul_candidate` 非空时才后台即时审核，另保留按已完成回合数触发的低频周期审计。SoulAgent 不参与当前回合，也不改回复、World 或图片。
 
-`memory_propose` 只提交会影响未来互动的明确重要事实，必须携带当前回合证据：
+Momo 当前回合不承担长期记忆候选提交。MemoryAgent 仅在手动刷新，或达到前端配置的 `long_term_turns_per_refresh` 已完成回合数时后台审计新增对话；`0` 表示关闭自动刷新。周期到达只是检查机会，不是写入配额，没有明确长期价值时必须返回空 operations。
 
-- 用户明确要求记住：`basis=user_explicit, review=immediate`，历史落盘后后台审核。
-- 其他稳定候选：`review=next_cycle`，合并进下一次周期 MemoryAgent 审核。
-- 临时情绪、当前服饰场景、一次性动作和普通剧情不提交。
+Soul 的周期审计独立读取前端配置 `soul_turns_per_refresh`，同样支持 `0` 关闭；非空 `soul_candidate` 仍可触发即时二次审核。两项配置互不复用，业务链路和提示词均不固定轮数。
 
-MemoryAgent 仍只执行少量 add/revise/merge/archive 增量操作；候选不是直接写入长期记忆。审核成功后队列记录为 reviewed，并保留结果摘要。
+MemoryAgent 只对会长期影响未来互动的稳定事实执行少量 add/revise/merge/archive 增量操作；普通闲聊、一次性行为、临时情绪和当前 World 细节不进入长期记忆。
 
 ## 状态、历史与兼容边界
 

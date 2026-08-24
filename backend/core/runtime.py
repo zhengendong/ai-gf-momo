@@ -50,7 +50,6 @@ from ..core.capability_runtime import (
     CapabilityRegistry,
     TurnSession,
 )
-from ..core.memory_proposals import mark_proposals_reviewed, pending_proposal_evidence
 from ..core.background_tasks import bg_tasks
 from ..services.llm import LLMServiceError
 from ..services.generation_settings import image_generation_enabled
@@ -583,12 +582,11 @@ class AgentRuntime:
                 reply_call_id=response_result.reply_call_id,
             )
             logger.info(
-                "Runtime capability loop done: character=%s elapsed=%.3fs tools=%s image=%s memory=%s",
+                "Runtime capability loop done: character=%s elapsed=%.3fs tools=%s image=%s",
                 char,
                 time.perf_counter() - capability_started,
                 ",".join(receipt.tool for receipt in turn_session.receipts),
                 turn_session.image_requested,
-                bool(turn_session.memory_proposal_ids),
             )
             if turn_session.context_usage:
                 await self.sender.send_chunk(
@@ -680,15 +678,6 @@ class AgentRuntime:
                 ),
                 character=char,
             )
-            if turn_session.immediate_memory_review:
-                bg_tasks.schedule(
-                    self._async_review_proposed_memory(
-                        session_id,
-                        char,
-                        after_history=history_task,
-                    ),
-                    character=char,
-                )
             self._schedule_context_compression(context_compression_plan)
 
             if interaction_mode == "chat":
@@ -1010,21 +999,6 @@ class AgentRuntime:
                 character=character,
             )
 
-    async def _async_review_proposed_memory(
-        self,
-        session_id: str,
-        character: str,
-        *,
-        after_history: asyncio.Task,
-    ):
-        """Review explicit memory proposals only after their evidence is durable."""
-        try:
-            await after_history
-            result = await self._condense_memory(character, trigger="proposal", target="long_term")
-            await self._notify_memory_updated(session_id, character, result)
-        except Exception as exc:
-            logger.error("Immediate memory proposal review failed for %s: %s", character, exc)
-
     async def _async_append_daily(
         self,
         character: str,
@@ -1171,10 +1145,6 @@ class AgentRuntime:
             if normalized in ("long_term", "all"):
                 lock = self._memory_locks.setdefault(character, asyncio.Lock())
                 async with lock:
-                    proposal_evidence, proposal_ids = await asyncio.to_thread(
-                        pending_proposal_evidence,
-                        character,
-                    )
                     memory_plan = await asyncio.to_thread(
                         prepare_background_update,
                         character,
@@ -1186,28 +1156,15 @@ class AgentRuntime:
                             "reason": "no_new_messages",
                         }
                     else:
-                        source_evidence = memory_plan.evidence
-                        if proposal_evidence:
-                            source_evidence = (
-                                f"{source_evidence}\n\n"
-                                f"## Momo 提交的优先审核候选\n{proposal_evidence}"
-                            )
                         memory_result = await self.memory_agent.condense(
                             character,
-                            source_evidence,
+                            memory_plan.evidence,
                             target="long_term",
                         )
                         memory_result = await self._commit_refresh_result(
                             memory_plan,
                             memory_result,
                         )
-                        if self._background_refresh_completed(memory_result):
-                            await asyncio.to_thread(
-                                mark_proposals_reviewed,
-                                character,
-                                proposal_ids,
-                                result=memory_result,
-                            )
                 self._merge_background_result(
                     result,
                     "long_term",

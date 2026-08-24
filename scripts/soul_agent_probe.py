@@ -137,6 +137,10 @@ async def main():
             assert "## 内在驱动力与矛盾" not in soul
             assert "Soul 不是记忆仓库" in llm.system
             assert "不得使用数组" in llm.system
+            assert "维护现状是默认选择" in llm.system
+            assert "一次同意、拒绝" in llm.system
+            assert "不得顺手统一文风" in llm.system
+            assert "candidate 只是 Momo 发出的变化警报" in llm.system
             assert "候选（只作线索" in llm.user
             assert long_term_path.read_text(encoding="utf-8").startswith("# 长期记忆")
             assert identity_path.read_text(encoding="utf-8").startswith("探针珍视自主")
@@ -155,6 +159,13 @@ async def main():
             assert bump_turn_and_due_targets("probe") == []
             assert bump_turn_and_due_targets("probe") == []
             assert bump_turn_and_due_targets("probe") == ["soul"]
+
+            refresh_prompt_llm = FakeSoulLLM({"should_update": False})
+            await SoulAgent(refresh_prompt_llm).refresh(
+                "probe",
+                "### 用户\n只是普通聊天。\n\n### 角色\n嗯。",
+            )
+            assert "达到刷新轮数只表示检查一次" in refresh_prompt_llm.system
 
             rejected = await SoulAgent(
                 FakeSoulLLM({"should_update": False})

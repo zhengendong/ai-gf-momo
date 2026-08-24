@@ -204,31 +204,6 @@ def image_skip_tool_schema() -> dict:
     )
 
 
-def memory_propose_tool_schema() -> dict:
-    return _function(
-        "memory_propose",
-        "仅为明确且会影响未来互动的重要长期事实提交审核候选；临时情绪、当前服饰场景和普通剧情不得提交。",
-        {
-            "type": "object",
-            "properties": {
-                "category": {"type": "string", "enum": [
-                    "user_profile", "preference", "boundary", "commitment",
-                    "relationship_milestone", "stable_experience", "recurring_pattern",
-                ]},
-                "candidate": {"type": "string", "minLength": 1, "maxLength": 500},
-                "basis": {"type": "string", "enum": ["user_explicit", "agent_inferred"]},
-                "evidence_message_ids": {
-                    "type": "array", "items": {"type": "string", "minLength": 1},
-                    "minItems": 1, "maxItems": 6, "uniqueItems": True,
-                },
-                "review": {"type": "string", "enum": ["immediate", "next_cycle"]},
-            },
-            "required": ["category", "candidate", "basis", "evidence_message_ids", "review"],
-            "additionalProperties": False,
-        },
-    )
-
-
 def turn_complete_tool_schema() -> dict:
     return _function(
         "turn_complete",
