@@ -1,4 +1,4 @@
-"""Offline probe for immutable reply followed by repairable World projection."""
+"""Offline probe for immutable reply followed by repairable capabilities."""
 
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ from scripts.runtime_conversation_probe import (
 async def main():
     original_base = settings.base_dir
     try:
-        with tempfile.TemporaryDirectory(prefix="ai_gf_staged_turn_") as tmp:
+        with tempfile.TemporaryDirectory(prefix="ai_gf_capability_turn_") as tmp:
             root = Path(tmp)
             setup_temp_app(root)
             config_path = root / "config" / "settings.json"
@@ -33,29 +33,33 @@ async def main():
 
             before = read_state_snapshot(CHARACTER)
             llm = FakeLLM([
-                {"tool": "turn_respond", "arguments": {
+                {"tool": "reply_publish", "arguments": {
                     "action": "她仍坐在床边，指尖轻轻理了理裙摆。",
                     "speech": "我在听，你继续说。",
-                    "image_intent": False,
                     "soul_candidate": None,
                     "persist_context": True,
                 }},
-                # First projection is invalid and must be repaired without
+                # First World call is invalid and must be repaired without
                 # regenerating or changing the already delivered reply.
-                {"tool": "world_project", "arguments": {
-                    "expected_version": 99, "wardrobe": None, "scene": None,
+                {"tool": "world_commit", "arguments": {
+                    "expected_version": 99,
+                    "wardrobe": {
+                        "upper": [{"id": "top", "category": "outerwear", "tag": "white_shirt"}],
+                        "lower": [{"id": "skirt", "category": "outerwear", "tag": "black_pleated_skirt"}],
+                        "legwear": [], "footwear": [], "accessories": [],
+                    },
+                    "scene": None,
                 }},
-                {"tool": "world_project", "arguments": {
-                    "expected_version": 0, "wardrobe": None, "scene": None,
-                }},
+                {"tool": "world_no_change", "arguments": {"expected_version": 0}},
+                {"tool": "turn_complete", "arguments": {}},
             ])
             sender = CapturingSender()
             runtime = AgentRuntime(llm, FakeComfy(), sender)
-            await runtime.handle_message("staged_turn", CHARACTER, "我想继续聊聊")
+            await runtime.handle_message("capability_turn", CHARACTER, "我想继续聊聊")
 
             assert read_state_snapshot(CHARACTER) == before
-            assert [call["tools"][0]["function"]["name"] for call in llm.calls] == [
-                "turn_respond", "world_project", "world_project",
+            assert [call["returned_tool"] for call in llm.calls] == [
+                "reply_publish", "world_commit", "world_no_change", "turn_complete",
             ]
             replies = [chunk for chunk in sender.chunks if chunk.type == "reply"]
             assert len(replies) == 1

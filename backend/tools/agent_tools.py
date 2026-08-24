@@ -1,4 +1,4 @@
-"""Strict native schemas for the staged turn pipeline."""
+"""Strict native schemas for reply publication and runtime capabilities."""
 
 from __future__ import annotations
 
@@ -63,34 +63,27 @@ def scene_projection_schema() -> dict:
     }
 
 
-def momo_response_tool_schema(
-    *, image_generation_enabled: bool, interaction_mode: str = "chat",
-) -> dict:
+def momo_response_tool_schema(*, interaction_mode: str = "chat") -> dict:
     action_limit = 360 if (
         interaction_mode.startswith("initial_scene") or interaction_mode == "scene_transition"
     ) else 160
     speech_schema = (
-        {"type": ["string", "null"], "maxLength": 180}
+        {"type": ["string", "null"]}
         if interaction_mode == "initial_scene_player_first"
-        else {"type": "string", "minLength": 1, "maxLength": 180}
-    )
-    image_schema = (
-        {"type": "boolean"} if image_generation_enabled
-        else {"type": "boolean", "enum": [False]}
+        else {"type": "string", "minLength": 1}
     )
     return _function(
-        "turn_respond",
-        "提交本轮不可修改的动作、核心台词和是否生图的决定。此步骤不更新 World，也不生成图片提示词。",
+        "reply_publish",
+        "立即发布本轮不可修改的动作和自然台词。发布后仍可继续调用 World、图片或记忆能力。",
         {
             "type": "object",
             "properties": {
                 "action": {"type": "string", "minLength": 1, "maxLength": action_limit},
                 "speech": speech_schema,
-                "image_intent": image_schema,
                 "soul_candidate": {"type": ["string", "null"]},
                 "persist_context": {"type": "boolean"},
             },
-            "required": ["action", "speech", "image_intent", "soul_candidate", "persist_context"],
+            "required": ["action", "speech", "soul_candidate", "persist_context"],
             "additionalProperties": False,
         },
     )
@@ -118,6 +111,89 @@ def world_projection_tool_schema(*, initializing: bool, establishment: bool = Fa
             "required": ["expected_version", "wardrobe", "scene"],
             "additionalProperties": False,
         },
+    )
+
+
+def world_commit_tool_schema() -> dict:
+    wardrobe = wardrobe_projection_schema()
+    wardrobe["type"] = ["object", "null"]
+    scene = scene_projection_schema()
+    scene["type"] = ["object", "null"]
+    return _function(
+        "world_commit",
+        "对账已发布回复中明确完成的持久服饰或场景变化；没有变化时应调用 world_no_change。",
+        {
+            "type": "object",
+            "properties": {
+                "expected_version": {"type": "integer", "minimum": 0},
+                "wardrobe": wardrobe,
+                "scene": scene,
+            },
+            "required": ["expected_version", "wardrobe", "scene"],
+            "additionalProperties": False,
+        },
+    )
+
+
+def world_no_change_tool_schema() -> dict:
+    return _function(
+        "world_no_change",
+        "明确确认已发布回复没有完成任何持久服饰、故事时间、地点或可视环境变化。",
+        {
+            "type": "object",
+            "properties": {"expected_version": {"type": "integer", "minimum": 0}},
+            "required": ["expected_version"],
+            "additionalProperties": False,
+        },
+    )
+
+
+def image_request_tool_schema() -> dict:
+    return _function(
+        "image_request",
+        "请求把已发布回复与已对账 World 交给后台图片导演。只表达交付图片的决定，不生成提示词。",
+        {
+            "type": "object",
+            "properties": {
+                "state_version": {"type": "integer", "minimum": 0},
+                "reason": {"type": "string", "minLength": 1, "maxLength": 200},
+            },
+            "required": ["state_version", "reason"],
+            "additionalProperties": False,
+        },
+    )
+
+
+def memory_propose_tool_schema() -> dict:
+    return _function(
+        "memory_propose",
+        "仅为明确且会影响未来互动的重要长期事实提交审核候选；临时情绪、当前服饰场景和普通剧情不得提交。",
+        {
+            "type": "object",
+            "properties": {
+                "category": {"type": "string", "enum": [
+                    "user_profile", "preference", "boundary", "commitment",
+                    "relationship_milestone", "stable_experience", "recurring_pattern",
+                ]},
+                "candidate": {"type": "string", "minLength": 1, "maxLength": 500},
+                "basis": {"type": "string", "enum": ["user_explicit", "agent_inferred"]},
+                "evidence_message_ids": {
+                    "type": "array", "items": {"type": "string", "minLength": 1},
+                    "minItems": 1, "maxItems": 6, "uniqueItems": True,
+                },
+                "review": {"type": "string", "enum": ["immediate", "next_cycle"]},
+            },
+            "required": ["category", "candidate", "basis", "evidence_message_ids", "review"],
+            "additionalProperties": False,
+        },
+    )
+
+
+def turn_complete_tool_schema() -> dict:
+    return _function(
+        "turn_complete",
+        "在所有前台回合义务已完成后结束能力循环。图片、Soul 和 Memory 后台任务不阻塞完成。",
+        {"type": "object", "properties": {}, "additionalProperties": False},
     )
 
 
@@ -157,13 +233,6 @@ def image_direction_tool_schema() -> dict:
     )
 
 
-def agent_tool_schemas(
-    active_skills=None, *, initializing: bool = False,
-    interaction_mode: str = "chat", image_generation_enabled: bool = True,
-) -> list[dict]:
+def agent_tool_schemas(*, interaction_mode: str = "chat") -> list[dict]:
     """Return the sole first-stage response schema used for context estimation."""
-    _ = active_skills, initializing
-    return [deepcopy(momo_response_tool_schema(
-        image_generation_enabled=image_generation_enabled,
-        interaction_mode=interaction_mode,
-    ))]
+    return [deepcopy(momo_response_tool_schema(interaction_mode=interaction_mode))]

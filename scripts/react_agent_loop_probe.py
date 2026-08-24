@@ -1,4 +1,4 @@
-"""Probe the replacement for the retired ReAct loop: one immutable Momo response."""
+"""Probe immutable reply publication and one native format repair."""
 
 from __future__ import annotations
 
@@ -23,10 +23,9 @@ async def main():
             setup_temp_app(Path(tmp))
             llm = FakeLLM([
                 {"tool": "wrong_tool", "arguments": {}},
-                {"tool": "turn_respond", "arguments": {
+                {"tool": "reply_publish", "arguments": {
                     "action": "她把手中的书轻轻合上，侧过身面向你。",
                     "speech": "好，我认真听你说。",
-                    "image_intent": False,
                     "soul_candidate": None,
                     "persist_context": True,
                 }},
@@ -35,14 +34,14 @@ async def main():
                 character=CHARACTER,
                 prompt="测试上下文",
                 interaction_mode="chat",
-                image_generation_enabled=False,
             )
             assert result.output.speech == "好，我认真听你说。"
             assert len(llm.calls) == 2
             schema = llm.calls[-1]["tools"][0]["function"]["parameters"]
-            assert schema["properties"]["image_intent"]["enum"] == [False]
+            assert "image_intent" not in schema["properties"]
+            assert "maxLength" not in schema["properties"]["speech"]
             assert result.context_usage["estimated"] is True
-            print("staged response probe: ok")
+            print("reply publication probe: ok")
     finally:
         settings.base_dir = original_base
 

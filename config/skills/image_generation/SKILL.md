@@ -1,6 +1,6 @@
 # Image Generation Skill
 
-本能力只在 Momo 已将 `image_intent` 决定为 `true`、且 World 投影成功后，由专用 Image Director 使用。
+本能力只在同一个 Momo 发布回复、完成 World 对账并调用 `image_request` 后，由后台 Image Director 使用。
 
 输入是不可修改的 `action`、`speech` 和创建时冻结的最终 World。只设计这一张图片的镜头语义：
 

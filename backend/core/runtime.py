@@ -45,6 +45,12 @@ from ..core.memory_policy import (
     reset_condense_counter,
 )
 from ..core.compressor import estimate_tokens
+from ..core.capability_runtime import (
+    CapabilityAgent,
+    CapabilityRegistry,
+    TurnSession,
+)
+from ..core.memory_proposals import mark_proposals_reviewed, pending_proposal_evidence
 from ..core.background_tasks import bg_tasks
 from ..services.llm import LLMServiceError
 from ..services.generation_settings import image_generation_enabled
@@ -55,6 +61,7 @@ from ..tools.agent_tools import agent_tool_schemas, world_projection_tool_schema
 logger = logging.getLogger(__name__)
 
 MAX_HISTORY_TURNS = 20
+CAPABILITY_CONTEXT_RESERVE_TOKENS = 3000
 
 SCENE_TRANSITION_BASE = (
     "根据当前剧情、人物关系和已经发生的事件，自然推进到合理的下一幕。"
@@ -80,8 +87,6 @@ def estimate_initial_context_tokens(
     system_prompt: str,
     prepared_prompt: str,
     interaction_mode: str,
-    *,
-    image_generation_enabled: bool = True,
 ) -> int:
     """Estimate the complete first Momo request, including native tool schemas."""
     establishes_world_first = (
@@ -96,7 +101,6 @@ def estimate_initial_context_tokens(
         if establishes_world_first
         else agent_tool_schemas(
             interaction_mode=interaction_mode,
-            image_generation_enabled=image_generation_enabled,
         )
     )
     request_text = json.dumps(
@@ -180,6 +184,8 @@ class AgentRuntime:
         self.sender = sender
         self.momo_agent = MomoAgent(llm_service)
         self.world_projector = WorldProjector(llm_service)
+        self.capability_registry = CapabilityRegistry(self.world_projector)
+        self.capability_agent = CapabilityAgent(llm_service, self.capability_registry)
         self.image_director = ImageDirector(llm_service)
         self.memory_agent = MemoryAgent(llm_service)
         self.soul_agent = SoulAgent(llm_service)
@@ -282,7 +288,7 @@ class AgentRuntime:
         mode: str = "auto",
         concept: str = "",
     ):
-        """Advance the story through the same staged turn pipeline as chat."""
+        """Advance the story through the same capability runtime as chat."""
         instruction = build_scene_transition_instruction(mode, concept)
         lock = self._character_locks.setdefault(character, asyncio.Lock())
         async with lock:
@@ -359,8 +365,7 @@ class AgentRuntime:
                 system_prompt,
                 fixed_prompt,
                 interaction_mode,
-                image_generation_enabled=turn_image_generation_enabled,
-            )
+            ) + CAPABILITY_CONTEXT_RESERVE_TOKENS
 
             context_compression_plan = None
             fallback_chat_history = None
@@ -482,15 +487,13 @@ class AgentRuntime:
                 character=char,
                 interaction_mode=interaction_mode,
                 prompt=prepared_prompt,
-                image_generation_enabled=turn_image_generation_enabled,
             )
             output = response_result.output
             context_usage = response_result.context_usage
             logger.info(
-                "Runtime reply ready: character=%s elapsed=%.3fs image_intent=%s context=%s/%s",
+                "Runtime reply ready: character=%s elapsed=%.3fs context=%s/%s",
                 char,
                 time.perf_counter() - llm_started,
-                output.image_intent,
                 context_usage.get("used_tokens", 0),
                 context_usage.get("max_tokens", 0),
             )
@@ -547,84 +550,75 @@ class AgentRuntime:
                 )
                 return
 
-            if establishes_world_first:
+            stage = "capability_loop"
+            await self.sender.send_chunk(
+                session_id,
+                StreamChunk(
+                    type="turn_stage",
+                    content=json.dumps({
+                        "phase": "world_sync" if not establishes_world_first else "capability",
+                        "label": (
+                            "回复已显示，正在对账剧情状态..."
+                            if not establishes_world_first
+                            else "回复已显示，正在完成可选能力..."
+                        ),
+                        "blocking": True,
+                    }, ensure_ascii=False),
+                ),
+                character=char,
+            )
+            capability_started = time.perf_counter()
+            turn_session = TurnSession(
+                character=char,
+                interaction_mode=interaction_mode,
+                user_message=persisted_user_message or content,
+                reply=output,
+                image_enabled=turn_image_generation_enabled,
+                world_reconciled=establishes_world_first,
+                world_snapshot=(projection.state_snapshot if projection else None),
+            )
+            turn_session = await self.capability_agent.run(
+                turn_session,
+                messages=response_result.messages,
+                reply_call_id=response_result.reply_call_id,
+            )
+            logger.info(
+                "Runtime capability loop done: character=%s elapsed=%.3fs tools=%s image=%s memory=%s",
+                char,
+                time.perf_counter() - capability_started,
+                ",".join(receipt.tool for receipt in turn_session.receipts),
+                turn_session.image_requested,
+                bool(turn_session.memory_proposal_ids),
+            )
+            if turn_session.context_usage:
                 await self.sender.send_chunk(
                     session_id,
-                    StreamChunk(type="status_update", content="回复已生成，场景状态已同步。"),
+                    StreamChunk(
+                        type="context_usage",
+                        content=json.dumps(turn_session.context_usage, ensure_ascii=False),
+                    ),
+                    character=char,
+                )
+            if int((turn_session.world_snapshot or {}).get("version") or 0) != int(
+                turn_opening_snapshot.get("version") or 0
+            ):
+                await self.push_current_state(session_id, char)
+
+            if turn_session.image_requested:
+                bg_tasks.schedule(
+                    self._async_image_capability(
+                        session_id,
+                        char,
+                        output.action,
+                        output.speech,
+                        turn_session.world_snapshot or capture_state_snapshot(char),
+                    ),
                     character=char,
                 )
             else:
-                stage = "world_projection"
                 await self.sender.send_chunk(
                     session_id,
-                    StreamChunk(type="status_update", content="回复已生成，正在同步剧情状态..."),
-                    character=char,
-                )
-                projection_started = time.perf_counter()
-                projection = await self.world_projector.project_and_commit(
-                    character=char,
-                    action=output.action,
-                    speech=output.speech,
-                    interaction_mode=interaction_mode,
-                )
-                logger.info(
-                    "Runtime World projection done: character=%s elapsed=%.3fs changed=%s version=%s",
-                    char,
-                    time.perf_counter() - projection_started,
-                    projection.changed,
-                    projection.state_snapshot.get("version"),
-                )
-                if projection.changed:
-                    await self.push_current_state(session_id, char)
-                await self.sender.send_chunk(
-                    session_id,
-                    StreamChunk(type="status_update", content="剧情状态已同步。"),
-                    character=char,
-                )
-
-            image_job = None
-            image_direction_failed = False
-            if output.image_intent and turn_image_generation_enabled:
-                stage = "image_direction"
-                await self.sender.send_chunk(
-                    session_id,
-                    StreamChunk(type="image_status", content="directing"),
-                    character=char,
-                )
-                direction_started = time.perf_counter()
-                try:
-                    image_job = await self.image_director.create_job(
-                        character=char,
-                        action=output.action,
-                        speech=output.speech,
-                        state_snapshot=projection.state_snapshot,
-                    )
-                    logger.info(
-                        "Runtime image direction done: character=%s elapsed=%.3fs",
-                        char,
-                        time.perf_counter() - direction_started,
-                    )
-                except ImageDirectionError as exc:
-                    image_direction_failed = True
-                    logger.error("Image direction abandoned for %s: %s", char, exc)
-                    await self.sender.send_chunk(
-                        session_id,
-                        StreamChunk(type="image_status", content="error"),
-                        character=char,
-                    )
-                    await self.sender.send_chunk(
-                        session_id,
-                        StreamChunk(type="status_update", content="回复与剧情状态已完成，但画面设计失败。"),
-                        character=char,
-                    )
-                    image_job = None
-
-            # Submit the image task before low-priority persistence and memory
-            # work. The image task itself remains asynchronous and can run
-            # while ComfyUI is generating.
-            if image_job:
-                bg_tasks.schedule(
-                    self.image_pipeline.generate_job(session_id, image_job),
+                    StreamChunk(type="image_status", content="done"),
                     character=char,
                 )
 
@@ -651,7 +645,7 @@ class AgentRuntime:
                     char,
                     persisted_user_text,
                     output.reply_text,
-                    image_job.render_intent if image_job else None,
+                    None,
                     interaction_mode=interaction_mode,
                 ),
                 character=char,
@@ -686,13 +680,16 @@ class AgentRuntime:
                 ),
                 character=char,
             )
-            self._schedule_context_compression(context_compression_plan)
-            if not image_job and not image_direction_failed:
-                await self.sender.send_chunk(
-                    session_id,
-                    StreamChunk(type="image_status", content="done"),
+            if turn_session.immediate_memory_review:
+                bg_tasks.schedule(
+                    self._async_review_proposed_memory(
+                        session_id,
+                        char,
+                        after_history=history_task,
+                    ),
                     character=char,
                 )
+            self._schedule_context_compression(context_compression_plan)
 
             if interaction_mode == "chat":
                 history.append(f"{user_label}：{content}")
@@ -700,6 +697,25 @@ class AgentRuntime:
                 history.append(f"{user_label}：{persisted_user_message}")
             history.append(f"{char_name}：{output.reply_text}")
             self.chat_history_buffer[buffer_key] = history[-MAX_HISTORY_TURNS:]
+
+            # Chat history is part of the next turn's authoritative context,
+            # not a low-priority memory reflection. Keep the reply fast, then
+            # make this small write durable before releasing the character.
+            stage = "history_persistence"
+            await history_task
+
+            await self.sender.send_chunk(
+                session_id,
+                StreamChunk(
+                    type="turn_stage",
+                    content=json.dumps({
+                        "phase": "state_ready",
+                        "label": "回复与剧情状态已完成；后台任务将继续运行。",
+                        "blocking": False,
+                    }, ensure_ascii=False),
+                ),
+                character=char,
+            )
 
             await self.sender.send_chunk(
                 session_id,
@@ -739,13 +755,14 @@ class AgentRuntime:
                     if interaction_mode.startswith("initial_scene")
                     else "下一幕构建失败，World 已恢复到转场前状态；请重试。"
                 ),
+                "capability_loop": "回复已显示，但能力编排未安全完成；请重试本轮剧情操作。",
+                "history_persistence": "回复与剧情状态已完成，但聊天记录保存失败；请先重试或检查存储。",
                 "momo_response": (
                     self._initial_scene_error_message(e)
                     if interaction_mode.startswith("initial_scene")
                     else self._momo_error_message(e)
                 ),
                 "reply_delivery": "本轮回复发送失败，请重新发送。",
-                "world_projection": "回复已显示，但剧情状态同步失败；本轮没有写入历史或启动生图。",
                 "image_direction": "回复与剧情状态已经完成，但本轮画面设计失败。",
             }
             await self._send_turn_error(
@@ -948,6 +965,58 @@ class AgentRuntime:
         except Exception as e:
             logger.error("Soul candidate processing failed for %s: %s", character, e)
 
+    async def _async_image_capability(
+        self,
+        session_id: str,
+        character: str,
+        action: str,
+        speech: str | None,
+        state_snapshot: dict,
+    ):
+        """Run image direction and ComfyUI entirely after state_ready."""
+        try:
+            await self.sender.send_chunk(
+                session_id,
+                StreamChunk(type="image_status", content="directing"),
+                character=character,
+            )
+            image_job = await self.image_director.create_job(
+                character=character,
+                action=action,
+                speech=speech,
+                state_snapshot=state_snapshot,
+            )
+            await self.image_pipeline.generate_job(session_id, image_job)
+        except ImageDirectionError as exc:
+            logger.error("Background image direction failed for %s: %s", character, exc)
+            await self.sender.send_chunk(
+                session_id,
+                StreamChunk(type="image_status", content="error"),
+                character=character,
+            )
+        except Exception as exc:
+            logger.error("Background image capability failed for %s: %s", character, exc)
+            await self.sender.send_chunk(
+                session_id,
+                StreamChunk(type="image_status", content="error"),
+                character=character,
+            )
+
+    async def _async_review_proposed_memory(
+        self,
+        session_id: str,
+        character: str,
+        *,
+        after_history: asyncio.Task,
+    ):
+        """Review explicit memory proposals only after their evidence is durable."""
+        try:
+            await after_history
+            result = await self._condense_memory(character, trigger="proposal", target="long_term")
+            await self._notify_memory_updated(session_id, character, result)
+        except Exception as exc:
+            logger.error("Immediate memory proposal review failed for %s: %s", character, exc)
+
     async def _async_append_daily(
         self,
         character: str,
@@ -1094,6 +1163,10 @@ class AgentRuntime:
             if normalized in ("long_term", "all"):
                 lock = self._memory_locks.setdefault(character, asyncio.Lock())
                 async with lock:
+                    proposal_evidence, proposal_ids = await asyncio.to_thread(
+                        pending_proposal_evidence,
+                        character,
+                    )
                     memory_plan = await asyncio.to_thread(
                         prepare_background_update,
                         character,
@@ -1105,15 +1178,28 @@ class AgentRuntime:
                             "reason": "no_new_messages",
                         }
                     else:
+                        source_evidence = memory_plan.evidence
+                        if proposal_evidence:
+                            source_evidence = (
+                                f"{source_evidence}\n\n"
+                                f"## Momo 提交的优先审核候选\n{proposal_evidence}"
+                            )
                         memory_result = await self.memory_agent.condense(
                             character,
-                            memory_plan.evidence,
+                            source_evidence,
                             target="long_term",
                         )
                         memory_result = await self._commit_refresh_result(
                             memory_plan,
                             memory_result,
                         )
+                        if self._background_refresh_completed(memory_result):
+                            await asyncio.to_thread(
+                                mark_proposals_reviewed,
+                                character,
+                                proposal_ids,
+                                result=memory_result,
+                            )
                 self._merge_background_result(
                     result,
                     "long_term",

@@ -65,7 +65,7 @@ import SceneTransitionPanel from './components/SceneTransitionPanel.vue'
 
 const {
   isConnected, messages, lastMessage,
-  imageStatus, statusUpdate, characterState, contextUsage,
+  imageStatus, statusUpdate, characterState, contextUsage, turnStage,
   sendMessage, refreshMemory, syncCharacter, loadHistory,
 } = useWebSocket()
 
@@ -145,6 +145,12 @@ async function onToggleImageGeneration(enabled) {
 
 watch(lastMessage, (msg) => {
   if (msg?.type === 'done') isLoading.value = false
+})
+
+watch(turnStage, (stage) => {
+  if (stage?.phase === 'state_ready' && stage?.blocking === false) {
+    isLoading.value = false
+  }
 })
 
 watch(messages, () => {

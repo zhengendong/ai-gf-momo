@@ -1,4 +1,4 @@
-"""Exercise reply-first staged conversation with isolated fakes."""
+"""Exercise reply-first capability runtime with isolated fakes."""
 
 from __future__ import annotations
 
@@ -33,10 +33,11 @@ class FakeLLM:
         if not self.replies:
             raise RuntimeError("FakeLLM has no more replies")
         item = self.replies.pop(0)
+        self.calls[-1]["returned_tool"] = item["tool"]
         return native_tool_message(item)
 
     async def chat_prompt(self, system: str, user: str, **kwargs) -> str:
-        raise AssertionError("staged runtime probe did not expect a text completion")
+        raise AssertionError("capability runtime probe did not expect a text completion")
 
 
 def native_tool_message(action: dict) -> dict:
@@ -85,7 +86,7 @@ def write(path: Path, content: str):
 def setup_temp_app(root: Path):
     settings.base_dir = root
     for name in (
-        "agent.md", "world_projector.md", "world_establisher.md",
+        "agent.md", "world_establisher.md",
         "image_prompting_agent.md",
     ):
         write(root / "config" / name, (ROOT / "config" / name).read_text(encoding="utf-8"))
@@ -137,18 +138,17 @@ def setup_temp_app(root: Path):
 async def main():
     original_base = settings.base_dir
     try:
-        with tempfile.TemporaryDirectory(prefix="ai_gf_staged_runtime_") as tmp:
+        with tempfile.TemporaryDirectory(prefix="ai_gf_capability_runtime_") as tmp:
             root = Path(tmp)
             setup_temp_app(root)
             llm = FakeLLM([
-                {"tool": "turn_respond", "arguments": {
+                {"tool": "reply_publish", "arguments": {
                     "action": "她把黑色小皮鞋脱到床边，穿着白色长袜坐下。",
-                    "speech": "现在可以看了吗？",
-                    "image_intent": True,
+                    "speech": "现在可以看了吗？你刚才不是一直催我嘛，我已经照你说的坐好了，不过你得先答应我，不许故意笑话我，也不许拿这件事一直逗我。",
                     "soul_candidate": None,
                     "persist_context": True,
                 }},
-                {"tool": "world_project", "arguments": {
+                {"tool": "world_commit", "arguments": {
                     "expected_version": 0,
                     "wardrobe": {
                         "upper": [{"id": "top", "category": "outerwear", "tag": "white_shirt"}],
@@ -159,6 +159,11 @@ async def main():
                     },
                     "scene": None,
                 }},
+                {"tool": "image_request", "arguments": {
+                    "state_version": 1,
+                    "reason": "用户明确要求看见脱鞋后坐在床边的角色",
+                }},
+                {"tool": "turn_complete", "arguments": {}},
                 {"tool": "image_direct", "arguments": {
                     "render_intent": "展示脱鞋后坐在床边的当前画面",
                     "camera": {"view": "foot_focus", "angle": "front_view", "pov": True},
@@ -175,21 +180,22 @@ async def main():
             types = [chunk.type for chunk in sender.chunks]
             assert types.index("reply") < types.index("state_update")
             assert types.index("reply") < types.index("image_status")
-            assert len(llm.calls) == 3
-            assert [call["tools"][0]["function"]["name"] for call in llm.calls] == [
-                "turn_respond", "world_project", "image_direct",
+            assert len(llm.calls) == 5
+            assert [call["returned_tool"] for call in llm.calls] == [
+                "reply_publish", "world_commit", "image_request", "turn_complete", "image_direct",
             ]
             first_request = json.dumps(llm.calls[0]["messages"], ensure_ascii=False)
-            world_request = json.dumps(llm.calls[1]["messages"], ensure_ascii=False)
-            image_request = json.dumps(llm.calls[2]["messages"], ensure_ascii=False)
+            capability_request = json.dumps(llm.calls[1]["messages"], ensure_ascii=False)
+            image_request = json.dumps(llm.calls[4]["messages"], ensure_ascii=False)
             assert "动态长期记忆探针" in first_request
-            assert "动态长期记忆探针" not in world_request
+            assert "动态长期记忆探针" in capability_request
+            assert "reply_publish" in capability_request
             assert "动态长期记忆探针" not in image_request
             assert "black_mary_jane_shoes" not in read_status(CHARACTER)
             history = read_chat_history(CHARACTER)
             assistant = next(item for item in history if item.get("role") == "assistant" and item.get("type") == "reply")
             assert assistant["action"].startswith("她把黑色小皮鞋脱到床边")
-            assert assistant["speech"] == "现在可以看了吗？"
+            assert assistant["speech"].startswith("现在可以看了吗？")
             assert any(chunk.type == "image" for chunk in sender.chunks)
             print("runtime conversation probe: ok")
     finally:

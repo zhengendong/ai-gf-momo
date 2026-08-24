@@ -1,4 +1,4 @@
-"""The sole narrative decision maker for a staged role-play turn."""
+"""The sole narrative decision maker for one reply-first capability turn."""
 
 from __future__ import annotations
 
@@ -19,7 +19,6 @@ from ..utils.helpers import read_markdown
 
 logger = logging.getLogger(__name__)
 MAX_ACTION_CHARS = 160
-MAX_SPEECH_CHARS = 180
 
 
 def _looks_like_policy_refusal(text: str) -> bool:
@@ -48,10 +47,12 @@ class MomoOutputError(ValueError):
 class MomoResponseResult:
     output: AgentOutput
     context_usage: dict[str, Any]
+    messages: list[dict[str, Any]]
+    reply_call_id: str
 
 
 class MomoAgent:
-    """Generate action, speech and image intent once from the full context."""
+    """Publish the immutable reply that starts one continuous Momo tool chain."""
 
     def __init__(self, llm_client):
         self.llm = llm_client
@@ -109,12 +110,8 @@ class MomoAgent:
         character: str,
         prompt: str,
         interaction_mode: str = "chat",
-        image_generation_enabled: bool = True,
     ) -> MomoResponseResult:
-        tool = momo_response_tool_schema(
-            image_generation_enabled=image_generation_enabled,
-            interaction_mode=interaction_mode,
-        )
+        tool = momo_response_tool_schema(interaction_mode=interaction_mode)
         messages = [
             {"role": "system", "content": self.system_prompt(character)},
             {"role": "user", "content": prompt},
@@ -128,22 +125,29 @@ class MomoAgent:
                     "role": "user",
                     "content": (
                         f"# 协议修复\n上次输出无效：{last_error}。"
-                        "保持同一角色决定，只调用 turn_respond，并严格提交所需字段。"
+                        "保持同一角色决定，只调用 reply_publish，并严格提交所需字段。"
                     ),
                 })
             message = await self.llm.tool_call(
                 messages=request_messages,
                 tools=[tool],
                 temperature=0.3 if attempt else None,
-                max_tokens=1200,
+                max_tokens=2048,
             )
             try:
                 output = self._parse_response(
                     message,
                     interaction_mode=interaction_mode,
-                    image_generation_enabled=image_generation_enabled,
                 )
-                return MomoResponseResult(output=output, context_usage=usage)
+                call_id = str(message["tool_calls"][0].get("id") or "").strip()
+                if not call_id:
+                    raise MomoOutputError("output_format_invalid", "reply_publish call id is missing")
+                return MomoResponseResult(
+                    output=output,
+                    context_usage=usage,
+                    messages=[*request_messages, message],
+                    reply_call_id=call_id,
+                )
             except MomoOutputError as exc:
                 last_error = exc
                 logger.warning("Momo response parse failed (attempt=%s): %s", attempt + 1, exc)
@@ -174,28 +178,27 @@ class MomoAgent:
         message: dict,
         *,
         interaction_mode: str,
-        image_generation_enabled: bool,
     ) -> AgentOutput:
         if not isinstance(message, dict):
             raise MomoOutputError("output_format_invalid", "model message must be an object")
         calls = message.get("tool_calls")
         if not isinstance(calls, list) or len(calls) != 1:
             code = "content_blocked" if _looks_like_policy_refusal(message.get("content")) else "output_format_invalid"
-            raise MomoOutputError(code, "model must call turn_respond exactly once")
+            raise MomoOutputError(code, "model must call reply_publish exactly once")
         function = calls[0].get("function") if isinstance(calls[0], dict) else None
-        if not isinstance(function, dict) or function.get("name") != "turn_respond":
+        if not isinstance(function, dict) or function.get("name") != "reply_publish":
             raise MomoOutputError("output_format_invalid", "unexpected response tool")
         arguments = function.get("arguments")
         if isinstance(arguments, str):
             try:
                 arguments = json.loads(arguments)
             except json.JSONDecodeError as exc:
-                raise MomoOutputError("output_format_invalid", "turn_respond arguments are invalid JSON") from exc
+                raise MomoOutputError("output_format_invalid", "reply_publish arguments are invalid JSON") from exc
         if not isinstance(arguments, dict):
-            raise MomoOutputError("output_format_invalid", "turn_respond arguments must be an object")
-        expected = {"action", "speech", "image_intent", "soul_candidate", "persist_context"}
+            raise MomoOutputError("output_format_invalid", "reply_publish arguments must be an object")
+        expected = {"action", "speech", "soul_candidate", "persist_context"}
         if set(arguments) != expected:
-            raise MomoOutputError("output_format_invalid", "turn_respond fields do not match the contract")
+            raise MomoOutputError("output_format_invalid", "reply_publish fields do not match the contract")
         action = str(arguments.get("action") or "").strip()
         speech_value = arguments.get("speech")
         speech = str(speech_value).strip() if speech_value is not None else None
@@ -205,11 +208,8 @@ class MomoAgent:
         if not action or len(action) > action_limit or "\n" in action:
             raise MomoOutputError("output_format_invalid", "action must be one compact non-empty paragraph")
         speech_optional = interaction_mode == "initial_scene_player_first"
-        if (not speech_optional and not speech) or (speech and (len(speech) > MAX_SPEECH_CHARS or "\n" in speech)):
-            raise MomoOutputError("output_format_invalid", "speech must be one compact core line")
-        image_intent = bool(arguments.get("image_intent"))
-        if image_intent and not image_generation_enabled:
-            raise MomoOutputError("output_format_invalid", "image_intent must be false while generation is disabled")
+        if (not speech_optional and not speech) or (speech and "\n" in speech):
+            raise MomoOutputError("output_format_invalid", "speech must be one natural paragraph")
         persist_context = bool(arguments.get("persist_context", True))
         if (
             interaction_mode.startswith("initial_scene")
@@ -219,12 +219,9 @@ class MomoAgent:
                 "output_format_invalid",
                 "scene establishment replies must persist context",
             )
-        if not persist_context:
-            image_intent = False
         return AgentOutput(
             action=action,
             speech=speech,
-            image_intent=image_intent,
             soul_candidate=arguments.get("soul_candidate"),
             persist_context=persist_context,
         )

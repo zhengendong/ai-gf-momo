@@ -52,21 +52,20 @@ async def main() -> None:
 
             disabled_tools = {
                 item["function"]["name"]
-                for item in agent_tool_schemas(image_generation_enabled=False)
+                for item in agent_tool_schemas()
             }
             assert "skill_load" not in disabled_tools
             assert "image_create" not in disabled_tools
             assert "image_cancel" not in disabled_tools
 
             llm = FakeLLM([
-                {"tool": "turn_respond", "arguments": {
+                {"tool": "reply_publish", "arguments": {
                     "action": "她把白色长袜褪下放到床边，赤脚踩在地板上。",
                     "speech": "已经脱好了。",
-                    "image_intent": False,
                     "soul_candidate": None,
                     "persist_context": True,
                 }},
-                {"tool": "world_project", "arguments": {
+                {"tool": "world_commit", "arguments": {
                     "expected_version": 0,
                     "wardrobe": {
                         "upper": [{"id": "top", "category": "outerwear", "tag": "white_shirt"}],
@@ -77,6 +76,7 @@ async def main() -> None:
                     },
                     "scene": None,
                 }},
+                {"tool": "turn_complete", "arguments": {}},
             ])
             sender = CapturingSender()
             runtime = AgentRuntime(llm, FakeComfy(), sender)
@@ -87,7 +87,14 @@ async def main() -> None:
             snapshot = read_state_snapshot(CHARACTER)
             assert snapshot["version"] == 1
             assert not snapshot["wardrobe"]["layers"]["legwear"]
-            assert len(llm.calls) == 2
+            assert len(llm.calls) == 3
+            assert [call["returned_tool"] for call in llm.calls] == [
+                "reply_publish", "world_commit", "turn_complete",
+            ]
+            assert all(
+                "image_request" not in {tool["function"]["name"] for tool in call["tools"]}
+                for call in llm.calls[1:]
+            )
             assert not any(chunk.type == "image" for chunk in sender.chunks)
             assert any(chunk.type == "reply" for chunk in sender.chunks)
             print("image_generation_toggle_probe: OK")

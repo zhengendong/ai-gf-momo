@@ -9,6 +9,7 @@ export function useWebSocket() {
   const statusUpdate = ref(null)
   const characterState = ref(null)
   const contextUsage = ref(null)
+  const turnStage = ref(null)
 
   let socket = null
   let reconnectTimer = null
@@ -139,6 +140,14 @@ export function useWebSocket() {
             pendingImageId = null
           } else if (data.content === 'done') {
             if (imageStatus.value !== 'done') imageStatus.value = 'idle'
+          }
+
+        } else if (data.type === 'turn_stage') {
+          try {
+            turnStage.value = JSON.parse(data.content || '{}')
+            if (turnStage.value?.label) statusUpdate.value = turnStage.value.label
+          } catch (e) {
+            console.error('解析回合阶段失败:', e)
           }
 
         } else if (data.type === 'status_update') {
@@ -277,7 +286,7 @@ export function useWebSocket() {
 
   return {
     isConnected, messages, lastMessage,
-    imageStatus, currentImage, statusUpdate, characterState, contextUsage,
+    imageStatus, currentImage, statusUpdate, characterState, contextUsage, turnStage,
     sendMessage, refreshMemory, syncCharacter, loadHistory,
     disconnect, reconnect: connect
   }

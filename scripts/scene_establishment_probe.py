@@ -44,10 +44,9 @@ def world_call(*, expected_version: int, initializing: bool, location: str) -> d
 
 
 def reply_call(action: str) -> dict:
-    return {"tool": "turn_respond", "arguments": {
+    return {"tool": "reply_publish", "arguments": {
         "action": action,
         "speech": "你来了，坐这里吧。",
-        "image_intent": False,
         "soul_candidate": None,
         "persist_context": True,
     }}
@@ -64,14 +63,15 @@ async def opening_success(root: Path):
     llm = FakeLLM([
         world_call(expected_version=0, initializing=True, location="maid_cafe"),
         reply_call("她赤足站在女仆咖啡厅的窗边，朝你轻轻招手。"),
+        {"tool": "turn_complete", "arguments": {}},
     ])
     sender = CapturingSender()
     runtime = AgentRuntime(llm, FakeComfy(), sender)
     await runtime.handle_initial_scene("opening", CHARACTER)
     await flush_background()
 
-    assert [call["tools"][0]["function"]["name"] for call in llm.calls] == [
-        "world_project", "turn_respond",
+    assert [call["returned_tool"] for call in llm.calls] == [
+        "world_project", "reply_publish", "turn_complete",
     ]
     second_request = json.dumps(llm.calls[1]["messages"], ensure_ascii=False)
     assert "maid_cafe" in second_request
@@ -101,14 +101,15 @@ async def transition_success(root: Path):
     llm = FakeLLM([
         world_call(expected_version=0, initializing=False, location="riverside_park"),
         reply_call("她已经站在河畔公园的树荫下，回头望向你。"),
+        {"tool": "turn_complete", "arguments": {}},
     ])
     sender = CapturingSender()
     runtime = AgentRuntime(llm, FakeComfy(), sender)
     await runtime.handle_scene_transition("transition", CHARACTER, mode="auto")
     await flush_background()
 
-    assert [call["tools"][0]["function"]["name"] for call in llm.calls] == [
-        "world_project", "turn_respond",
+    assert [call["returned_tool"] for call in llm.calls] == [
+        "world_project", "reply_publish", "turn_complete",
     ]
     snapshot = read_state_snapshot(CHARACTER)
     assert snapshot["scene"]["location"] == "riverside_park"

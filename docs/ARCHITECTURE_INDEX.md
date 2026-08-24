@@ -4,135 +4,130 @@
 
 ## 系统边界
 
-项目的普通聊天采用“回复先交付、状态后投影、图片最后导演”的阶段式链路。初始开场和下一幕是场景建立特例：同一个 Momo 先提交严格 World，运行时重新装配最新 World 后再生成回复。Momo 始终是唯一角色语义中心；后续组件不能重写角色决定。
+项目采用“单一 Momo Agent + Capability Runtime”。普通聊天先用完整动态上下文调用 `reply_publish`，前端立刻显示冻结的 `action/speech`；随后沿用同一供应商原生 assistant/tool 链，动态注册 World、图片、记忆和回合完成能力。能力调用不能改写已经发布的文字。
 
-World Projector 的普通模式是受限状态投影器，只读取固定回复与更新前 World。其场景建立模式只用于开场/转场，使用同一个 Momo 的身份和剧情上下文先决定客观舞台。Image Director 只在 Momo 已决定生图且 World 成功后读取固定回复与冻结 World。确定性 World reducer 和 ComfyUI 都不调用 LLM。
+开场和下一幕是 World-first 特例：先建立严格舞台，重新装配最新 World，再进入相同的回复发布与能力续跑。确定性 World reducer、Memory/Soul 审核器和 ComfyUI 都不是第二个剧情决策中心。
 
 ## 顶层职责
 
 | 路径 | 职责 |
 | --- | --- |
-| `backend/agents/momo.py` | 完整上下文角色决策，输出 action、speech、image_intent |
-| `backend/agents/world_projector.py` | 普通回复的最小上下文投影、场景预建立与原子 World 提交 |
-| `backend/agents/image_director.py` | World 后专用镜头语义生成 |
-| `backend/core/world.py` | 确定性 World 校验、版本检查与 reducer |
-| `backend/core/state.py` | `state_snapshot.json/status.md` 原子投影 |
-| `backend/core/runtime.py` | 阶段顺序、WebSocket 交付、持久化和角色串行锁 |
+| `backend/agents/momo.py` | 完整上下文角色决策，发布不可修改的 action/speech 与低频 soul_candidate |
+| `backend/core/capability_runtime.py` | 动态能力注册、原生工具链续跑、义务校验与回执 |
+| `backend/core/memory_proposals.py` | 重要长期记忆候选的持久队列、证据绑定与审核状态 |
+| `backend/agents/world_projector.py` | 开场/转场舞台预建立；严格 World 参数的确定性提交边界 |
+| `backend/agents/image_director.py` | 后台根据冻结回复与 World 生成镜头语义 |
+| `backend/core/world.py` | World 校验、版本检查与确定性 reducer |
+| `backend/core/runtime.py` | 快速交付、角色串行锁、后台任务与 WebSocket 阶段状态 |
 | `backend/core/chat_history.py` | 结构化 reply 历史及旧 content 读取边界 |
 | `backend/core/image_job.py` | 冻结并校验 ImageJob |
 | `backend/services/prompt_builder.py` | 固定事实与镜头语义的最终 prompt 拼接 |
 | `backend/services/image_pipeline.py` | 被动执行冻结 ImageJob |
 
-## 一轮消息的数据流
+## 一轮普通消息
 
 ```mermaid
 flowchart TD
-  A["用户消息"] --> B["装配 Identity + Soul + 记忆 + 历史 + World"]
-  B --> C["Momo: turn_respond"]
-  C --> D["action + speech + image_intent"]
-  D --> E["WebSocket reply：前端立即渲染并结束主转圈"]
-  D --> F["World Projector: 固定回复 + 更新前 World"]
-  F --> G["world_project 严格投影"]
-  G --> H["确定性 reducer 原子提交 World"]
-  H --> I{"image_intent && 回合开关"}
-  I -- 否 --> J["持久化历史、记忆与 Soul 任务"]
-  I -- 是 --> K["Image Director: image_direct"]
-  K --> L["冻结最终 World 创建 ImageJob"]
-  L --> M["后台 ComfyUI"]
-  M --> J
-  N["初始开场 / 下一幕"] --> O["同一 Momo: world_project"]
-  O --> P["原子提交完整新舞台"]
-  P --> Q["重新装配最新 World"]
-  Q --> C
+  A["用户消息"] --> B["装配 Identity + Soul + long_term + 摘要 + 历史 + World"]
+  B --> C["同一 Momo：reply_publish"]
+  C --> D["WebSocket reply：立即显示 action / speech"]
+  C --> E["原生 tool result：回复已冻结"]
+  E --> F{"World 义务"}
+  F -->|有持久变化| G["world_commit"]
+  F -->|无持久变化| H["world_no_change"]
+  G --> I["确定性 reducer 原子提交"]
+  H --> J["World 已对账"]
+  I --> J
+  J --> K{"Momo 选择可选能力"}
+  K -->|需要图片且开关开启| L["image_request"]
+  K -->|明确重要记忆| M["memory_propose"]
+  K -->|无更多能力| N["turn_complete"]
+  L --> N
+  M --> N
+  N --> O["state_ready / done；释放角色前台回合"]
+  L --> P["后台 Image Director → ImageJob → ComfyUI"]
+  M --> Q["后台或下周期 MemoryAgent 审核"]
+  C --> R{"soul_candidate 非空？"}
+  R -->|是| S["后台 SoulAgent 二次审核"]
 ```
 
-`AgentRuntime` 对同一角色持有 `asyncio.Lock`。回复先可见，但下一条同角色消息必须等 World 投影和图片导演阶段结束后才能真正进入推理，防止下一轮读取旧 World。ComfyUI 生成在 ImageJob 创建后后台执行，不占用角色锁。
+同一角色前台回合持有 `asyncio.Lock`，直到 World 对账、`turn_complete` 和本轮聊天历史落盘。历史写入是下一轮上下文的一部分，不归入可延迟的记忆反思；图片导演、ComfyUI、Soul 和记忆审核都在后台，不占用文字首包。
 
-## Momo 回复契约
+## 回复发布契约
 
-Momo 只调用一次原生 `turn_respond`：
+第一步只注册原生 `reply_publish`：
 
 ```json
 {
   "action": "她把黑色小皮鞋脱到床边，穿着白色长袜坐下。",
-  "speech": "现在可以看了吗？",
-  "image_intent": true,
+  "speech": "现在可以看了吗？你刚才不是一直催我嘛。",
   "soul_candidate": null,
   "persist_context": true
 }
 ```
 
-- 普通聊天的 `action` 与 `speech` 都必填、不得换行；action 最多 160 字，speech 最多 180 字。
-- 开场和下一幕的 action 为建立完整场景可放宽至 360 字；明确无台词的玩家先手开场允许 `speech=null`。
-- action 只写一个动作或当下状态；speech 只写一句核心台词。持久变化必须在 action 中自包含地写清完成事实。
-- `image_intent` 只表示是否需要真实图片，不包含镜头、标签或 prompt。关闭生图时 schema 将其强制为 `false`。
-- `persist_context=false` 不运行 World Projector、不写历史、不创建图片。
-- 首阶段请求按实际 `messages + tools` 估算上下文并发送 `context_usage`；格式异常只允许保持同一决定修复一次。
+- 普通聊天 action 必填、单段、最多 160 字；开场和下一幕最多 360 字。
+- speech 是一个自然台词字段且不得换行，可以包含多个自然衔接的句子，没有业务字符上限；模型工具输出预算保持 2048，避免工具参数被截断。
+- `soul_candidate` 只在稳定自我认知、关系倾向、语气、请求总体倾向或底线出现明确变化时填写。
+- `persist_context=false` 直接结束，不改 World、不写历史、不创建图片。
+- WebSocket `reply` 携带 JSON `{action,speech}`。前端将 action 渲染为灰色小字、speech 渲染为对白气泡；回复到达后继续显示阶段转圈，直到 World 对账完成。
 
-WebSocket 使用一条 `reply` 消息携带 JSON `{action,speech}`。前端将 action 渲染为灰色小字，将 speech 渲染为对白气泡；文字到达后立即展示，但阶段转圈与状态文字持续到本轮 `done`，可显示上下文准备、World 建立/同步、画面设计和生成状态。旧历史 `type=text/content` 继续只读，新历史保存为结构化 reply。
+## Capability Runtime 契约
 
-## World Projector 契约
+`reply_publish` 返回后，运行时把同一条 assistant 工具消息与 tool_call_id 原样接入能力链。每步只动态注册当前合法工具、只允许一个原生 tool_call，并把成功或错误作为 Observation 返回同一个 Momo。
 
-World Projector 只调用一次 `world_project`：
+- World 尚未对账：仅注册 `world_commit/world_no_change`。
+- World 已对账：按开关注册 `image_request`，并注册 `memory_propose/turn_complete`。
+- `turn_complete` 在仍有阻塞义务时拒绝执行。
+- 每步按真实 `messages + tools` 估算上下文；最后一步通过 `context_usage` 报告。首步压缩预算预留 3000 tokens 给后续原生工具链。能力阶段沿用原上下文是为了维持同一 Agent，不再次检索或重新装配记忆。
+- 工具格式错误只允许修复一次；业务工具错误不猜测，由同一个 Momo 根据 Observation 改参数或改变选择。
 
-```json
-{
-  "expected_version": 12,
-  "wardrobe": null,
-  "scene": null
-}
-```
+## World 能力
 
-- 输入只有固定 action/speech、当前结构化 World 和交互模式。
-- 初始化后，没有持久变化的部分返回 `null`；有服饰变化时返回五槽完整穿着，有场景变化时返回完整 `story_time/location/visual_environment`。
-- 场景预建立模式下，未初始化 World 必须同时返回完整五槽穿着与场景；`scene_transition` 必须返回新场景。
-- schema 使用 required、enum、数量限制和 `additionalProperties=false`，不接收自由 operations。
-- 投影器输出先转换为规范化内部状态，再由 `apply_world_operations()` 使用 `expected_version` 一次原子提交；格式或参数错误可基于同一固定回复修复一次。
-- 坐姿、动作、表情和临时互动不进入 World。World 只持久化服饰与场景。
+普通聊天由 Momo 在固定回复之后调用：
 
-开场和转场不走上述回复后投影：`world_project` 先建立完整舞台，提交后重新装配 `status.md + World Observation` 再调用 `turn_respond`。开场回复失败恢复为未构建；转场回复失败恢复到转场前快照。
+- `world_commit(expected_version, wardrobe, scene)`：回复明确完成持久服饰或场景变化时提交。服饰变化使用五槽完整投影；场景变化使用完整 `story_time/location/visual_environment`。
+- `world_no_change(expected_version)`：回复没有完成持久变化时明确对账。
 
-回复已交付后若 World 投影最终失败，本轮不写聊天历史、不启动图片，并通过状态消息明确报告；World 保持提交前事实。
+schema 使用 required、enum、数量限制和 `additionalProperties=false`，不接收自由 operations。确定性提交边界再校验版本、槽位与类别，并原子更新 `state_snapshot.json/status.md`。短暂动作、姿势、表情、手持物和接触关系不进入 World。
 
-## 生图开关与 Image Director
+开场和转场先用 `world_project` 建立舞台：未初始化时完整覆盖五槽和场景，转场必须提交新场景。提交后重新装配 World 再发布回复；回复交付前失败会恢复旧快照。预建立后的能力链视 World 义务已经完成。
 
-`config/settings.json.image_generation.enabled` 是服务端全局持久配置，每轮开始读取并冻结，回合中切换只影响下一轮。
+## 生图开关与后台图片能力
 
-- 关闭：Momo 的 `image_intent` 被 schema 强制为 false；World、历史、记忆和 Soul 正常工作。
-- 开启但 intent=false：World 后直接完成，无图片模型调用。
-- 开启且 intent=true：World 成功后才调用 Image Director。
+`config/settings.json.image_generation.enabled` 是服务端全局持久配置，每轮开始冻结；关闭时 Capability Runtime 不注册 `image_request`，World、历史、Memory 与 Soul 仍正常工作。
 
-Image Director 加载 `config/image_prompting_agent.md`、`config/skills/image_generation/SKILL.md` 和 `config/knowledge/visual_prompting.md`，只调用一次 `image_direct` 并输出 `render_intent + camera/action/environment`。它不能重新判断是否生图，不能改变回复或 World，也不输出人物外貌、服饰、裸露、人数性别、质量词、负面词、工作流或模型。
+开关开启时，同一个 Momo 根据完整剧情决定是否调用 `image_request(state_version, reason)`。该工具只决定是否交付图片，不生成镜头或 prompt。安全 `turn_complete` 后，后台 Image Director 根据固定 action/speech 与冻结 World 生成 `render_intent + camera/action/environment`，再创建 ImageJob。导演不能重新判断是否生图、改写剧情或读取更新后的 World。
 
-`camera.view` 的景别和部位焦点二选一，angle 最多一个；动作自然语言不超过 25 个英文词，环境不超过 18 个英文词。玩家只通过 POV、局部身体或动作关系出现，角色始终是唯一主体。
+最终 prompt 固定拼接质量词、唯一人数性别、人物锚点、冻结服饰裸露、镜头、动作和可视环境。构图中景别与部位焦点二选一，角度最多一个；角色始终是唯一主体，玩家只通过 POV、局部身体或动作关系出现。
 
-ImageJob 冻结图片导演执行时的 World。最终 prompt 固定顺序为：质量词 → 唯一角色性别人数 → role/body/appearance → 冻结服饰与裸露 → 镜头 → 动作 → 可视环境。后台不得重新读取最新 World。图片导演失败时保留已经完成的回复与 World，取消本轮图片。
+## Soul 与长期记忆
 
-## World、服饰与场景
+Momo System Prompt 缓存 Agent 协议、Identity 和 Soul；`long_term.md`、摘要、窗口对话、向量召回与当前 World 每轮动态装配。手工保存 Identity/Soul 后立即按角色失效缓存。
 
-`state_snapshot.json` 是版本化结构化事实源，`status.md` 是同事务生成的模型可读投影。服饰使用 `upper/lower/legwear/footwear/accessories` 五槽，每槽从内到外排列；一件衣物使用一个精简英文短语，连体衣物以相同 ID 占多个槽位。
+Soul 延续原来的合适触发体验：普通情绪不反思；只有 `reply_publish.soul_candidate` 非空时才后台即时审核，另保留按已完成回合数触发的低频周期审计。SoulAgent 不参与当前回合，也不改回复、World 或图片。
 
-空上身、下身分别投影 `topless/bottomless`；四个衣物槽全空只投影 `completely_nude`；legwear 与 footwear 都空才投影 `barefoot`。`no_bra/no_panties` 只作内部连续性事实。未知旧标签保守保留。
+`memory_propose` 只提交会影响未来互动的明确重要事实，必须携带当前回合证据：
 
-场景固定为 `scene.story_time/location/visual_environment`。前两项只服务剧情连续性，只有最多三个可直接呈现的英文环境短语进入图片。心情不持久化到 World。
+- 用户明确要求记住：`basis=user_explicit, review=immediate`，历史落盘后后台审核。
+- 其他稳定候选：`review=next_cycle`，合并进下一次周期 MemoryAgent 审核。
+- 临时情绪、当前服饰场景、一次性动作和普通剧情不提交。
 
-## Soul、记忆与上下文
+MemoryAgent 仍只执行少量 add/revise/merge/archive 增量操作；候选不是直接写入长期记忆。审核成功后队列记录为 reviewed，并保留结果摘要。
 
-Momo System Prompt 只缓存 Agent 协议、Identity 和 Soul；`long_term.md`、摘要、窗口对话和向量召回每轮动态装配。手工保存 Identity 或 Soul 后立即按角色失效缓存。
+## 状态、历史与兼容边界
 
-新结构化 assistant reply 的 `content` 保留 `[动作]/[台词]` 投影，因此 MemoryAgent、SoulAgent、上下文压缩和向量索引沿用同一证据流。长期记忆与 Soul 仍按已完成回合数和独立消息指纹游标刷新；历史先落盘，再推进计数。
+`state_snapshot.json` 是版本化事实源，`status.md` 是同事务模型可读投影。服饰使用 `upper/lower/legwear/footwear/accessories` 五槽；场景使用 `story_time/location/visual_environment`。心情不进入 World。
 
-完整首阶段请求达到 `context.max_tokens` 前保留全部窗口对话；触顶时由 MemoryAgent 在本轮 Momo 前合并最旧完整对话对，使上下文回落至约 `max_tokens * compress_at`。World 和图片阶段不重复加载长期上下文。
+新 assistant 历史保存为 `type=reply` 与结构化 action/speech，同时保留 `[动作]/[台词]` content 投影。旧 `type=text/content` 只在读取边界兼容。真实系统时间不进入 Momo、World、MemoryAgent 或 SoulAgent。
 
-真实系统时间不进入 Momo、World、MemoryAgent 或 SoulAgent；技术时间戳只用于显示和调度。
+完整首步请求触及 `context.max_tokens` 前保留窗口对话；触顶时在本轮 Momo 前滚动压缩最旧完整对话对。角色数据、图片、向量、聊天和运行状态不得被测试污染。
 
-## 配置、传输与兼容边界
+## 配置与传输
 
-ComfyUI 地址、工作流、模型和覆盖参数来自全局设置；工作流从 `<root_dir>/ComfyUI/user/default/workflows` 读取。传输使用同一 `client_id` 的 `/ws` 等待完成，只在完成后读取一次 history 并下载最终图片。
+ComfyUI 地址、工作流、模型和覆盖参数来自全局设置；工作流只从 `<root_dir>/ComfyUI/user/default/workflows` 读取。传输通过同一 `client_id` WebSocket 等待完成，只在完成后读取一次 history 并下载最终图。
 
-后端端口唯一来源为根目录 `.env` 的 `SERVER_PORT`。启动脚本只使用项目根目录 `.venv`，首次启动安装锁定依赖。
-
-旧角色状态、旧 text 聊天消息和旧图片历史只在读取边界最小解析；不把旧模型输出字段、旧 ReAct 工具或旧 `AgentLoop` 留在正常链路。历史图片重绘只复用原图冻结 prompt。
+后端端口唯一来源为根目录 `.env` 的 `SERVER_PORT`。启动脚本只使用项目根目录 `.venv`。
 
 ## 验证命令
 

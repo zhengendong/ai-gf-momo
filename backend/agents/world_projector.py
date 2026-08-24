@@ -1,4 +1,4 @@
-"""Minimal-context projection from one immutable reply into deterministic World."""
+"""Deterministic World commit boundary plus opening/transition establishment."""
 
 from __future__ import annotations
 
@@ -29,18 +29,11 @@ class WorldProjectionResult:
 
 
 class WorldProjector:
-    """Extract completed persistent facts without reopening narrative context."""
+    """Commit strict World facts and establish exceptional scene-first turns."""
 
     def __init__(self, llm_client):
         self.llm = llm_client
-        self._system_prompt: str | None = None
         self._establishment_prompt: str | None = None
-
-    def system_prompt(self) -> str:
-        if self._system_prompt is None:
-            path = settings.config_dir / "world_projector.md"
-            self._system_prompt = path.read_text(encoding="utf-8").strip()
-        return self._system_prompt
 
     def establishment_prompt(self) -> str:
         if self._establishment_prompt is None:
@@ -111,56 +104,24 @@ class WorldProjector:
                 )
         raise WorldProjectionError(str(last_error or "World establishment failed"))
 
-    async def project_and_commit(
+    def commit_capability(
         self,
         *,
         character: str,
-        action: str,
-        speech: str | None,
+        arguments: dict[str, Any],
         interaction_mode: str,
     ) -> WorldProjectionResult:
-        world = inspect_world(character)
-        initializing = not bool(world.get("initialized"))
-        tool = world_projection_tool_schema(initializing=initializing)
-        payload = {
-            "interaction_mode": interaction_mode,
-            "fixed_reply": {"action": action, "speech": speech},
-            "current_world": world,
-        }
-        last_error: Exception | None = None
-        for attempt in range(2):
-            request = dict(payload)
-            if attempt and last_error:
-                request["repair"] = {
-                    "error": str(last_error),
-                    "instruction": "回复已固定；只修复 World 投影参数，不得改写回复。",
-                }
-            try:
-                message = await self.llm.tool_call(
-                    messages=[
-                        {"role": "system", "content": self.system_prompt()},
-                        {"role": "user", "content": json.dumps(request, ensure_ascii=False)},
-                    ],
-                    tools=[tool],
-                    temperature=0.0,
-                    max_tokens=1600,
-                )
-                arguments = _parse_single_tool(message, "world_project")
-                return self._commit(
-                    character=character,
-                    arguments=arguments,
-                    initializing=initializing,
-                    interaction_mode=interaction_mode,
-                )
-            except Exception as exc:
-                last_error = exc
-                logger.warning(
-                    "World projection failed: character=%s attempt=%s error=%s",
-                    character,
-                    attempt + 1,
-                    exc,
-                )
-        raise WorldProjectionError(str(last_error or "World projection failed"))
+        """Commit already validated world_commit arguments from Capability Runtime."""
+        return self._commit(
+            character=character,
+            arguments=arguments,
+            initializing=False,
+            interaction_mode=interaction_mode,
+        )
+
+    @staticmethod
+    def capture_current(character: str) -> dict[str, Any]:
+        return capture_state_snapshot(character)
 
     @staticmethod
     def _commit(

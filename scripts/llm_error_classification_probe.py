@@ -29,7 +29,7 @@ def main():
         "content": "<think>不应出现在日志中的推理</think>工具参数有误",
         "reasoning_content": "隐藏推理",
         "tool_calls": [{
-            "function": {"name": "turn_respond", "arguments": "{broken"},
+            "function": {"name": "reply_publish", "arguments": "{broken"},
         }],
     })
     assert feedback["content"] == "工具参数有误"
@@ -38,7 +38,7 @@ def main():
 
     agent = MomoAgent(None)
     parse = lambda message: agent._parse_response(
-        message, interaction_mode="chat", image_generation_enabled=True,
+        message, interaction_mode="chat",
     )
     try:
         parse({"content": "I cannot help with that because of the safety policy."})
@@ -75,8 +75,8 @@ def main():
     else:
         raise AssertionError("legacy reply JSON must not be accepted")
 
-    native = parse(native_tool_message({"tool": "turn_respond", "arguments": {
-        "action": "她安静地坐着。", "speech": "我在听。", "image_intent": False,
+    native = parse(native_tool_message({"tool": "reply_publish", "arguments": {
+        "action": "她安静地坐着。", "speech": "我在听。",
         "soul_candidate": None, "persist_context": True,
     }}))
     assert native.speech == "我在听。"
@@ -104,9 +104,9 @@ def main():
     assert override["thinking"] == {"type": "disabled"}
 
     try:
-        message = native_tool_message({"tool": "turn_respond", "arguments": {}})
+        message = native_tool_message({"tool": "reply_publish", "arguments": {}})
         message["tool_calls"].append(native_tool_message({
-            "tool": "turn_respond",
+            "tool": "reply_publish",
             "arguments": {},
         })["tool_calls"][0])
         parse(message)
@@ -116,7 +116,7 @@ def main():
         raise AssertionError("multiple tool calls must not be accepted")
 
     try:
-        malformed = native_tool_message({"tool": "turn_respond", "arguments": {}})
+        malformed = native_tool_message({"tool": "reply_publish", "arguments": {}})
         malformed["tool_calls"][0]["function"]["arguments"] = "{broken"
         parse(malformed)
     except MomoOutputError as error:

@@ -207,7 +207,7 @@ def assemble_momo_prompt(
         else:
             parts.append(
                 "决策前必须以 World Observation 为本轮起点。若历史与 World 冲突，以 World 为准；"
-                "本轮确实完成的持久变化必须在 action 中明确表达，后续投影器会据此同步 World。"
+                "本轮确实完成的持久变化必须在 action 中明确表达，回复发布后再通过 World 能力对账。"
             )
     if interaction_mode.startswith("initial_scene"):
         parts.append("## 7. 当前交互：构建初始场景")

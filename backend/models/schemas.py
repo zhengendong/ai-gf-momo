@@ -14,7 +14,7 @@ class StreamChunk(BaseModel):
         ...,
         description=(
             "类型: text, reply, scene_divider, image, image_status, status_update, "
-            "state_update, context_usage, memory_updated, done"
+            "state_update, context_usage, memory_updated, turn_stage, done"
         ),
     )
     content: Optional[str] = Field(None, description="文本内容")
@@ -24,10 +24,9 @@ class StreamChunk(BaseModel):
 
 
 class AgentOutput(BaseModel):
-    """Immutable narrative decision produced before World projection."""
+    """Immutable narrative reply published before capability continuation."""
     action: str = Field(..., description="一个简洁的动作或状态描写")
-    speech: Optional[str] = Field(..., description="一句核心台词；特殊无台词模式可为空")
-    image_intent: bool = Field(False, description="本轮是否需要真实图片")
+    speech: Optional[str] = Field(..., description="一段自然台词；特殊无台词模式可为空")
     soul_candidate: Optional[str] = Field(
         None,
         description="主 Agent识别出的稳定关系、边界或内在立场变化候选；由后台 SoulAgent 二次审核",
