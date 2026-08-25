@@ -110,7 +110,7 @@ Capability Runtime 是确定性编排层，不是第二个 Agent。能力 manife
 - 开启：Momo 根据主提示词在单次回复中决定 `image_intent`。观看请求只有在角色答应且 action 已实际展示时请求图片；角色主动完成有意义的可视变化，或亲密、色情剧情出现新的可视发展时也请求。拒绝、推迟、仅语言暗示、重复画面和普通聊天不请求。开场和场景切换必须请求新舞台图片；服饰变化请求必须让 action 呈现完成后的最终状态。
 - 角色有权拒绝用户请求；后端不得使用关键词、正则或固定路由代替 Momo 的完整语义判断。
 
-World 提交和历史落盘后即可开放下一轮。若 `image_intent.requested=true`，后台 Image Director 读取固定 action/speech、创建时冻结的 World、受保护人物视觉锚点及其唯一完整提示词，输出 `render_intent + camera/action/environment`。镜头只写行为、姿势、表情和空间关系；人物外貌、衣物和配饰由后端固定拼接，穿脱变化只呈现与冻结 World 一致的完成后最终帧。图片失败只报告图片错误，不回滚回复或 World。
+World 提交和历史落盘后即可开放下一轮。若 `image_intent.requested=true`，后台 Image Director 读取固定 action/speech、创建时冻结的 World、受保护人物视觉锚点及其唯一完整提示词，输出 `render_intent + camera/action`。Director 按“核心可视事件 → 完成瞬间 → 画面重点 → 景别/焦点与角度 → 姿势/动作”的顺序导演单帧；人物外貌、衣物、裸露、地点和环境全部由后端从人物锚点与冻结 World 拼接。图片失败只报告图片错误，不回滚回复或 World。
 
 ## Soul、长期记忆与上下文
 

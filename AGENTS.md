@@ -39,7 +39,7 @@
 - 向量召回与长期记忆写入是两条独立链路。长期上下文由窗口内完整对话、窗口外 `conversation_summary.md` 连续剧情摘要、`long_term.md` 稳定事实和按需向量细节共同组成。完整首步请求达到 `context.max_tokens` 上限前保留全部未压缩对话；触顶时由 MemoryAgent 在本轮 Momo 调用前滚动合并最旧的完整对话对，使有效上下文回落到约 `max_tokens * compress_at`。摘要和游标同一事务推进，每个角色只能有一个在途压缩任务。
 - 生图开关在回合开始时冻结。Momo 的简短生图判断规则直接写入 `config/agent.md`，由 `image_intent` schema 是否存在决定是否适用；不得再增加单独决策卡、运行时提示词拼装或 manifest 提示词映射。Image Director 的完整镜头教程收敛于唯一的 `config/image_prompting_agent.md`，只在后台调用时读取。关闭时 `reply_publish` 不包含 `image_intent`，也不启动任何图片调用；World、历史、记忆和 Soul 仍正常工作。开场和场景切换必须请求图片。Runtime 不再为能力加载、跳过、请求和回合完成发起额外 Momo 调用。
 - Momo 的生图语义基线：用户明确希望看见角色、部位或当前情景时，只有角色已经答应且固定 action 实际展示才应生图；拒绝、推迟或仅台词调侃时不生图。角色主动完成有意义的服饰/场景可视变化，或亲密、色情剧情出现新的可视发展时应生图；日常问候、仅语言暗示和没有新增可视内容的普通聊天不生图。该规则由 Momo 结合完整上下文判断，不得实现为后端关键词、正则或固定会话路由。
-- 不提供接收自由 prompt 的旁路生图 API。`image_intent.requested=true` 且 World 已提交后，Image Director 在后台读取固定回复、冻结 World、受保护人物视觉锚点和其唯一完整提示词，通过 `image_direct` 生成 `render_intent + camera/action/environment`；它不能改变回复、World 或生图决定。镜头字段只能包含行为、姿势、表情、接触和空间关系，不得重复或改写人物外貌、衣物、配饰；穿脱变化只呈现与冻结 World 一致的完成后最终帧。
+- 不提供接收自由 prompt 的旁路生图 API。`image_intent.requested=true` 且 World 已提交后，Image Director 在后台读取固定回复、冻结 World、受保护人物视觉锚点和其唯一完整提示词，通过 `image_direct` 生成 `render_intent + camera/action`。它按核心可视事件、完成瞬间、画面重点、镜头、姿势动作的顺序导演单帧，不能改变回复、World 或生图决定。人物外貌、衣物、裸露、地点和环境全部由后端从人物锚点与冻结 World 拼接；穿脱变化只呈现与冻结 World 一致的完成后最终帧。
 - ImageJob 必须携带创建时冻结的状态快照。质量词、唯一角色人数性别标签、完整 `role/body/appearance` 和冻结服饰/裸露事实由后端按固定顺序拼接；图片、回复和 World 不一致时宁可不生图。
 - “下一幕”自动或手动构建使用独立 `scene_transition` WebSocket 消息，并交给同一个 Momo 的隐藏任务。它先提交新场景，再基于新 World 生成回复；预设指令不得作为用户台词或普通聊天记录持久化，成功后持久化 `scene_divider`。普通聊天可随实际剧情更新场景，但不产生分幕线。
 - 新角色和清空记录后的角色必须处于显式 `initialized=false` 的“未构建”状态，不得解释为裸体、空场景或默认服饰。初始模板存于 `profile.json.initial_scene`，编辑模板不改变当前剧情，清空记录不删除模板。

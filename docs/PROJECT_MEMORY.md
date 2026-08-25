@@ -64,9 +64,9 @@ Image Director / Soul / Memory / 日记 / 向量后台执行
 - 开启时 Momo 的单次回复直接给出 `image_intent={requested,reason}`；这不是额外工具往返。
 - 用户明确要求观看时，只有角色答应且 action 已实际展示才请求图片。角色拒绝、推迟或仅台词调侃时不请求。角色主动完成有意义的服饰/场景可视变化，或亲密、色情剧情出现新的可视发展时请求；普通寒暄、语言暗示和重复画面不请求。开场和场景切换在生图开启时必须请求新舞台图片。
 - 角色是否答应由 Identity、Soul 和剧情决定，不能用“用户要求即强制生图”的后端规则覆盖角色自主性。
-- image_intent 只表示是否交付，不携带镜头或 prompt。World 提交后，后台 Image Director 使用固定回复和冻结 World 生成 render_intent、camera、action、environment。
+- image_intent 只表示是否交付，不携带镜头或 prompt。World 提交后，后台 Image Director 使用固定回复和冻结 World 生成 render_intent、camera、action；环境不属于导演输出。
 - 服饰变化只有在 action 已经呈现完成后的最终状态时才能请求图片。WorldProjector 只认 action 完成事实，speech 不能把穿脱过程或承诺提前提交为最终 World。
-- Image Director 不读取完整对话或长期记忆，不重新决定剧情、World 或是否生图。它会收到受保护人物视觉锚点，只输出行为、姿势、表情和空间关系，不能在镜头字段重复或改写外貌、衣物、配饰。最终 prompt 由后端拼接人物锚点、唯一人数性别、冻结服饰裸露、镜头、动作和环境。
+- Image Director 不读取完整对话或长期记忆，不重新决定剧情、World 或是否生图。它会收到受保护人物视觉锚点，按核心事件、完成瞬间、画面重点、镜头和姿势动作的顺序导演单帧，只输出视角、行为、姿势、表情和空间关系。最终 prompt 由后端拼接人物锚点、唯一人数性别、冻结服饰裸露、冻结环境、镜头和动作。
 - Image Director 结构化输出保持 2048 tokens，避免推理模型尚未完成 JSON 即被截断。图片失败不回滚回复或 World。
 
 ## action、speech、Soul 与记忆

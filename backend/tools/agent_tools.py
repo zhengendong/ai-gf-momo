@@ -167,9 +167,8 @@ def image_direction_tool_schema() -> dict:
                     "required": ["tags", "text"],
                     "additionalProperties": False,
                 },
-                "environment": {"type": "string", "minLength": 1},
             },
-            "required": ["render_intent", "camera", "action", "environment"],
+            "required": ["render_intent", "camera", "action"],
             "additionalProperties": False,
         },
     )

@@ -23,7 +23,7 @@ class ImageDirectionError(RuntimeError):
 
 
 class ImageDirector:
-    """Create camera/action/environment only after World has committed."""
+    """Direct camera and visible action only after World has committed."""
 
     def __init__(self, llm_client):
         self.llm = llm_client
@@ -109,7 +109,7 @@ def _parse_direction(message: dict) -> dict[str, Any]:
         arguments = json.loads(arguments)
     if not isinstance(arguments, dict):
         raise ImageDirectionError("image direction arguments must be an object")
-    expected = {"render_intent", "camera", "action", "environment"}
+    expected = {"render_intent", "camera", "action"}
     if set(arguments) != expected:
         raise ImageDirectionError("image direction fields do not match the contract")
     return dict(arguments)

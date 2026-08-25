@@ -27,7 +27,7 @@ def build_image_job(
     shot: dict[str, Any],
     state_snapshot: dict[str, Any],
 ) -> ImageJob:
-    """Freeze one validated Skill request and its committed World snapshot."""
+    """Freeze one validated directed shot and its committed World snapshot."""
     frozen_state = deepcopy(state_snapshot)
     if frozen_state.get("initialized") is False:
         raise ValueError("cannot create an image job from an uninitialized World")
@@ -45,7 +45,7 @@ def build_image_job(
 
 
 def compile_shot(shot: dict[str, Any]) -> str:
-    """Compile a compact Skill shot; persistent World facts are added later."""
+    """Compile a compact directed shot; persistent World facts are added later."""
     parts: list[str] = []
     camera = shot.get("camera") or {}
     _extend(parts, camera.get("view"))
@@ -59,9 +59,6 @@ def compile_shot(shot: dict[str, Any]) -> str:
     if action_text:
         parts.append(action_text)
 
-    environment = str(shot.get("environment") or "").strip()
-    if environment:
-        parts.append(environment)
     return ", ".join(_dedupe(parts))
 
 
@@ -81,9 +78,6 @@ def normalize_image_request(value: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("image direction requires action")
     tags = _dedupe(_string_list(action_value.get("tags")))
     action_text = _compact_phrase(action_value.get("text"), 25)
-    environment = _compact_phrase(value.get("environment"), 18)
-    if not environment:
-        raise ValueError("image direction requires environment")
     return {
         "camera": {
             "view": view,
@@ -91,7 +85,6 @@ def normalize_image_request(value: dict[str, Any]) -> dict[str, Any]:
             "pov": bool(camera_value.get("pov", False)),
         },
         "action": {"tags": tags, "text": action_text},
-        "environment": environment,
     }
 
 

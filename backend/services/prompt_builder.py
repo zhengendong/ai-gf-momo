@@ -17,7 +17,6 @@ QUALITY_TAGS = (
     "amazing quality",
 )
 ACTION_TEXT_MAX_WORDS = 25
-ENVIRONMENT_TEXT_MAX_WORDS = 18
 
 
 def get_visual_anchor_tags(character: str) -> dict[str, Any]:
@@ -69,7 +68,7 @@ def build_image_prompt(
     state_snapshot: dict[str, Any],
     shot: dict[str, Any],
 ) -> str:
-    """Combine immutable character/World facts with one validated Skill shot."""
+    """Combine immutable character/World facts with one validated directed shot."""
     _ = reply
     if not isinstance(state_snapshot, dict) or state_snapshot.get("initialized") is False:
         raise ValueError("image prompt requires an initialized frozen World")
@@ -102,7 +101,6 @@ def build_image_prompt(
     scene = state_snapshot.get("scene") if isinstance(state_snapshot.get("scene"), dict) else {}
     environment = [
         *expand_prompt_tags(scene.get("visual_environment")),
-        _compact_phrase(shot.get("environment"), ENVIRONMENT_TEXT_MAX_WORDS),
     ]
     units = [
         unit for unit in _dedupe([*fixed, *composition, *action_units, *environment])

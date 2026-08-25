@@ -175,7 +175,6 @@ async def main():
                     "render_intent": "展示脱鞋后坐在床边的当前画面",
                     "camera": {"view": "foot_focus", "angle": "front_view", "pov": True},
                     "action": {"tags": ["sitting_on_bed", "looking_at_viewer"], "text": "extending socked feet toward the viewer"},
-                    "environment": '"warm bedroom interior"',
                 }},
             ])
             sender = CapturingSender()
@@ -207,18 +206,18 @@ async def main():
             director_request = json.dumps(llm.calls[2]["messages"], ensure_ascii=False)
             assert "动态长期记忆探针" in first_request
             assert "角色已经答应且 action 已实际展示" in first_request
-            assert "Image Prompt Director 协议" not in first_request
+            assert "如何导演这一帧" not in first_request
             assert "动态长期记忆探针" not in world_request
             assert "fixed_reply" in world_request
             assert "动态长期记忆探针" not in director_request
             assert "protected_visual_anchor" in director_request
-            assert "Image Prompt Director 协议" in director_request
+            assert "如何导演这一帧" in director_request
             assert llm.calls[2]["kwargs"].get("max_tokens") == 2048
             assert "black_mary_jane_shoes" not in read_status(CHARACTER)
             assert comfy.prompts
             assert "black_mary_jane_shoes" not in comfy.prompts[-1]
-            assert '"warm bedroom interior"' not in comfy.prompts[-1]
-            assert "warm bedroom interior" in comfy.prompts[-1]
+            assert "bedroom" in comfy.prompts[-1]
+            assert "warm lighting" in comfy.prompts[-1]
             history = read_chat_history(CHARACTER)
             assistant = next(item for item in history if item.get("role") == "assistant" and item.get("type") == "reply")
             assert assistant["action"].startswith("她把黑色小皮鞋脱到床边")

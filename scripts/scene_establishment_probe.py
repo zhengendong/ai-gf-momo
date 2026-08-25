@@ -59,7 +59,6 @@ def image_calls(*, reason: str) -> list[dict]:
             "render_intent": reason,
             "camera": {"view": "medium_shot", "angle": None, "pov": True},
             "action": {"tags": ["looking_at_viewer"], "text": None},
-            "environment": "warm sunlight",
         }},
     ]
 

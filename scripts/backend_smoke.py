@@ -32,7 +32,6 @@ async def main():
         shot={
             "camera": {"view": "medium_shot", "angle": "front_view", "pov": False},
             "action": {"tags": ["smile"], "text": None},
-            "environment": "test room",
         },
         state_snapshot={
             "version": 0,

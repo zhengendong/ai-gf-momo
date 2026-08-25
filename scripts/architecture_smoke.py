@@ -46,7 +46,12 @@ def main():
     assert set(initial_projection["properties"]["wardrobe"]["required"]) == {
         "upper", "lower", "legwear", "footwear", "accessories",
     }
-    assert image_direction_tool_schema()["function"]["name"] == "image_direct"
+    direction_tool = image_direction_tool_schema()["function"]
+    assert direction_tool["name"] == "image_direct"
+    assert set(direction_tool["parameters"]["required"]) == {
+        "render_intent", "camera", "action",
+    }
+    assert "environment" not in direction_tool["parameters"]["properties"]
 
     long_speech = "我在听。" * 60
     message = native_tool_message({"tool": "reply_publish", "arguments": {
@@ -105,11 +110,17 @@ def main():
     assert "有意义的可视变化" in agent_prompt
     assert "亲密、色情剧情" in agent_prompt
     assert "拒绝" in agent_prompt
-    assert "不能改变回复" in director_prompt
+    assert "不负责决定是否生图或改写剧情" in director_prompt
     assert "protected_visual_anchor" in director_prompt
-    assert "完成后的结果" in director_prompt
-    assert "服饰连续性" in director_prompt
-    assert "镜头与构图" in director_prompt
+    assert "完成瞬间" in director_prompt and "最终状态" in director_prompt
+    assert "你的业务职责" in director_prompt
+    assert "如何导演这一帧" in director_prompt
+    assert "镜头词示例" in director_prompt
+    assert "姿势与动作写法" in director_prompt
+    assert "fellatio" in director_prompt
+    assert "footjob" in director_prompt
+    assert "doggystyle" in director_prompt
+    assert "internal_cumshot" in director_prompt
     world_prompt = (ROOT / "config" / "world_projector.md").read_text(encoding="utf-8")
     assert "fixed_reply" in world_prompt and "current_world" in world_prompt
     assert "speech 不能" in world_prompt
