@@ -154,11 +154,7 @@ async def main():
                     "action": "她把黑色小皮鞋脱到床边，穿着白色长袜坐下。",
                     "speech": "现在可以看了吗？你刚才不是一直催我嘛，我已经照你说的坐好了，不过你得先答应我，不许故意笑话我，也不许拿这件事一直逗我。",
                     "soul_candidate": None,
-                    "image_intent": {
-                        "requested": True,
-                        "reason": "用户明确要求看见脱鞋后坐在床边的角色",
-                    },
-                    "persist_context": True,
+                    "image_intent": True,
                 }},
                 {"tool": "world_project", "arguments": {
                     "expected_version": 0,
@@ -205,7 +201,7 @@ async def main():
             world_request = json.dumps(llm.calls[1]["messages"], ensure_ascii=False)
             director_request = json.dumps(llm.calls[2]["messages"], ensure_ascii=False)
             assert "动态长期记忆探针" in first_request
-            assert "角色已经答应且 action 已实际展示" in first_request
+            assert "角色已经答应，并在 action 中实际展示" in first_request
             assert "如何导演这一帧" not in first_request
             assert "动态长期记忆探针" not in world_request
             assert "fixed_reply" in world_request
@@ -223,6 +219,42 @@ async def main():
             assert assistant["action"].startswith("她把黑色小皮鞋脱到床边")
             assert assistant["speech"].startswith("现在可以看了吗？")
             assert any(chunk.type == "image" for chunk in sender.chunks)
+
+            # An ordinary reply can establish a genuinely new scene outside
+            # the explicit scene-transition endpoint. Once World confirms the
+            # scene change, the runtime must not lose the image because Momo's
+            # boolean decision was conservative.
+            scene_llm = FakeLLM([
+                {"tool": "reply_publish", "arguments": {
+                    "action": "她推开阳台门走到栏杆边，停在城市灯火前。",
+                    "speech": "出来吹吹风吧，今晚外面很安静。",
+                    "soul_candidate": None,
+                    "image_intent": False,
+                }},
+                {"tool": "world_project", "arguments": {
+                    "expected_version": 1,
+                    "wardrobe": None,
+                    "scene": {
+                        "story_time": "evening",
+                        "location": "balcony",
+                        "visual_environment": ["balcony", "city lights"],
+                    },
+                }},
+                {"tool": "image_direct", "arguments": {
+                    "render_intent": "展示角色来到阳台后的新舞台",
+                    "camera": {"view": "wide_shot", "angle": "from_back", "pov": False},
+                    "action": {"tags": ["standing", "looking_at_city"], "text": None},
+                }},
+            ])
+            scene_sender = CapturingSender()
+            scene_runtime = AgentRuntime(scene_llm, FakeComfy(), scene_sender)
+            await scene_runtime.handle_message("probe_scene_session", CHARACTER, "我们去阳台看看")
+            if bg_tasks.active_count:
+                await asyncio.gather(*list(bg_tasks._tasks), return_exceptions=False)
+            assert [call["returned_tool"] for call in scene_llm.calls] == [
+                "reply_publish", "world_project", "image_direct",
+            ]
+            assert any(chunk.type == "image" for chunk in scene_sender.chunks)
 
             failure_sender = CapturingSender()
             failure_runtime = AgentRuntime(FakeLLM([]), FakeComfy(), failure_sender)

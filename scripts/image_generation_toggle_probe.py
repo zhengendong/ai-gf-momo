@@ -63,7 +63,6 @@ async def main() -> None:
                     "action": "她把白色长袜褪下放到床边，赤脚踩在地板上。",
                     "speech": "已经脱好了。",
                     "soul_candidate": None,
-                    "persist_context": True,
                 }},
                 {"tool": "world_project", "arguments": {
                     "expected_version": 0,

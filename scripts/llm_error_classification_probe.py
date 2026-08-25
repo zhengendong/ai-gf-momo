@@ -77,7 +77,7 @@ def main():
 
     native = parse(native_tool_message({"tool": "reply_publish", "arguments": {
         "action": "她安静地坐着。", "speech": "我在听。",
-        "soul_candidate": None, "persist_context": True,
+        "soul_candidate": None,
     }}))
     assert native.speech == "我在听。"
 

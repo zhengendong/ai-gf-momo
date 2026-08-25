@@ -78,28 +78,20 @@ def momo_response_tool_schema(
         "action": {"type": "string", "minLength": 1, "maxLength": action_limit},
         "speech": speech_schema,
         "soul_candidate": {"type": ["string", "null"]},
-        "persist_context": {"type": "boolean"},
     }
-    required = ["action", "speech", "soul_candidate", "persist_context"]
+    required = ["action", "speech", "soul_candidate"]
     if image_enabled:
         scene_image_requirement = (
-            "本轮是已经建立新舞台的开场或转场，必须 requested=true，交付新场景画面。"
+            "本轮是已经建立新舞台的开场或转场，必须 image_intent=true。"
             if interaction_mode.startswith("initial_scene") or interaction_mode == "scene_transition"
             else ""
         )
         properties["image_intent"] = {
-            "type": "object",
+            "type": "boolean",
             "description": (
-                "只决定本轮是否交付图片，不生成镜头、提示词或 World；"
-                "按 Momo 主提示词中的生图规则判断。"
+                "本轮是否产生值得展示的新画面；按 Momo 主提示词中的规则判断。"
                 + scene_image_requirement
             ),
-            "properties": {
-                "requested": {"type": "boolean"},
-                "reason": {"type": ["string", "null"], "maxLength": 200},
-            },
-            "required": ["requested", "reason"],
-            "additionalProperties": False,
         }
         required.append("image_intent")
     return _function(

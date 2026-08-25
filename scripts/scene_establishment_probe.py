@@ -48,8 +48,7 @@ def reply_call(action: str, reason: str) -> dict:
         "action": action,
         "speech": "你来了，坐这里吧。",
         "soul_candidate": None,
-        "image_intent": {"requested": True, "reason": reason},
-        "persist_context": True,
+        "image_intent": True,
     }}
 
 

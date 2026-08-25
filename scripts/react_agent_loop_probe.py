@@ -27,7 +27,6 @@ async def main():
                     "action": "她把手中的书轻轻合上，侧过身面向你。",
                     "speech": "好，我认真听你说。",
                     "soul_candidate": None,
-                    "persist_context": True,
                 }},
             ])
             result = await MomoAgent(llm).respond(

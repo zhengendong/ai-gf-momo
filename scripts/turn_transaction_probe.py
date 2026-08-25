@@ -37,7 +37,6 @@ async def main():
                     "action": "她仍坐在床边，指尖轻轻理了理裙摆。",
                     "speech": "我在听，你继续说。",
                     "soul_candidate": None,
-                    "persist_context": True,
                 }},
                 # First World projection is invalid and must be repaired without
                 # regenerating or changing the already delivered reply.

@@ -25,6 +25,7 @@ class WorldProjectionError(RuntimeError):
 class WorldProjectionResult:
     state_snapshot: dict[str, Any]
     changed: bool
+    scene_changed: bool
     receipt: dict[str, Any] | None
 
 
@@ -183,6 +184,10 @@ class WorldProjector:
             )
         wardrobe_value = arguments.get("wardrobe")
         scene_value = arguments.get("scene")
+        scene_changed = bool(
+            isinstance(scene_value, dict)
+            and scene_value != (current.get("scene") or {})
+        )
         if initializing and (not isinstance(wardrobe_value, dict) or not isinstance(scene_value, dict)):
             raise WorldProjectionError("initial World requires complete wardrobe and scene")
         if interaction_mode == "scene_transition" and not isinstance(scene_value, dict):
@@ -206,6 +211,7 @@ class WorldProjector:
             return WorldProjectionResult(
                 state_snapshot=capture_state_snapshot(character),
                 changed=False,
+                scene_changed=False,
                 receipt=None,
             )
         receipt: WorldReceipt = apply_world_operations(
@@ -217,6 +223,7 @@ class WorldProjector:
         return WorldProjectionResult(
             state_snapshot=capture_state_snapshot(character),
             changed=bool(receipt.changed),
+            scene_changed=scene_changed and bool(receipt.changed),
             receipt=receipt.to_dict(),
         )
 

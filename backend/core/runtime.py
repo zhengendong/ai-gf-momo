@@ -531,23 +531,6 @@ class AgentRuntime:
             )
             reply_delivered = True
 
-            if not output.persist_context:
-                if established_world:
-                    restore_world_snapshot(char, turn_opening_snapshot)
-                    established_world = False
-                    await self.push_current_state(session_id, char)
-                await self.sender.send_chunk(
-                    session_id,
-                    StreamChunk(type="image_status", content="done"),
-                    character=char,
-                )
-                await self.sender.send_chunk(
-                    session_id,
-                    StreamChunk(type="done", done=True),
-                    character=char,
-                )
-                return
-
             stage = "world_sync"
             await self.sender.send_chunk(
                 session_id,

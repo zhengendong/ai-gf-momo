@@ -36,7 +36,7 @@ flowchart TD
   E --> F["确定性 reducer 原子提交 World"]
   F --> G["聊天历史落盘"]
   G --> H["state_ready / done；开放下一轮发送"]
-  H --> I{"image_intent.requested?"}
+  H --> I{"image_intent 或已提交 scene_changed?"}
   I -->|是| J["后台 Image Director → ImageJob → ComfyUI"]
   C --> K{"soul_candidate 非空?"}
   K -->|是| L["提交后后台 SoulAgent 审核"]
@@ -53,20 +53,15 @@ flowchart TD
 {
   "action": "她把黑色小皮鞋脱到床边，穿着白色长袜坐下。",
   "speech": "现在可以看了吗？你刚才不是一直催我嘛。",
-  "image_intent": {
-    "requested": true,
-    "reason": "角色答应观看请求并实际展示了脱鞋后的画面"
-  },
-  "soul_candidate": null,
-  "persist_context": true
+  "image_intent": true,
+  "soul_candidate": null
 }
 ```
 
 - action 必填、单段；普通聊天最多 160 字，开场和下一幕最多 360 字。
 - speech 是单个自然台词字段，不得换行，不设业务字符上限；结构化输出预算保持 2048。
-- `image_intent` 只在本轮冻结的生图开关开启时进入 schema。它只决定是否交付图片，不包含镜头、提示词或 World 操作。
+- `image_intent` 是只在本轮冻结的生图开关开启时进入 schema 的布尔值，只决定是否交付图片。
 - `soul_candidate` 只描述有明确稳定证据的深层变化候选；普通情绪、调情、分歧和单次请求为 `null`。
-- `persist_context=false` 直接结束，不改 World、不写历史、不创建图片。
 - WebSocket `reply` 仍只携带 `{action,speech}`，避免向展示层泄露内部能力决策。
 
 ## Capability Runtime
@@ -107,10 +102,10 @@ Capability Runtime 是确定性编排层，不是第二个 Agent。能力 manife
 
 - Momo 的生图决策规则直接位于 `config/agent.md`；schema 有 `image_intent` 时才生效。Image Director 的完整执行规则只位于 `config/image_prompting_agent.md`，不再拆分、拼装或注入 Momo 热路径。
 - 关闭：`reply_publish` schema 不含 `image_intent`，不启动 Image Director 或 ComfyUI；World、历史、Soul 和 Memory 正常运行。
-- 开启：Momo 根据主提示词在单次回复中决定 `image_intent`。观看请求只有在角色答应且 action 已实际展示时请求图片；角色主动完成有意义的可视变化，或亲密、色情剧情出现新的可视发展时也请求。拒绝、推迟、仅语言暗示、重复画面和普通聊天不请求。开场和场景切换必须请求新舞台图片；服饰变化请求必须让 action 呈现完成后的最终状态。
+- 开启：Momo 根据主提示词在单次回复中输出布尔 `image_intent`。新场景、用户要求且角色实际展示、显著可视变化以及新的亲密或色情动作/接触/体位/阶段发展请求图片；拒绝、推迟、仅语言暗示、重复画面和普通聊天不请求。开场和场景切换必须请求新舞台图片。
 - 角色有权拒绝用户请求；后端不得使用关键词、正则或固定路由代替 Momo 的完整语义判断。
 
-World 提交和历史落盘后即可开放下一轮。若 `image_intent.requested=true`，后台 Image Director 读取固定 action/speech、创建时冻结的 World、受保护人物视觉锚点及其唯一完整提示词，输出 `render_intent + camera/action`。Director 按“核心可视事件 → 完成瞬间 → 画面重点 → 景别/焦点与角度 → 姿势/动作”的顺序导演单帧；人物外貌、衣物、裸露、地点和环境全部由后端从人物锚点与冻结 World 拼接。图片失败只报告图片错误，不回滚回复或 World。
+World 提交和历史落盘后即可开放下一轮。若 `image_intent=true`，或 WorldProjector 通过结构化投影确认普通回合的场景实际改变，后台 Image Director 读取固定 action/speech、创建时冻结的 World、受保护人物视觉锚点及其唯一完整提示词，输出 `render_intent + camera/action`。Director 按“核心可视事件 → 完成瞬间 → 画面重点 → 景别/焦点与角度 → 姿势/动作”的顺序导演单帧；人物外貌、衣物、裸露、地点和环境全部由后端从人物锚点与冻结 World 拼接。图片失败只报告图片错误，不回滚回复或 World。
 
 ## Soul、长期记忆与上下文
 

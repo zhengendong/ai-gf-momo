@@ -29,7 +29,7 @@ def main():
     assert [item["function"]["name"] for item in reply_tools] == ["reply_publish"]
     response_schema = reply_tools[0]["function"]["parameters"]
     assert set(response_schema["required"]) == {
-        "action", "speech", "soul_candidate", "persist_context",
+        "action", "speech", "soul_candidate",
     }
     assert response_schema["properties"]["action"]["maxLength"] == 160
     assert "maxLength" not in response_schema["properties"]["speech"]
@@ -58,7 +58,6 @@ def main():
         "action": "她安静地坐在你身边。",
         "speech": long_speech,
         "soul_candidate": None,
-        "persist_context": True,
     }})
     output = MomoAgent._parse_response(
         message, interaction_mode="chat",
@@ -69,7 +68,7 @@ def main():
     try:
         bad = native_tool_message({"tool": "reply_publish", "arguments": {
             "action": "第一段\n第二段", "speech": "台词",
-            "soul_candidate": None, "persist_context": True,
+            "soul_candidate": None,
         }})
         MomoAgent._parse_response(bad, interaction_mode="chat")
         raise AssertionError("multi-paragraph action must fail")
@@ -79,9 +78,8 @@ def main():
         missing_scene_image = native_tool_message({"tool": "reply_publish", "arguments": {
             "action": "她站在新场景中。",
             "speech": "我们到了。",
-            "image_intent": {"requested": False, "reason": "跳过"},
+            "image_intent": False,
             "soul_candidate": None,
-            "persist_context": True,
         }})
         MomoAgent._parse_response(
             missing_scene_image,
@@ -99,17 +97,18 @@ def main():
     assert "image_intent" in agent_prompt
     assert "World" in agent_prompt
     for soul_guardrail in (
-        "明确且稳定的变化证据",
-        "不总结整份 Soul",
-        "普通开心、生气、调情、分歧、单次请求",
-        "与当前 Soul 大差不差",
-        "后台 SoulAgent 独立审核",
+        "明确证明",
+        "稳定感情",
+        "实质变化",
+        "普通情绪、调情、争执、一次性请求",
     ):
         assert soul_guardrail in agent_prompt
     assert "角色已经答应" in agent_prompt
-    assert "有意义的可视变化" in agent_prompt
-    assert "亲密、色情剧情" in agent_prompt
+    assert "新的可视变化" in agent_prompt
+    assert "新的亲密或色情可视发展" in agent_prompt
     assert "拒绝" in agent_prompt
+    assert "口交、足交、性交" in agent_prompt
+    assert "只要 action 已发生新的色情动作" in agent_prompt
     assert "不负责决定是否生图或改写剧情" in director_prompt
     assert "protected_visual_anchor" in director_prompt
     assert "完成瞬间" in director_prompt and "最终状态" in director_prompt

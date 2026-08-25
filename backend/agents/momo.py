@@ -12,7 +12,7 @@ from ..core.characters import get_active
 from ..core.compressor import estimate_tokens
 from ..core.context import get_character_name, load_identity, load_soul
 from ..core.memory_policy import context_settings
-from ..models.schemas import AgentOutput, ImageIntent
+from ..models.schemas import AgentOutput
 from ..services.llm import is_content_policy_block
 from ..tools.agent_tools import momo_response_tool_schema
 from ..utils.helpers import read_markdown
@@ -50,7 +50,7 @@ class MomoResponseResult:
 
 
 class MomoAgent:
-    """Publish the immutable reply that starts one continuous Momo tool chain."""
+    """Publish one immutable reply and its lightweight capability decision."""
 
     def __init__(self, llm_client):
         self.llm = llm_client
@@ -195,7 +195,7 @@ class MomoAgent:
                 raise MomoOutputError("output_format_invalid", "reply_publish arguments are invalid JSON") from exc
         if not isinstance(arguments, dict):
             raise MomoOutputError("output_format_invalid", "reply_publish arguments must be an object")
-        expected = {"action", "speech", "soul_candidate", "persist_context"}
+        expected = {"action", "speech", "soul_candidate"}
         if image_enabled:
             expected.add("image_intent")
         if set(arguments) != expected:
@@ -211,41 +211,23 @@ class MomoAgent:
         speech_optional = interaction_mode == "initial_scene_player_first"
         if (not speech_optional and not speech) or (speech and "\n" in speech):
             raise MomoOutputError("output_format_invalid", "speech must be one natural paragraph")
-        persist_context = bool(arguments.get("persist_context", True))
-        if (
-            interaction_mode.startswith("initial_scene")
-            or interaction_mode == "scene_transition"
-        ) and not persist_context:
-            raise MomoOutputError(
-                "output_format_invalid",
-                "scene establishment replies must persist context",
-            )
         image_intent = None
         if image_enabled:
             raw_intent = arguments.get("image_intent")
-            if not isinstance(raw_intent, dict) or set(raw_intent) != {"requested", "reason"}:
-                raise MomoOutputError("output_format_invalid", "image_intent must match the contract")
-            requested = raw_intent.get("requested")
-            reason_value = raw_intent.get("reason")
-            reason = str(reason_value).strip() if reason_value is not None else None
-            if not isinstance(requested, bool) or (requested and not reason):
-                raise MomoOutputError(
-                    "output_format_invalid",
-                    "requested image_intent requires a boolean decision and non-empty reason",
-                )
+            if not isinstance(raw_intent, bool):
+                raise MomoOutputError("output_format_invalid", "image_intent must be boolean")
             if (
                 interaction_mode.startswith("initial_scene")
                 or interaction_mode == "scene_transition"
-            ) and not requested:
+            ) and not raw_intent:
                 raise MomoOutputError(
                     "output_format_invalid",
-                    "scene establishment requires image_intent.requested=true",
+                    "scene establishment requires image_intent=true",
                 )
-            image_intent = ImageIntent(requested=requested, reason=reason)
+            image_intent = raw_intent
         return AgentOutput(
             action=action,
             speech=speech,
             soul_candidate=arguments.get("soul_candidate"),
             image_intent=image_intent,
-            persist_context=persist_context,
         )

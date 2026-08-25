@@ -24,11 +24,10 @@
 - 后端 INFO 日志必须输出每次模型返回中可观察的 `content/tool_calls`，使格式异常可诊断；任何 `reasoning/thinking` 字段和 `<think>` 内容都不得写入日志。
 - Momo 发送前按真实 `messages + tools` 请求体估算输入 token；通过 `context_usage` WebSocket 消息报告首步占设置窗口的比例，并明确这是估算值。WorldProjector 和 Image Director 使用各自最小上下文，不重新检索或装配长期上下文。
 - `identity.md` 优先于记忆、检索结果和业务知识；业务知识只能补充常识、审美和连续性。
-- World Observation 是回合开始或最近一次工具提交后的客观事实。Momo 的 `action` 必须自包含本轮已经完成的服饰或场景事实；承诺、准备和将来时不得写成已经完成。若 `image_intent.requested=true` 的依据是服饰变化，action 必须落在变化完成后的最终画面，不能停在开始、正在或解扣等中间过程。
+- World Observation 是回合开始或最近一次工具提交后的客观事实。Momo 的 `action` 必须准确描述本轮实际发生到什么程度；已经完成的服饰或场景变化必须写清回合结束状态，进行中的动作不得伪装成完成。进行中的可视动作可以请求图片，但 World 保持尚未改变的事实，Image Director 只能呈现 action 所述进度与冻结 World 一致的当前帧。
 - `reply_publish` 后存在不可跳过的 World 对账义务：WorldProjector 输入只含固定 action/speech 与当前 World，通过严格 `world_project` 输出 wardrobe/scene 完整投影或 `null`。确定性 reducer 校验 `expected_version` 并原子更新状态；无变化也必须通过双 `null` 明确完成对账。
 - 开场/转场的预建立使用严格 `world_project`：开场完整返回五槽服饰与场景，转场必须返回新场景且无换装时 wardrobe 为 `null`。预建立后不再执行回复后的 World 对账。
-- `persist_context=false` 的特殊回复不得修改 World、写历史或创建图片。
-- Momo 在 `reply_publish` 输出 `action`、`speech`、`soul_candidate`、`persist_context`，生图开启时还输出 `image_intent={requested,reason}`。action 是单个灰色沉浸式动作段；speech 是单个对话字段、不得换行但不设业务字符上限，可按人物和情境自然发挥。工具输出预算保持约 2048，避免 JSON 截断。`image_intent` 只决定是否交付图片，不含镜头或提示词。`soul_candidate` 只有在本轮为深层自我认知、稳定情感、默认语气、请求总体倾向或底线提供明确且稳定的变化证据时才填写一句；普通开心、生气、调情、分歧、单次请求及与当前 Soul 大差不差的表现必须为 `null`。候选只描述可能变化，不总结整份 Soul，仍需 SoulAgent 二次审核。
+- Momo 在 `reply_publish` 输出 `action`、`speech`、`soul_candidate`，生图开启时还输出布尔 `image_intent`。action 是一个连贯的沉浸式动作/状态段；speech 是单个对话字段、不得换行但不设业务字符上限，可按人物和情境自然发挥。工具输出预算保持约 2048，避免 JSON 截断。`image_intent` 只决定是否交付图片，不含原因、镜头或提示词。`soul_candidate` 只有在本轮为深层自我认知、稳定情感、默认语气、请求总体倾向或底线提供明确且稳定的变化证据时才填写一句；普通开心、生气、调情、分歧、单次请求及与当前 Soul 大差不差的表现必须为 `null`。候选只描述可能变化，不总结整份 Soul，仍需 SoulAgent 二次审核。
 - Momo 的 System Prompt 只装配 Agent 协议、`identity.md` 和 `soul.md`。Identity 定义角色是谁；Soul 只用五段短总结定义深层自我认知、对用户的情感倾向、当前说话语气、对用户请求的总体倾向和底线，用于决定本轮说话风格与请求判断基调。`long_term.md` 每轮读取到动态上下文，作为不能覆盖 identity、Soul 或当前 World 的事实记忆参考。
 - 手工保存 `identity.md` 或 `soul.md` 后必须立即按角色失效 Momo 的 System Prompt 缓存，下一回合无需重启、清除记录或刷新浏览器即可生效。保存 `profile.json` 时后端返回规范化后的完整 profile，前端据此更新共享角色资料与角色目录对应缓存；所有设置只有在接口成功后才能显示已保存，失败不得伪装成功。
 - Momo 每轮结合 Identity、Soul、长期经历和当前对话形成当轮立场。用户请求是提议；以 Soul 的请求总体倾向和底线为基调，再结合角色身份与当前剧情决定同意、附带条件、推迟或拒绝。当前言行可立即改变本轮热情或冷淡程度，普通单次情绪不直接改写持久 Soul。
@@ -38,8 +37,8 @@
 - MemoryAgent 只在手动刷新或达到前端配置的 `long_term_turns_per_refresh` 时工作，Momo 当前回合不注册长期记忆候选工具。周期到达只是审计机会，不是写入配额；没有明确长期价值时必须输出空 operations。每次刷新依据新增对话、现有活跃记忆和 `long_term_max_tokens` 执行少量 `add/revise/merge/archive` 增量操作，不得返回整份 `long_term.md` 覆盖旧记录，也不另起长期记忆压缩任务。`long_term.md` 是默认 5000 tokens 的活跃投影；容量是软目标，重要或受保护记忆不得为达标而删除，无法安全缩减时允许暂时超限。被修订、合并、归档或手工替换的旧内容写入 `long_term_archive.jsonl`，结构化索引写入 `long_term_store.json`，模型结果必须经过旧内容哈希检查和原子投影写入。
 - 向量召回与长期记忆写入是两条独立链路。长期上下文由窗口内完整对话、窗口外 `conversation_summary.md` 连续剧情摘要、`long_term.md` 稳定事实和按需向量细节共同组成。完整首步请求达到 `context.max_tokens` 上限前保留全部未压缩对话；触顶时由 MemoryAgent 在本轮 Momo 调用前滚动合并最旧的完整对话对，使有效上下文回落到约 `max_tokens * compress_at`。摘要和游标同一事务推进，每个角色只能有一个在途压缩任务。
 - 生图开关在回合开始时冻结。Momo 的简短生图判断规则直接写入 `config/agent.md`，由 `image_intent` schema 是否存在决定是否适用；不得再增加单独决策卡、运行时提示词拼装或 manifest 提示词映射。Image Director 的完整镜头教程收敛于唯一的 `config/image_prompting_agent.md`，只在后台调用时读取。关闭时 `reply_publish` 不包含 `image_intent`，也不启动任何图片调用；World、历史、记忆和 Soul 仍正常工作。开场和场景切换必须请求图片。Runtime 不再为能力加载、跳过、请求和回合完成发起额外 Momo 调用。
-- Momo 的生图语义基线：用户明确希望看见角色、部位或当前情景时，只有角色已经答应且固定 action 实际展示才应生图；拒绝、推迟或仅台词调侃时不生图。角色主动完成有意义的服饰/场景可视变化，或亲密、色情剧情出现新的可视发展时应生图；日常问候、仅语言暗示和没有新增可视内容的普通聊天不生图。该规则由 Momo 结合完整上下文判断，不得实现为后端关键词、正则或固定会话路由。
-- 不提供接收自由 prompt 的旁路生图 API。`image_intent.requested=true` 且 World 已提交后，Image Director 在后台读取固定回复、冻结 World、受保护人物视觉锚点和其唯一完整提示词，通过 `image_direct` 生成 `render_intent + camera/action`。它按核心可视事件、完成瞬间、画面重点、镜头、姿势动作的顺序导演单帧，不能改变回复、World 或生图决定。人物外貌、衣物、裸露、地点和环境全部由后端从人物锚点与冻结 World 拼接；穿脱变化只呈现与冻结 World 一致的完成后最终帧。
+- Momo 的生图语义基线：用户明确希望看见角色、部位或当前情景时，只有角色已经答应且固定 action 实际展示才生图；拒绝、推迟或仅台词调侃时不生图。新的地点/时间段/舞台、显著服饰或身体展示、关键动作，以及接吻、敏感接触、脱衣裸露、口交、足交、性交、体位变化、插入、高潮、射精和事后状态等新的亲密或色情可视发展应生图。普通寒暄、日常小动作、仅语言暗示和重复画面不生图。Momo 结合完整语义判断，不得使用关键词或正则路由；但 WorldProjector 确认场景实际改变时，Runtime 必须以结构化 `scene_changed` 保证图片请求。
+- 不提供接收自由 prompt 的旁路生图 API。`image_intent=true` 或已提交 World 的 `scene_changed=true` 时，Image Director 在后台读取固定回复、冻结 World、受保护人物视觉锚点和其唯一完整提示词，通过 `image_direct` 生成 `render_intent + camera/action`。它按核心可视事件、完成瞬间、画面重点、镜头、姿势动作的顺序导演单帧，不能改变回复、World 或生图决定。人物外貌、衣物、裸露、地点和环境全部由后端从人物锚点与冻结 World 拼接。
 - ImageJob 必须携带创建时冻结的状态快照。质量词、唯一角色人数性别标签、完整 `role/body/appearance` 和冻结服饰/裸露事实由后端按固定顺序拼接；图片、回复和 World 不一致时宁可不生图。
 - “下一幕”自动或手动构建使用独立 `scene_transition` WebSocket 消息，并交给同一个 Momo 的隐藏任务。它先提交新场景，再基于新 World 生成回复；预设指令不得作为用户台词或普通聊天记录持久化，成功后持久化 `scene_divider`。普通聊天可随实际剧情更新场景，但不产生分幕线。
 - 新角色和清空记录后的角色必须处于显式 `initialized=false` 的“未构建”状态，不得解释为裸体、空场景或默认服饰。初始模板存于 `profile.json.initial_scene`，编辑模板不改变当前剧情，清空记录不删除模板。

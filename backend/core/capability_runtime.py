@@ -53,8 +53,8 @@ CAPABILITY_MANIFESTS = {
 class CommitPhaseResult:
     world_snapshot: dict[str, Any]
     world_changed: bool
+    scene_changed: bool
     image_requested: bool
-    image_reason: str
 
 
 class CapabilityRuntime:
@@ -81,15 +81,22 @@ class CapabilityRuntime:
             )
             snapshot = projection.state_snapshot
             changed = projection.changed
+            scene_changed = projection.scene_changed
         else:
             snapshot = established_world
             changed = True
+            scene_changed = (
+                interaction_mode.startswith("initial_scene")
+                or interaction_mode == "scene_transition"
+            )
 
-        intent = reply.image_intent if image_enabled else None
-        requested = bool(intent and intent.requested)
+        requested = bool(
+            image_enabled
+            and (reply.image_intent is True or scene_changed)
+        )
         return CommitPhaseResult(
             world_snapshot=snapshot,
             world_changed=changed,
+            scene_changed=scene_changed,
             image_requested=requested,
-            image_reason=(intent.reason or "") if intent else "",
         )

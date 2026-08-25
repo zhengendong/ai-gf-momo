@@ -61,11 +61,11 @@ Image Director / Soul / Memory / 日记 / 向量后台执行
 - 生图开关是服务端全局配置，每轮开始冻结，不存浏览器、不按角色保存。
 - Momo 的简短生图判断规则直接写在 `config/agent.md`，由 `image_intent` schema 是否存在决定是否适用；不得增加单独决策卡、运行时提示词拼装或 manifest 提示词映射。Image Director 的全部执行规则收敛于唯一的 `config/image_prompting_agent.md`，只在后台图片调用时读取。
 - 关闭时 reply_publish 不含 image_intent，也不会调用 Image Director 或 ComfyUI。World、历史、Soul 和 Memory 继续工作。
-- 开启时 Momo 的单次回复直接给出 `image_intent={requested,reason}`；这不是额外工具往返。
-- 用户明确要求观看时，只有角色答应且 action 已实际展示才请求图片。角色拒绝、推迟或仅台词调侃时不请求。角色主动完成有意义的服饰/场景可视变化，或亲密、色情剧情出现新的可视发展时请求；普通寒暄、语言暗示和重复画面不请求。开场和场景切换在生图开启时必须请求新舞台图片。
+- 开启时 Momo 的单次回复直接给出布尔 `image_intent`；不再要求无消费方的 reason，也不增加额外工具往返。
+- 用户明确要求观看时，只有角色答应且 action 已实际展示才请求图片。角色拒绝、推迟或仅台词调侃时不请求。新场景、显著可视变化，以及接吻、敏感接触、脱衣裸露、口交、足交、性交、体位变化、插入、高潮、射精与事后状态等新的亲密或色情可视发展请求图片；普通寒暄、日常小动作、语言暗示和重复画面不请求。开场和场景切换在生图开启时必须请求新舞台图片。
 - 角色是否答应由 Identity、Soul 和剧情决定，不能用“用户要求即强制生图”的后端规则覆盖角色自主性。
-- image_intent 只表示是否交付，不携带镜头或 prompt。World 提交后，后台 Image Director 使用固定回复和冻结 World 生成 render_intent、camera、action；环境不属于导演输出。
-- 服饰变化只有在 action 已经呈现完成后的最终状态时才能请求图片。WorldProjector 只认 action 完成事实，speech 不能把穿脱过程或承诺提前提交为最终 World。
+- image_intent 只表示是否交付，不携带原因、镜头或 prompt。World 提交后，后台 Image Director 使用固定回复和冻结 World 生成 render_intent、camera、action；环境不属于导演输出。
+- action 必须如实区分进行中和已完成的可视变化。WorldProjector 只提交已完成事实；进行中的动作可以生图，但必须使用尚未改变的冻结 World。普通回合只要 WorldProjector 确认 scene 实际改变，Runtime 就以结构化 `scene_changed` 保证请求图片，不依赖关键词或 Momo 再次判断。
 - Image Director 不读取完整对话或长期记忆，不重新决定剧情、World 或是否生图。它会收到受保护人物视觉锚点，按核心事件、完成瞬间、画面重点、镜头和姿势动作的顺序导演单帧，只输出视角、行为、姿势、表情和空间关系。最终 prompt 由后端拼接人物锚点、唯一人数性别、冻结服饰裸露、冻结环境、镜头和动作。
 - Image Director 结构化输出保持 2048 tokens，避免推理模型尚未完成 JSON 即被截断。图片失败不回滚回复或 World。
 

@@ -24,12 +24,6 @@ class StreamChunk(BaseModel):
     done: bool = Field(False, description="是否结束")
 
 
-class ImageIntent(BaseModel):
-    """Momo's image delivery decision; never contains prompt semantics."""
-    requested: bool = Field(..., description="本轮是否请求后台生成图片")
-    reason: Optional[str] = Field(None, description="请求或跳过图片的简短语义原因")
-
-
 class AgentOutput(BaseModel):
     """Immutable narrative reply and lightweight capability decisions."""
     action: str = Field(..., description="一个简洁的动作或状态描写")
@@ -38,11 +32,10 @@ class AgentOutput(BaseModel):
         None,
         description="主 Agent识别出的稳定关系、边界或内在立场变化候选；由后台 SoulAgent 二次审核",
     )
-    image_intent: Optional[ImageIntent] = Field(
+    image_intent: Optional[bool] = Field(
         None,
-        description="生图开启时由 Momo 作出的交付决定；不包含镜头或提示词",
+        description="生图开启时由 Momo 作出的交付决定",
     )
-    persist_context: bool = Field(True, description="是否写入上下文和记忆")
 
     @property
     def reply_text(self) -> str:

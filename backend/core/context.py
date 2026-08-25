@@ -137,7 +137,7 @@ def assemble_momo_prompt(
         initialized = "未构建" not in status
     status_explanation = (
         "以下状态是 World 已提交的客观事实。它不是猜测、建议或可选参考；"
-        "服饰和场景事实不得被历史对话、记忆或角色惯性否认。角色只能通过 World 工具改变它。"
+        "服饰和场景事实不得被历史对话、记忆或角色惯性否认。"
         if initialized
         else "当前视觉状态尚未构建，穿着和场景中的“未构建”不表示裸体、空场景或任何既成事实。"
         "本轮初始场景任务必须明确建立故事时间、地点和角色实际穿着。"
@@ -221,7 +221,13 @@ def assemble_momo_prompt(
         parts.append("## 7. 当前用户消息")
         parts.append(f"{user_pet_name}说：{user_message}")
     parts.append("")
-    parts.append("请根据完整上下文自主决定下一步，并调用一个当前已注册的工具。")
+    if (
+        interaction_mode.startswith("initial_scene")
+        or interaction_mode == "scene_transition"
+    ) and not scene_world_established:
+        parts.append("请先依据完整上下文建立这一幕的 World，并调用 world_project。")
+    else:
+        parts.append("请依据完整上下文完成本轮角色回应，并调用 reply_publish。")
 
     return "\n\n".join(parts)
 
