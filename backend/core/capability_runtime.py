@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Any, Literal
 
 from ..models.schemas import AgentOutput
@@ -24,8 +23,6 @@ class CapabilityManifest:
     blocking: bool
     failure_policy: str
     description: str
-    decision_policy_file: str | None = None
-    executor_prompt_files: tuple[str, ...] = ()
 
 
 CAPABILITY_MANIFESTS = {
@@ -40,11 +37,6 @@ CAPABILITY_MANIFESTS = {
     "image": CapabilityManifest(
         "image", "post_commit_async", False, "report_and_continue",
         "根据 Momo 的 image_intent 和冻结 World 创建图片",
-        decision_policy_file="capabilities/image_generation_decision.md",
-        executor_prompt_files=(
-            "image_prompting_agent.md",
-            "knowledge/visual_prompting.md",
-        ),
     ),
     "soul": CapabilityManifest(
         "soul", "post_commit_async", False, "log_and_continue",
@@ -55,34 +47,6 @@ CAPABILITY_MANIFESTS = {
         "按配置周期审计长期记忆",
     ),
 }
-
-
-def capability_decision_context(*names: str) -> str:
-    """Return only the short decision policy needed by the primary agent."""
-    from ..config import settings
-
-    parts: list[str] = []
-    for name in names:
-        manifest = CAPABILITY_MANIFESTS[name]
-        if not manifest.decision_policy_file:
-            continue
-        path = Path(settings.config_dir) / manifest.decision_policy_file
-        if path.exists():
-            parts.append(path.read_text(encoding="utf-8").strip())
-    return "\n\n---\n\n".join(part for part in parts if part)
-
-
-def capability_executor_prompt(name: str) -> str:
-    """Load detailed instructions only in the capability executor's own call."""
-    from ..config import settings
-
-    manifest = CAPABILITY_MANIFESTS[name]
-    parts = []
-    for relative_path in manifest.executor_prompt_files:
-        path = Path(settings.config_dir) / relative_path
-        if path.exists():
-            parts.append(path.read_text(encoding="utf-8").strip())
-    return "\n\n---\n\n".join(part for part in parts if part)
 
 
 @dataclass(frozen=True)

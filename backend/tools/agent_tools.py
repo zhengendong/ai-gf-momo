@@ -91,7 +91,7 @@ def momo_response_tool_schema(
             "type": "object",
             "description": (
                 "只决定本轮是否交付图片，不生成镜头、提示词或 World；"
-                "根据本轮 capability decision policy 判断。"
+                "按 Momo 主提示词中的生图规则判断。"
                 + scene_image_requirement
             ),
             "properties": {

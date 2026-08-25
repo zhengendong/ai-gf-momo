@@ -100,8 +100,6 @@ def setup_temp_app(root: Path):
         "image_prompting_agent.md",
     ):
         write(root / "config" / name, (ROOT / "config" / name).read_text(encoding="utf-8"))
-    shutil.copytree(ROOT / "config" / "knowledge", root / "config" / "knowledge", dirs_exist_ok=True)
-    shutil.copytree(ROOT / "config" / "capabilities", root / "config" / "capabilities", dirs_exist_ok=True)
     write(root / "config" / "settings.json", json.dumps({
         "active_character": CHARACTER,
         "context": {"max_tokens": 16000, "compress_at": 0.85},
@@ -208,13 +206,13 @@ async def main():
             world_request = json.dumps(llm.calls[1]["messages"], ensure_ascii=False)
             director_request = json.dumps(llm.calls[2]["messages"], ensure_ascii=False)
             assert "动态长期记忆探针" in first_request
-            assert "Image Generation Capability Decision" in first_request
-            assert "Image Director 视觉提示词手册" not in first_request
+            assert "角色已经答应且 action 已实际展示" in first_request
+            assert "Image Prompt Director 协议" not in first_request
             assert "动态长期记忆探针" not in world_request
             assert "fixed_reply" in world_request
             assert "动态长期记忆探针" not in director_request
             assert "protected_visual_anchor" in director_request
-            assert "Image Director 视觉提示词手册" in director_request
+            assert "Image Prompt Director 协议" in director_request
             assert llm.calls[2]["kwargs"].get("max_tokens") == 2048
             assert "black_mary_jane_shoes" not in read_status(CHARACTER)
             assert comfy.prompts

@@ -90,7 +90,6 @@ def main():
 
     agent_prompt = (ROOT / "config" / "agent.md").read_text(encoding="utf-8")
     director_prompt = (ROOT / "config" / "image_prompting_agent.md").read_text(encoding="utf-8")
-    image_policy = (ROOT / "config" / "capabilities" / "image_generation_decision.md").read_text(encoding="utf-8")
     assert "action" in agent_prompt and "speech" in agent_prompt and "reply_publish" in agent_prompt
     assert "image_intent" in agent_prompt
     assert "World" in agent_prompt
@@ -102,13 +101,15 @@ def main():
         "后台 SoulAgent 独立审核",
     ):
         assert soul_guardrail in agent_prompt
-    assert "角色已经答应" in image_policy
-    assert "有意义的可视变化" in image_policy
-    assert "亲密、色情剧情" in image_policy
-    assert "拒绝" in image_policy
+    assert "角色已经答应" in agent_prompt
+    assert "有意义的可视变化" in agent_prompt
+    assert "亲密、色情剧情" in agent_prompt
+    assert "拒绝" in agent_prompt
     assert "不能改变回复" in director_prompt
     assert "protected_visual_anchor" in director_prompt
     assert "完成后的结果" in director_prompt
+    assert "服饰连续性" in director_prompt
+    assert "镜头与构图" in director_prompt
     world_prompt = (ROOT / "config" / "world_projector.md").read_text(encoding="utf-8")
     assert "fixed_reply" in world_prompt and "current_world" in world_prompt
     assert "speech 不能" in world_prompt

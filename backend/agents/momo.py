@@ -10,7 +10,6 @@ from typing import Any
 
 from ..core.characters import get_active
 from ..core.compressor import estimate_tokens
-from ..core.capability_runtime import capability_decision_context
 from ..core.context import get_character_name, load_identity, load_soul
 from ..core.memory_policy import context_settings
 from ..models.schemas import AgentOutput, ImageIntent
@@ -118,12 +117,6 @@ class MomoAgent:
         messages = [
             {"role": "system", "content": self.system_prompt(character)},
         ]
-        if image_enabled:
-            decision_policy = capability_decision_context("image")
-            messages.append({
-                "role": "system",
-                "content": "# 本轮可用能力决策：image_generation\n\n" + decision_policy,
-            })
         messages.append({"role": "user", "content": prompt})
         usage = self._measure_context(messages, [tool])
         last_error: MomoOutputError | None = None

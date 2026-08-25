@@ -13,3 +13,22 @@
 - 不输出人物外貌、性别人数、实际服饰、裸露标签、质量词、负面词、工作流或模型。
 
 只调用一次 `image_direct`，不输出普通文本。
+
+## 服饰连续性
+
+- World 冻结状态必须完整；每件衣物使用一个短语，如 `white_shirt`、`white_pleated_skirt`、`black_pantyhose`、`white_lace_panties`。
+- 槽位数组从内到外排列。Bra 和内裤分别属于 `upper/lower`；袜类属于 `legwear`；鞋类属于 `footwear`。
+- 状态变化只来自已成功的 World 提交。图片镜头不得修改、删除或补写冻结状态中的衣物。
+
+## 镜头与构图
+
+- 明确观看某部位时，`camera.view` 只使用一个 `face_focus/chest_focus/foot_focus/pussy_focus/ass_focus` 等焦点；没有特指部位时只使用一个 `medium_shot/full_shot/wide_shot` 等景别。焦点与景别不叠加。
+- `camera.angle` 可另选一个 `front_view/from_side/from_below/from_above/from_back`，最多一个。画面主体始终是角色；玩家只通过 POV、局部身体或动作关系出现。
+
+## 动作、环境与检查
+
+- 先确定一个核心可见行为，再选一个支撑姿势和必要表情；标签准确简洁，不堆叠同义动作。`action.text` 用不超过 25 个英文词补充客观接触或空间关系，省略 `she/he` 与剧情称谓。
+- 人物外貌、发型、眼睛、耳朵、体型、衣物和配饰由 protected visual anchor 与冻结 World 固定拼接，不得出现在 `action.tags` 或 `action.text`。
+- 亲密画面写出实际发生的一个核心双方行为及简短位置关系，不能堆叠多个行为。
+- `environment` 用不超过 18 个英文词补足地点、光线或关键道具，不重复人物动作或完整剧情。
+- 调用前检查：冻结状态完整遵守、镜头突出既定重点、动作与镜头不冲突、动作与环境短语简洁；不使用数值权重。

@@ -7,7 +7,7 @@ import logging
 from copy import deepcopy
 from typing import Any
 
-from ..core.capability_runtime import capability_executor_prompt
+from ..config import settings
 from ..core.image_job import ImageJob, build_image_job, normalize_image_request
 from ..core.wardrobe import empty_wardrobe, wardrobe_agent_view
 from ..services.prompt_builder import get_visual_anchor_tags
@@ -31,7 +31,9 @@ class ImageDirector:
 
     def system_prompt(self) -> str:
         if self._system_prompt is None:
-            self._system_prompt = capability_executor_prompt("image")
+            self._system_prompt = (
+                settings.config_dir / "image_prompting_agent.md"
+            ).read_text(encoding="utf-8").strip()
         return self._system_prompt
 
     async def create_job(
