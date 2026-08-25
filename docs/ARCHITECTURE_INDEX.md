@@ -105,11 +105,12 @@ Capability Runtime 是确定性编排层，不是第二个 Agent。能力 manife
 
 `config/settings.json.image_generation.enabled` 是全局服务端配置并在回合开始冻结。
 
-- 关闭：不向 Momo 注入 Image Skill，`reply_publish` schema 不含 `image_intent`，不启动 Image Director 或 ComfyUI；World、历史、Soul 和 Memory 正常运行。
-- 开启：Image Skill 作为能力知识包注入 Momo 的单次回复请求。观看请求只有在角色答应且 action 已实际展示时请求图片；角色主动完成有意义的可视变化，或亲密、色情剧情出现新的可视发展时也请求。拒绝、推迟、仅语言暗示、重复画面和普通聊天不请求。开场和场景切换必须请求新舞台图片；服饰变化请求必须让 action 呈现完成后的最终状态。
+- 生图能力在 manifest 中分为两个独立资产：`config/capabilities/image_generation_decision.md` 是只在开启时注入 Momo 的短决策卡；`image_prompting_agent.md` 与 `knowledge/visual_prompting.md` 只由后台 Image Director 装配。决策规则和镜头教程不再重复进入聊天热路径。
+- 关闭：不向 Momo 注入生图决策卡，`reply_publish` schema 不含 `image_intent`，不启动 Image Director 或 ComfyUI；World、历史、Soul 和 Memory 正常运行。
+- 开启：Momo 根据短决策卡在单次回复中决定 `image_intent`。观看请求只有在角色答应且 action 已实际展示时请求图片；角色主动完成有意义的可视变化，或亲密、色情剧情出现新的可视发展时也请求。拒绝、推迟、仅语言暗示、重复画面和普通聊天不请求。开场和场景切换必须请求新舞台图片；服饰变化请求必须让 action 呈现完成后的最终状态。
 - 角色有权拒绝用户请求；后端不得使用关键词、正则或固定路由代替 Momo 的完整语义判断。
 
-World 提交和历史落盘后即可开放下一轮。若 `image_intent.requested=true`，后台 Image Director 读取固定 action/speech、创建时冻结的 World、受保护人物视觉锚点、Image Skill 和视觉手册，输出 `render_intent + camera/action/environment`。镜头只写行为、姿势、表情和空间关系；人物外貌、衣物和配饰由后端固定拼接，穿脱变化只呈现与冻结 World 一致的完成后最终帧。图片失败只报告图片错误，不回滚回复或 World。
+World 提交和历史落盘后即可开放下一轮。若 `image_intent.requested=true`，后台 Image Director 读取固定 action/speech、创建时冻结的 World、受保护人物视觉锚点和执行专用镜头手册，输出 `render_intent + camera/action/environment`。镜头只写行为、姿势、表情和空间关系；人物外貌、衣物和配饰由后端固定拼接，穿脱变化只呈现与冻结 World 一致的完成后最终帧。图片失败只报告图片错误，不回滚回复或 World。
 
 ## Soul、长期记忆与上下文
 

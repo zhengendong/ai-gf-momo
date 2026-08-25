@@ -1,4 +1,4 @@
-# Image Generation Skill 视觉提示词手册
+# Image Director 视觉提示词手册
 
 本手册是从通用服饰、动作、构图和成人场景标签资料中蒸馏出的写法，不注入原始整表。
 

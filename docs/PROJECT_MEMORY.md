@@ -56,11 +56,12 @@ Image Director / Soul / Memory / 日记 / 向量后台执行
 
 开场必须完整建立五槽服饰与场景；转场必须建立新场景。转场服饰以当前 World 为起点：同日连续剧情和简单换地点通常保持；跨日、大时间跨度、活动或地点要求明显变化时可合理换装；不得仅为新鲜感随机更换。
 
-## 生图开关、Skill 与 Image Director
+## 生图开关、能力决策与 Image Director
 
 - 生图开关是服务端全局配置，每轮开始冻结，不存浏览器、不按角色保存。
-- 关闭时不加载 Image Skill，reply_publish 不含 image_intent，也不会调用 Image Director 或 ComfyUI。World、历史、Soul 和 Memory 继续工作。
-- 开启时 Image Skill 作为知识包注入 Momo 的一次回复请求，`image_intent={requested,reason}` 是 Momo 的能力决策结果；Skill 不是额外工具往返。
+- image manifest 同时声明短决策卡和执行专用提示词资产。Momo 只在开关开启时读取 `config/capabilities/image_generation_decision.md`；Image Director 只在后台调用时读取 `image_prompting_agent.md` 与 `knowledge/visual_prompting.md`。不得再把镜头教程或完整执行规则注入 Momo 热路径。
+- 关闭时不加载生图决策卡，reply_publish 不含 image_intent，也不会调用 Image Director 或 ComfyUI。World、历史、Soul 和 Memory 继续工作。
+- 开启时短决策卡随 Momo 的一次回复请求加载，`image_intent={requested,reason}` 是 Momo 的能力决策结果；这不是额外工具往返。
 - 用户明确要求观看时，只有角色答应且 action 已实际展示才请求图片。角色拒绝、推迟或仅台词调侃时不请求。角色主动完成有意义的服饰/场景可视变化，或亲密、色情剧情出现新的可视发展时请求；普通寒暄、语言暗示和重复画面不请求。开场和场景切换在生图开启时必须请求新舞台图片。
 - 角色是否答应由 Identity、Soul 和剧情决定，不能用“用户要求即强制生图”的后端规则覆盖角色自主性。
 - image_intent 只表示是否交付，不携带镜头或 prompt。World 提交后，后台 Image Director 使用固定回复和冻结 World 生成 render_intent、camera、action、environment。
@@ -83,7 +84,7 @@ Image Director / Soul / Memory / 日记 / 向量后台执行
 - 新角色和清空后显式 initialized=false，不解释为裸体、空场景或默认服饰。初始模板保存在 profile.initial_scene，编辑模板不改变当前剧情。
 - assistant 历史保存 type=reply 的 action/speech，并保留 `[动作]/[台词]` content 投影。旧 type=text/content 只在读取边界兼容。
 - Momo System Prompt 缓存 Agent 协议、Identity、Soul；long_term、摘要、近期对话、向量召回和当前 World 每轮动态装配。Identity/Soul 保存后立即失效缓存。
-- 生图开启时 Image Skill 也计入首步真实上下文估算。不再为已删除的多步能力链预留固定 3000 tokens。
+- 生图开启时短决策卡也计入首步真实上下文估算；执行专用镜头手册不计入 Momo 上下文。不再为已删除的多步能力链预留固定 3000 tokens。
 - 真实系统时间不得进入 Momo、World、MemoryAgent 或 SoulAgent 的剧情语义。
 
 ## 已废弃、禁止恢复

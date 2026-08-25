@@ -45,7 +45,7 @@ from ..core.memory_policy import (
     reset_condense_counter,
 )
 from ..core.compressor import estimate_tokens
-from ..core.capability_runtime import CapabilityRuntime
+from ..core.capability_runtime import CapabilityRuntime, capability_decision_context
 from ..core.background_tasks import bg_tasks
 from ..services.llm import LLMServiceError
 from ..services.generation_settings import image_generation_enabled
@@ -83,7 +83,7 @@ def estimate_initial_context_tokens(
     interaction_mode: str,
     *,
     image_enabled: bool = False,
-    image_skill_prompt: str = "",
+    image_decision_policy: str = "",
 ) -> int:
     """Estimate the complete first Momo request, including native tool schemas."""
     establishes_world_first = (
@@ -102,10 +102,10 @@ def estimate_initial_context_tokens(
         )
     )
     messages = [{"role": "system", "content": system_prompt}]
-    if image_enabled and image_skill_prompt:
+    if image_enabled and image_decision_policy:
         messages.append({
             "role": "system",
-            "content": "# 本轮可用能力：image_generation\n\n" + image_skill_prompt,
+            "content": "# 本轮可用能力决策：image_generation\n\n" + image_decision_policy,
         })
     messages.append({"role": "user", "content": prepared_prompt})
     request_text = json.dumps(
@@ -368,8 +368,8 @@ class AgentRuntime:
                 fixed_prompt,
                 interaction_mode,
                 image_enabled=turn_image_generation_enabled,
-                image_skill_prompt=(
-                    self.momo_agent.image_skill_prompt()
+                image_decision_policy=(
+                    capability_decision_context("image")
                     if turn_image_generation_enabled else ""
                 ),
             )

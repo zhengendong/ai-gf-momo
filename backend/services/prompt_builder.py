@@ -1,4 +1,4 @@
-"""Build the final image prompt from one frozen World and Image Skill shot."""
+"""Build the final image prompt from one frozen World and directed shot."""
 
 from __future__ import annotations
 

@@ -37,9 +37,9 @@
 - World 成功提交后仍须等待本轮聊天历史成功落盘再发送 `state_ready/done` 并释放角色前台锁；历史是下一轮权威上下文，不得降级为可能与下一轮竞态的低优先级后台写入。前端可立即显示回复并允许提前输入，但在 `state_ready` 前不得发送下一轮，也不建立消息队列。
 - MemoryAgent 只在手动刷新或达到前端配置的 `long_term_turns_per_refresh` 时工作，Momo 当前回合不注册长期记忆候选工具。周期到达只是审计机会，不是写入配额；没有明确长期价值时必须输出空 operations。每次刷新依据新增对话、现有活跃记忆和 `long_term_max_tokens` 执行少量 `add/revise/merge/archive` 增量操作，不得返回整份 `long_term.md` 覆盖旧记录，也不另起长期记忆压缩任务。`long_term.md` 是默认 5000 tokens 的活跃投影；容量是软目标，重要或受保护记忆不得为达标而删除，无法安全缩减时允许暂时超限。被修订、合并、归档或手工替换的旧内容写入 `long_term_archive.jsonl`，结构化索引写入 `long_term_store.json`，模型结果必须经过旧内容哈希检查和原子投影写入。
 - 向量召回与长期记忆写入是两条独立链路。长期上下文由窗口内完整对话、窗口外 `conversation_summary.md` 连续剧情摘要、`long_term.md` 稳定事实和按需向量细节共同组成。完整首步请求达到 `context.max_tokens` 上限前保留全部未压缩对话；触顶时由 MemoryAgent 在本轮 Momo 调用前滚动合并最旧的完整对话对，使有效上下文回落到约 `max_tokens * compress_at`。摘要和游标同一事务推进，每个角色只能有一个在途压缩任务。
-- 生图开关在回合开始时冻结。关闭时 `reply_publish` 不包含 `image_intent`，也不加载 Image Skill 或启动任何图片调用；World、历史、记忆和 Soul 仍正常工作。开启时 Image Skill 作为知识包只注入 Momo 的单次回复请求，由 Momo 在 `image_intent` 中显式决定是否交付图片；开场和场景切换必须请求图片。Runtime 不再为 Skill 加载、跳过、请求和回合完成发起额外 Momo 调用。
+- 生图开关在回合开始时冻结。image capability manifest 分别声明短决策卡与执行专用提示词资产：开启时仅把 `config/capabilities/image_generation_decision.md` 注入 Momo 的单次回复请求，由 Momo 在 `image_intent` 中显式决定是否交付图片；完整镜头教程只在后台 Image Director 调用时装配。关闭时 `reply_publish` 不包含 `image_intent`，也不加载决策卡或启动任何图片调用；World、历史、记忆和 Soul 仍正常工作。开场和场景切换必须请求图片。Runtime 不再为能力加载、跳过、请求和回合完成发起额外 Momo 调用。
 - Momo 的生图语义基线：用户明确希望看见角色、部位或当前情景时，只有角色已经答应且固定 action 实际展示才应生图；拒绝、推迟或仅台词调侃时不生图。角色主动完成有意义的服饰/场景可视变化，或亲密、色情剧情出现新的可视发展时应生图；日常问候、仅语言暗示和没有新增可视内容的普通聊天不生图。该规则由 Momo 结合完整上下文判断，不得实现为后端关键词、正则或固定会话路由。
-- 不提供接收自由 prompt 的旁路生图 API。`image_intent.requested=true` 且 World 已提交后，Image Director 在后台读取固定回复、冻结 World、受保护人物视觉锚点、Image Skill 与视觉手册，通过 `image_direct` 生成 `render_intent + camera/action/environment`；它不能改变回复、World 或生图决定。镜头字段只能包含行为、姿势、表情、接触和空间关系，不得重复或改写人物外貌、衣物、配饰；穿脱变化只呈现与冻结 World 一致的完成后最终帧。
+- 不提供接收自由 prompt 的旁路生图 API。`image_intent.requested=true` 且 World 已提交后，Image Director 在后台读取固定回复、冻结 World、受保护人物视觉锚点和执行专用镜头手册，通过 `image_direct` 生成 `render_intent + camera/action/environment`；它不能改变回复、World 或生图决定。镜头字段只能包含行为、姿势、表情、接触和空间关系，不得重复或改写人物外貌、衣物、配饰；穿脱变化只呈现与冻结 World 一致的完成后最终帧。
 - ImageJob 必须携带创建时冻结的状态快照。质量词、唯一角色人数性别标签、完整 `role/body/appearance` 和冻结服饰/裸露事实由后端按固定顺序拼接；图片、回复和 World 不一致时宁可不生图。
 - “下一幕”自动或手动构建使用独立 `scene_transition` WebSocket 消息，并交给同一个 Momo 的隐藏任务。它先提交新场景，再基于新 World 生成回复；预设指令不得作为用户台词或普通聊天记录持久化，成功后持久化 `scene_divider`。普通聊天可随实际剧情更新场景，但不产生分幕线。
 - 新角色和清空记录后的角色必须处于显式 `initialized=false` 的“未构建”状态，不得解释为裸体、空场景或默认服饰。初始模板存于 `profile.json.initial_scene`，编辑模板不改变当前剧情，清空记录不删除模板。
@@ -49,7 +49,7 @@
 - 心情不属于持久化 World：不得写入 `status.md` 或 `state_snapshot.json`，前端状态栏也不展示；情绪和表情从上下文与当前回复理解。
 - 构图中的景别与部位焦点二选一，角度最多一个；明确看某部位时使用 `xx_focus`，无特指部位时才使用 `medium_shot/full_shot` 等景别。动作和环境各允许一段精简英文自然语言，目标分别不超过 25 和 18 个英文词，超长自动压缩而不报错。
 - 最终提示词以约 40 个语义单元为 SDXL 编辑目标，不由后端按数量截断；长度不得成为取消图片或对话的原因。禁止数值权重；局部特写不得忽略实际服饰或裸露事实。画面主体始终是角色，玩家不生成第二个人数标签，只通过 POV、局部身体或动作关系出现。
-- Image Skill 的提示词知识来自蒸馏后的 `config/knowledge/visual_prompting.md`，不得把 `data/pxlsan-标签选择器-完整内容.xlsx` 或 `data/sex_tag/` 整表注入上下文。
+- Image Director 的提示词知识来自蒸馏后的 `config/knowledge/visual_prompting.md`，不得把 `data/pxlsan-标签选择器-完整内容.xlsx` 或 `data/sex_tag/` 整表注入上下文。
 - 故事运行在独立虚拟时空。真实系统时间不得注入 Momo、World、MemoryAgent 或 SoulAgent，不得影响剧情或参与状态判断。聊天技术时间戳可保留用于显示和调度，但不得作为故事时间输入。
 - MemoryAgent 与 SoulAgent 不得接收现实日期、时钟或聊天技术时间；重要里程碑只能依据对话明确的故事时间和已发生的故事先后整理，不得补写现实日期。
 - 生图服务地址、工作流、模型和可选覆盖参数读取 `config/settings.json` 的全局 `comfyui` 配置。`base_url` 为空时才回退环境变量或 `http://127.0.0.1:8188`；保存地址后下一次图片任务必须重建 HTTP 客户端。

@@ -10,6 +10,7 @@ from typing import Any
 
 from ..core.characters import get_active
 from ..core.compressor import estimate_tokens
+from ..core.capability_runtime import capability_decision_context
 from ..core.context import get_character_name, load_identity, load_soul
 from ..core.memory_policy import context_settings
 from ..models.schemas import AgentOutput, ImageIntent
@@ -55,7 +56,6 @@ class MomoAgent:
     def __init__(self, llm_client):
         self.llm = llm_client
         self._system_prompts: dict[str, str] = {}
-        self._image_skill_prompt: str | None = None
 
     @property
     def _agent_path(self):
@@ -103,15 +103,6 @@ class MomoAgent:
         else:
             self._system_prompts.clear()
 
-    def image_skill_prompt(self) -> str:
-        """Load image decision knowledge only for turns where the capability is enabled."""
-        if self._image_skill_prompt is None:
-            from ..config import settings
-
-            path = settings.config_dir / "skills" / "image_generation" / "SKILL.md"
-            self._image_skill_prompt = path.read_text(encoding="utf-8").strip()
-        return self._image_skill_prompt
-
     async def respond(
         self,
         *,
@@ -128,9 +119,10 @@ class MomoAgent:
             {"role": "system", "content": self.system_prompt(character)},
         ]
         if image_enabled:
+            decision_policy = capability_decision_context("image")
             messages.append({
                 "role": "system",
-                "content": "# 本轮可用能力：image_generation\n\n" + self.image_skill_prompt(),
+                "content": "# 本轮可用能力决策：image_generation\n\n" + decision_policy,
             })
         messages.append({"role": "user", "content": prompt})
         usage = self._measure_context(messages, [tool])

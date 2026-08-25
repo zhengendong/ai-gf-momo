@@ -1,4 +1,4 @@
-"""Immutable image jobs created by the Momo Image Skill."""
+"""Immutable image jobs created by the image capability."""
 
 from __future__ import annotations
 
@@ -66,7 +66,7 @@ def compile_shot(shot: dict[str, Any]) -> str:
 
 
 def normalize_image_request(value: dict[str, Any]) -> dict[str, Any]:
-    """Validate Image Skill arguments without interpreting their story meaning."""
+    """Validate image direction arguments without interpreting their story meaning."""
     if not isinstance(value, dict):
         raise ValueError("image direction requires an object")
     camera_value = value.get("camera")
