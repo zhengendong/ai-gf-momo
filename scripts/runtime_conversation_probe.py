@@ -57,7 +57,11 @@ def native_tool_message(action: dict) -> dict:
 
 
 class FakeComfy:
+    def __init__(self):
+        self.prompts: list[str] = []
+
     def build_workflow(self, **kwargs):
+        self.prompts.append(str(kwargs.get("prompt") or ""))
         return {"prompt": kwargs.get("prompt", "")}
 
     async def submit_and_wait(self, workflow, *args, **kwargs):
@@ -173,11 +177,12 @@ async def main():
                     "render_intent": "展示脱鞋后坐在床边的当前画面",
                     "camera": {"view": "foot_focus", "angle": "front_view", "pov": True},
                     "action": {"tags": ["sitting_on_bed", "looking_at_viewer"], "text": "extending socked feet toward the viewer"},
-                    "environment": "warm bedroom interior",
+                    "environment": '"warm bedroom interior"',
                 }},
             ])
             sender = CapturingSender()
-            runtime = AgentRuntime(llm, FakeComfy(), sender)
+            comfy = FakeComfy()
+            runtime = AgentRuntime(llm, comfy, sender)
             await runtime.handle_message("probe_session", CHARACTER, "把鞋脱了坐下给我看看")
             if bg_tasks.active_count:
                 await asyncio.gather(*list(bg_tasks._tasks), return_exceptions=False)
@@ -207,8 +212,13 @@ async def main():
             assert "动态长期记忆探针" not in world_request
             assert "fixed_reply" in world_request
             assert "动态长期记忆探针" not in director_request
+            assert "protected_visual_anchor" in director_request
             assert llm.calls[2]["kwargs"].get("max_tokens") == 2048
             assert "black_mary_jane_shoes" not in read_status(CHARACTER)
+            assert comfy.prompts
+            assert "black_mary_jane_shoes" not in comfy.prompts[-1]
+            assert '"warm bedroom interior"' not in comfy.prompts[-1]
+            assert "warm bedroom interior" in comfy.prompts[-1]
             history = read_chat_history(CHARACTER)
             assistant = next(item for item in history if item.get("role") == "assistant" and item.get("type") == "reply")
             assert assistant["action"].startswith("她把黑色小皮鞋脱到床边")

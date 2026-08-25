@@ -248,6 +248,14 @@ class MomoAgent:
                     "output_format_invalid",
                     "requested image_intent requires a boolean decision and non-empty reason",
                 )
+            if (
+                interaction_mode.startswith("initial_scene")
+                or interaction_mode == "scene_transition"
+            ) and not requested:
+                raise MomoOutputError(
+                    "output_format_invalid",
+                    "scene establishment requires image_intent.requested=true",
+                )
             image_intent = ImageIntent(requested=requested, reason=reason)
         return AgentOutput(
             action=action,

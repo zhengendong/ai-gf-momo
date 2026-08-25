@@ -30,7 +30,9 @@
 - `opening_door` + `standing`
 - `leaning_forward` + `standing` 或 `sitting`
 
-已经完成的动作写结果；正在进行的动作写过程。标签不足时，用一句客观英文动宾短语补充手、身体、道具和空间关系，例如 `gripping the skirt hem with both hands and lifting it toward the waist`。省略 `she/he`，不使用主人、客人、恋人等剧情称谓；涉及另一人时写客观对象，如 `touching a man's chest with one hand`。
+ImageJob 使用回合结束后的冻结 World：服饰变化一律写完成后的结果，不重新描写穿脱过程或已经移除的衣物。标签不足时，用一句客观英文动宾短语补充身体接触和空间关系，例如 `resting both socked feet on the floor beside the chair`。省略 `she/he`，不使用主人、客人、恋人等剧情称谓；涉及另一人时写客观对象，如 `touching a man's chest with one hand`。
+
+人物外貌、发色、发型、眼睛、耳朵、体型、衣物和配饰由后端的 protected visual anchor 与冻结 World 固定拼接，不得出现在 action.tags 或 action.text 中。固定回复与 visual anchor 冲突时，以 protected visual anchor 为准，并从镜头动作中省略冲突描述。
 
 亲密或性爱画面必须写出实际发生的一个核心双方行为，并用简短动作句说明接触或位置关系；不能只写泛泛的站立、坐着或张腿，也不要把多个行为叠成一幕。身体细节只保留与当前裸露、动作和观看重点直接相关的少量内容。
 

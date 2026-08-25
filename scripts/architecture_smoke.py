@@ -10,6 +10,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from backend.agents.momo import MomoAgent, MomoOutputError
+from backend.services.prompt_builder import _compact_phrase
 from backend.tools.agent_tools import (
     agent_tool_schemas,
     image_direction_tool_schema,
@@ -69,6 +70,23 @@ def main():
         raise AssertionError("multi-paragraph action must fail")
     except MomoOutputError:
         pass
+    try:
+        missing_scene_image = native_tool_message({"tool": "reply_publish", "arguments": {
+            "action": "她站在新场景中。",
+            "speech": "我们到了。",
+            "image_intent": {"requested": False, "reason": "跳过"},
+            "soul_candidate": None,
+            "persist_context": True,
+        }})
+        MomoAgent._parse_response(
+            missing_scene_image,
+            interaction_mode="scene_transition",
+            image_enabled=True,
+        )
+        raise AssertionError("scene transition must request an image when enabled")
+    except MomoOutputError:
+        pass
+    assert _compact_phrase('"maid cafe, warm light"', 18) == "maid cafe, warm light"
 
     agent_prompt = (ROOT / "config" / "agent.md").read_text(encoding="utf-8")
     director_prompt = (ROOT / "config" / "image_prompting_agent.md").read_text(encoding="utf-8")
@@ -89,8 +107,11 @@ def main():
     assert "亲密或色情剧情" in image_skill
     assert "拒绝" in image_skill
     assert "不能改变回复" in director_prompt
+    assert "protected_visual_anchor" in director_prompt
+    assert "完成后的结果" in director_prompt
     world_prompt = (ROOT / "config" / "world_projector.md").read_text(encoding="utf-8")
     assert "fixed_reply" in world_prompt and "current_world" in world_prompt
+    assert "speech 不能" in world_prompt
 
     print("architecture smoke: ok")
 

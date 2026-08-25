@@ -152,7 +152,7 @@ def _dedupe(values: list[Any]) -> list[str]:
 
 
 def _compact_phrase(value: Any, max_words: int) -> str:
-    phrase = " ".join(str(value or "").split()).strip()
+    phrase = " ".join(str(value or "").split()).strip().strip("\"'")
     if not phrase:
         return ""
     phrase = re.split(r"(?<=[.!?])\s+", phrase, maxsplit=1)[0]

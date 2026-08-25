@@ -82,12 +82,18 @@ def momo_response_tool_schema(
     }
     required = ["action", "speech", "soul_candidate", "persist_context"]
     if image_enabled:
+        scene_image_requirement = (
+            "本轮是已经建立新舞台的开场或转场，必须 requested=true，交付新场景画面。"
+            if interaction_mode.startswith("initial_scene") or interaction_mode == "scene_transition"
+            else ""
+        )
         properties["image_intent"] = {
             "type": "object",
             "description": (
                 "只决定本轮是否交付图片，不生成镜头或提示词。观看请求只有在角色已经答应且 action 已实际展示时请求；"
                 "角色主动完成有意义的可视变化，或亲密、色情剧情出现新的可视发展时也请求。"
                 "拒绝、推迟、仅语言暗示、重复画面或无新增可视内容时不请求。"
+                + scene_image_requirement
             ),
             "properties": {
                 "requested": {"type": "boolean"},

@@ -10,6 +10,7 @@ from typing import Any
 from ..config import settings
 from ..core.image_job import ImageJob, build_image_job, normalize_image_request
 from ..core.wardrobe import empty_wardrobe, wardrobe_agent_view
+from ..services.prompt_builder import get_visual_anchor_tags
 from ..tools.agent_tools import image_direction_tool_schema
 
 logger = logging.getLogger(__name__)
@@ -52,6 +53,7 @@ class ImageDirector:
         payload = {
             "fixed_reply": {"action": action, "speech": speech},
             "frozen_world": _frozen_world_view(state_snapshot),
+            "protected_visual_anchor": get_visual_anchor_tags(character),
         }
         last_error: Exception | None = None
         for attempt in range(2):

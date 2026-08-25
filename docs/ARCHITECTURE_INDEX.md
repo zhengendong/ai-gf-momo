@@ -96,7 +96,7 @@ Capability Runtime 是确定性编排层，不是第二个 Agent。能力 manife
 - 无变化时 wardrobe 与 scene 都为 `null`。
 - 服饰变化必须输出五槽完整最终投影。
 - 场景变化必须输出完整 `story_time/location/visual_environment`。
-- 只投影 action 中已经完成的持久事实；姿势、表情、手持物和短暂接触不进入 World。
+- 只投影 action 中已经完成的持久事实；speech 不能把开始、正在、解扣或承诺中的变化升级为完成事实。姿势、表情、手持物和短暂接触不进入 World。
 - 参数或版本错误使用同一固定回复修复一次；不重新装配对话、不改写回复、不猜测状态。
 
 开场必须完整建立五槽与场景。转场必须建立新场景；当前服饰是起点，同一连续时段和简单换地点通常保持，跨日、大时间跨度或活动需求明确时可合理重建完整穿着。回复交付前建立失败会恢复回合开始快照。
@@ -106,10 +106,10 @@ Capability Runtime 是确定性编排层，不是第二个 Agent。能力 manife
 `config/settings.json.image_generation.enabled` 是全局服务端配置并在回合开始冻结。
 
 - 关闭：不向 Momo 注入 Image Skill，`reply_publish` schema 不含 `image_intent`，不启动 Image Director 或 ComfyUI；World、历史、Soul 和 Memory 正常运行。
-- 开启：Image Skill 作为能力知识包注入 Momo 的单次回复请求。观看请求只有在角色答应且 action 已实际展示时请求图片；角色主动完成有意义的可视变化，或亲密、色情剧情出现新的可视发展时也请求。拒绝、推迟、仅语言暗示、重复画面和普通聊天不请求。
+- 开启：Image Skill 作为能力知识包注入 Momo 的单次回复请求。观看请求只有在角色答应且 action 已实际展示时请求图片；角色主动完成有意义的可视变化，或亲密、色情剧情出现新的可视发展时也请求。拒绝、推迟、仅语言暗示、重复画面和普通聊天不请求。开场和场景切换必须请求新舞台图片；服饰变化请求必须让 action 呈现完成后的最终状态。
 - 角色有权拒绝用户请求；后端不得使用关键词、正则或固定路由代替 Momo 的完整语义判断。
 
-World 提交和历史落盘后即可开放下一轮。若 `image_intent.requested=true`，后台 Image Director 读取固定 action/speech、创建时冻结的 World、Image Skill 和视觉手册，输出 `render_intent + camera/action/environment`。后端再按固定顺序拼接质量词、唯一人数性别、人物锚点、冻结服饰裸露和镜头语义。图片失败只报告图片错误，不回滚回复或 World。
+World 提交和历史落盘后即可开放下一轮。若 `image_intent.requested=true`，后台 Image Director 读取固定 action/speech、创建时冻结的 World、受保护人物视觉锚点、Image Skill 和视觉手册，输出 `render_intent + camera/action/environment`。镜头只写行为、姿势、表情和空间关系；人物外貌、衣物和配饰由后端固定拼接，穿脱变化只呈现与冻结 World 一致的完成后最终帧。图片失败只报告图片错误，不回滚回复或 World。
 
 ## Soul、长期记忆与上下文
 
