@@ -106,7 +106,7 @@ const imagesVisible = ref(true)
 
 const placeholder = computed(() => {
   if (!props.isConnected) return '连接已断开，正在等待重连…'
-  if (props.isLoading) return '可继续输入，本轮完成后发送…'
+  if (props.isLoading) return '可继续输入，剧情状态同步后即可发送…'
   return `跟${props.characterName}说点什么吧～`
 })
 const loadingText = computed(() => props.statusUpdate || '正在连接模型并准备回复...')

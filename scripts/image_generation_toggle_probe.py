@@ -65,7 +65,7 @@ async def main() -> None:
                     "soul_candidate": None,
                     "persist_context": True,
                 }},
-                {"tool": "world_commit", "arguments": {
+                {"tool": "world_project", "arguments": {
                     "expected_version": 0,
                     "wardrobe": {
                         "upper": [{"id": "top", "category": "outerwear", "tag": "white_shirt"}],
@@ -76,7 +76,6 @@ async def main() -> None:
                     },
                     "scene": None,
                 }},
-                {"tool": "turn_complete", "arguments": {}},
             ])
             sender = CapturingSender()
             runtime = AgentRuntime(llm, FakeComfy(), sender)
@@ -87,10 +86,12 @@ async def main() -> None:
             snapshot = read_state_snapshot(CHARACTER)
             assert snapshot["version"] == 1
             assert not snapshot["wardrobe"]["layers"]["legwear"]
-            assert len(llm.calls) == 3
+            assert len(llm.calls) == 2
             assert [call["returned_tool"] for call in llm.calls] == [
-                "reply_publish", "world_commit", "turn_complete",
+                "reply_publish", "world_project",
             ]
+            reply_schema = llm.calls[0]["tools"][0]["function"]["parameters"]
+            assert "image_intent" not in reply_schema["properties"]
             assert all(
                 "image_request" not in {tool["function"]["name"] for tool in call["tools"]}
                 for call in llm.calls[1:]

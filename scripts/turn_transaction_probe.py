@@ -39,9 +39,9 @@ async def main():
                     "soul_candidate": None,
                     "persist_context": True,
                 }},
-                # First World call is invalid and must be repaired without
+                # First World projection is invalid and must be repaired without
                 # regenerating or changing the already delivered reply.
-                {"tool": "world_commit", "arguments": {
+                {"tool": "world_project", "arguments": {
                     "expected_version": 99,
                     "wardrobe": {
                         "upper": [{"id": "top", "category": "outerwear", "tag": "white_shirt"}],
@@ -50,8 +50,11 @@ async def main():
                     },
                     "scene": None,
                 }},
-                {"tool": "world_no_change", "arguments": {"expected_version": 0}},
-                {"tool": "turn_complete", "arguments": {}},
+                {"tool": "world_project", "arguments": {
+                    "expected_version": 0,
+                    "wardrobe": None,
+                    "scene": None,
+                }},
             ])
             sender = CapturingSender()
             runtime = AgentRuntime(llm, FakeComfy(), sender)
@@ -59,7 +62,7 @@ async def main():
 
             assert read_state_snapshot(CHARACTER) == before
             assert [call["returned_tool"] for call in llm.calls] == [
-                "reply_publish", "world_commit", "world_no_change", "turn_complete",
+                "reply_publish", "world_project", "world_project",
             ]
             replies = [chunk for chunk in sender.chunks if chunk.type == "reply"]
             assert len(replies) == 1

@@ -43,23 +43,18 @@ def world_call(*, expected_version: int, initializing: bool, location: str) -> d
     }}
 
 
-def reply_call(action: str) -> dict:
+def reply_call(action: str, reason: str) -> dict:
     return {"tool": "reply_publish", "arguments": {
         "action": action,
         "speech": "你来了，坐这里吧。",
         "soul_candidate": None,
+        "image_intent": {"requested": True, "reason": reason},
         "persist_context": True,
     }}
 
 
-def image_calls(*, state_version: int, reason: str) -> list[dict]:
+def image_calls(*, reason: str) -> list[dict]:
     return [
-        {"tool": "skill_load", "arguments": {"name": "image_generation"}},
-        {"tool": "image_request", "arguments": {
-            "state_version": state_version,
-            "reason": reason,
-        }},
-        {"tool": "turn_complete", "arguments": {}},
         {"tool": "image_direct", "arguments": {
             "render_intent": reason,
             "camera": {"view": "medium_shot", "angle": None, "pov": True},
@@ -79,8 +74,11 @@ async def opening_success(root: Path):
     write_uninitialized_state(CHARACTER)
     llm = FakeLLM([
         world_call(expected_version=0, initializing=True, location="maid_cafe"),
-        reply_call("她赤足站在女仆咖啡厅的窗边，朝你轻轻招手。"),
-        *image_calls(state_version=1, reason="展示新建立的女仆咖啡厅开场画面"),
+        reply_call(
+            "她赤足站在女仆咖啡厅的窗边，朝你轻轻招手。",
+            "展示新建立的女仆咖啡厅开场画面",
+        ),
+        *image_calls(reason="展示新建立的女仆咖啡厅开场画面"),
     ])
     sender = CapturingSender()
     runtime = AgentRuntime(llm, FakeComfy(), sender)
@@ -88,8 +86,7 @@ async def opening_success(root: Path):
     await flush_background()
 
     assert [call["returned_tool"] for call in llm.calls] == [
-        "world_project", "reply_publish", "skill_load", "image_request",
-        "turn_complete", "image_direct",
+        "world_project", "reply_publish", "image_direct",
     ]
     second_request = json.dumps(llm.calls[1]["messages"], ensure_ascii=False)
     assert "maid_cafe" in second_request
@@ -118,8 +115,11 @@ async def transition_success(root: Path):
     setup_temp_app(root)
     llm = FakeLLM([
         world_call(expected_version=0, initializing=False, location="riverside_park"),
-        reply_call("她已经站在河畔公园的树荫下，回头望向你。"),
-        *image_calls(state_version=1, reason="展示角色抵达河畔公园后的新画面"),
+        reply_call(
+            "她已经站在河畔公园的树荫下，回头望向你。",
+            "展示角色抵达河畔公园后的新画面",
+        ),
+        *image_calls(reason="展示角色抵达河畔公园后的新画面"),
     ])
     sender = CapturingSender()
     runtime = AgentRuntime(llm, FakeComfy(), sender)
@@ -127,8 +127,7 @@ async def transition_success(root: Path):
     await flush_background()
 
     assert [call["returned_tool"] for call in llm.calls] == [
-        "world_project", "reply_publish", "skill_load", "image_request",
-        "turn_complete", "image_direct",
+        "world_project", "reply_publish", "image_direct",
     ]
     snapshot = read_state_snapshot(CHARACTER)
     assert snapshot["scene"]["location"] == "riverside_park"

@@ -45,11 +45,7 @@ from ..core.memory_policy import (
     reset_condense_counter,
 )
 from ..core.compressor import estimate_tokens
-from ..core.capability_runtime import (
-    CapabilityAgent,
-    CapabilityRegistry,
-    TurnSession,
-)
+from ..core.capability_runtime import CapabilityRuntime
 from ..core.background_tasks import bg_tasks
 from ..services.llm import LLMServiceError
 from ..services.generation_settings import image_generation_enabled
@@ -60,7 +56,6 @@ from ..tools.agent_tools import agent_tool_schemas, world_projection_tool_schema
 logger = logging.getLogger(__name__)
 
 MAX_HISTORY_TURNS = 20
-CAPABILITY_CONTEXT_RESERVE_TOKENS = 3000
 
 SCENE_TRANSITION_BASE = (
     "根据当前剧情、人物关系和已经发生的事件，自然推进到合理的下一幕。"
@@ -86,6 +81,9 @@ def estimate_initial_context_tokens(
     system_prompt: str,
     prepared_prompt: str,
     interaction_mode: str,
+    *,
+    image_enabled: bool = False,
+    image_skill_prompt: str = "",
 ) -> int:
     """Estimate the complete first Momo request, including native tool schemas."""
     establishes_world_first = (
@@ -100,14 +98,19 @@ def estimate_initial_context_tokens(
         if establishes_world_first
         else agent_tool_schemas(
             interaction_mode=interaction_mode,
+            image_enabled=image_enabled,
         )
     )
+    messages = [{"role": "system", "content": system_prompt}]
+    if image_enabled and image_skill_prompt:
+        messages.append({
+            "role": "system",
+            "content": "# 本轮可用能力：image_generation\n\n" + image_skill_prompt,
+        })
+    messages.append({"role": "user", "content": prepared_prompt})
     request_text = json.dumps(
         {
-            "messages": [
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": prepared_prompt},
-            ],
+            "messages": messages,
             "tools": tools,
         },
         ensure_ascii=False,
@@ -183,8 +186,7 @@ class AgentRuntime:
         self.sender = sender
         self.momo_agent = MomoAgent(llm_service)
         self.world_projector = WorldProjector(llm_service)
-        self.capability_registry = CapabilityRegistry(self.world_projector)
-        self.capability_agent = CapabilityAgent(llm_service, self.capability_registry)
+        self.capability_runtime = CapabilityRuntime(self.world_projector)
         self.image_director = ImageDirector(llm_service)
         self.memory_agent = MemoryAgent(llm_service)
         self.soul_agent = SoulAgent(llm_service)
@@ -193,6 +195,7 @@ class AgentRuntime:
         self._character_locks: dict[str, asyncio.Lock] = {}
         self._memory_locks: dict[str, asyncio.Lock] = {}
         self._soul_locks: dict[str, asyncio.Lock] = {}
+        self._image_locks: dict[str, asyncio.Lock] = {}
         self._context_compression_pending: set[str] = set()
         self._vector_flush_pending: set[str] = set()
         self._recover_stale_background_flags()
@@ -364,7 +367,12 @@ class AgentRuntime:
                 system_prompt,
                 fixed_prompt,
                 interaction_mode,
-            ) + CAPABILITY_CONTEXT_RESERVE_TOKENS
+                image_enabled=turn_image_generation_enabled,
+                image_skill_prompt=(
+                    self.momo_agent.image_skill_prompt()
+                    if turn_image_generation_enabled else ""
+                ),
+            )
 
             context_compression_plan = None
             fallback_chat_history = None
@@ -486,6 +494,7 @@ class AgentRuntime:
                 character=char,
                 interaction_mode=interaction_mode,
                 prompt=prepared_prompt,
+                image_enabled=turn_image_generation_enabled,
             )
             output = response_result.output
             context_usage = response_result.context_usage
@@ -549,71 +558,44 @@ class AgentRuntime:
                 )
                 return
 
-            stage = "capability_loop"
+            stage = "world_sync"
             await self.sender.send_chunk(
                 session_id,
                 StreamChunk(
                     type="turn_stage",
                     content=json.dumps({
-                        "phase": "world_sync" if not establishes_world_first else "capability",
+                        "phase": "world_sync",
                         "label": (
                             "回复已显示，正在对账剧情状态..."
                             if not establishes_world_first
-                            else "回复已显示，正在完成可选能力..."
+                            else "回复已显示，正在保存本轮剧情..."
                         ),
                         "blocking": True,
                     }, ensure_ascii=False),
                 ),
                 character=char,
             )
-            capability_started = time.perf_counter()
-            turn_session = TurnSession(
+            commit_started = time.perf_counter()
+            commit_result = await self.capability_runtime.commit_reply(
                 character=char,
                 interaction_mode=interaction_mode,
-                user_message=persisted_user_message or content,
                 reply=output,
                 image_enabled=turn_image_generation_enabled,
-                world_reconciled=establishes_world_first,
-                world_snapshot=(projection.state_snapshot if projection else None),
-            )
-            turn_session = await self.capability_agent.run(
-                turn_session,
-                messages=response_result.messages,
-                reply_call_id=response_result.reply_call_id,
+                established_world=(projection.state_snapshot if projection else None),
             )
             logger.info(
-                "Runtime capability loop done: character=%s elapsed=%.3fs tools=%s image=%s",
+                "Runtime commit phase done: character=%s elapsed=%.3fs world_changed=%s image=%s",
                 char,
-                time.perf_counter() - capability_started,
-                ",".join(receipt.tool for receipt in turn_session.receipts),
-                turn_session.image_requested,
+                time.perf_counter() - commit_started,
+                commit_result.world_changed,
+                commit_result.image_requested,
             )
-            if turn_session.context_usage:
-                await self.sender.send_chunk(
-                    session_id,
-                    StreamChunk(
-                        type="context_usage",
-                        content=json.dumps(turn_session.context_usage, ensure_ascii=False),
-                    ),
-                    character=char,
-                )
-            if int((turn_session.world_snapshot or {}).get("version") or 0) != int(
+            if int(commit_result.world_snapshot.get("version") or 0) != int(
                 turn_opening_snapshot.get("version") or 0
             ):
                 await self.push_current_state(session_id, char)
 
-            if turn_session.image_requested:
-                bg_tasks.schedule(
-                    self._async_image_capability(
-                        session_id,
-                        char,
-                        output.action,
-                        output.speech,
-                        turn_session.world_snapshot or capture_state_snapshot(char),
-                    ),
-                    character=char,
-                )
-            else:
+            if not commit_result.image_requested:
                 await self.sender.send_chunk(
                     session_id,
                     StreamChunk(type="image_status", content="done"),
@@ -625,29 +607,7 @@ class AgentRuntime:
                 if interaction_mode == "scene_transition" or interaction_mode.startswith("initial_scene")
                 else output.soul_candidate
             )
-            if soul_candidate:
-                bg_tasks.schedule(
-                    self._async_evaluate_soul_candidate(
-                        session_id,
-                        char,
-                        soul_candidate,
-                        content,
-                        output.reply_text,
-                    ),
-                    character=char,
-                )
-
             persisted_user_text = interaction_summary or content
-            bg_tasks.schedule(
-                self._async_append_daily(
-                    char,
-                    persisted_user_text,
-                    output.reply_text,
-                    None,
-                    interaction_mode=interaction_mode,
-                ),
-                character=char,
-            )
             if interaction_mode.startswith("initial_scene"):
                 history_task = bg_tasks.schedule(
                     self._async_append_initial_scene(
@@ -668,17 +628,6 @@ class AgentRuntime:
                     self._async_append_chat_history(char, content, output.action, output.speech),
                     character=char,
                 )
-            if memory_settings().get("vector_recall_enabled", True):
-                self._schedule_vector_index(char, persisted_user_text, output.reply_text)
-            bg_tasks.schedule(
-                self._async_bump_and_schedule_condense(
-                    session_id,
-                    char,
-                    after_history=history_task,
-                ),
-                character=char,
-            )
-            self._schedule_context_compression(context_compression_plan)
 
             if interaction_mode == "chat":
                 history.append(f"{user_label}：{content}")
@@ -711,6 +660,52 @@ class AgentRuntime:
                 StreamChunk(type="done", done=True),
                 character=char,
             )
+
+            # Everything below is post-commit asynchronous work. It may update
+            # the UI independently, but never holds the next conversational turn.
+            if commit_result.image_requested:
+                bg_tasks.schedule(
+                    self._async_image_capability(
+                        session_id,
+                        char,
+                        output.action,
+                        output.speech,
+                        commit_result.world_snapshot,
+                    ),
+                    character=char,
+                )
+            if soul_candidate:
+                bg_tasks.schedule(
+                    self._async_evaluate_soul_candidate(
+                        session_id,
+                        char,
+                        soul_candidate,
+                        content,
+                        output.reply_text,
+                    ),
+                    character=char,
+                )
+            bg_tasks.schedule(
+                self._async_append_daily(
+                    char,
+                    persisted_user_text,
+                    output.reply_text,
+                    None,
+                    interaction_mode=interaction_mode,
+                ),
+                character=char,
+            )
+            if memory_settings().get("vector_recall_enabled", True):
+                self._schedule_vector_index(char, persisted_user_text, output.reply_text)
+            bg_tasks.schedule(
+                self._async_bump_and_schedule_condense(
+                    session_id,
+                    char,
+                    after_history=history_task,
+                ),
+                character=char,
+            )
+            self._schedule_context_compression(context_compression_plan)
             logger.info(
                 "Runtime turn done: character=%s total=%.3fs",
                 char,
@@ -744,7 +739,7 @@ class AgentRuntime:
                     if interaction_mode.startswith("initial_scene")
                     else "下一幕构建失败，World 已恢复到转场前状态；请重试。"
                 ),
-                "capability_loop": "回复已显示，但能力编排未安全完成；请重试本轮剧情操作。",
+                "world_sync": "回复已显示，但剧情状态对账失败；请重试本轮剧情操作。",
                 "history_persistence": "回复与剧情状态已完成，但聊天记录保存失败；请先重试或检查存储。",
                 "momo_response": (
                     self._initial_scene_error_message(e)
@@ -963,6 +958,24 @@ class AgentRuntime:
         state_snapshot: dict,
     ):
         """Run image direction and ComfyUI entirely after state_ready."""
+        lock = self._image_locks.setdefault(character, asyncio.Lock())
+        async with lock:
+            await self._run_image_capability(
+                session_id,
+                character,
+                action,
+                speech,
+                state_snapshot,
+            )
+
+    async def _run_image_capability(
+        self,
+        session_id: str,
+        character: str,
+        action: str,
+        speech: str | None,
+        state_snapshot: dict,
+    ):
         try:
             await self.sender.send_chunk(
                 session_id,

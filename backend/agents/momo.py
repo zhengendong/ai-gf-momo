@@ -12,7 +12,7 @@ from ..core.characters import get_active
 from ..core.compressor import estimate_tokens
 from ..core.context import get_character_name, load_identity, load_soul
 from ..core.memory_policy import context_settings
-from ..models.schemas import AgentOutput
+from ..models.schemas import AgentOutput, ImageIntent
 from ..services.llm import is_content_policy_block
 from ..tools.agent_tools import momo_response_tool_schema
 from ..utils.helpers import read_markdown
@@ -47,8 +47,6 @@ class MomoOutputError(ValueError):
 class MomoResponseResult:
     output: AgentOutput
     context_usage: dict[str, Any]
-    messages: list[dict[str, Any]]
-    reply_call_id: str
 
 
 class MomoAgent:
@@ -57,6 +55,7 @@ class MomoAgent:
     def __init__(self, llm_client):
         self.llm = llm_client
         self._system_prompts: dict[str, str] = {}
+        self._image_skill_prompt: str | None = None
 
     @property
     def _agent_path(self):
@@ -104,18 +103,36 @@ class MomoAgent:
         else:
             self._system_prompts.clear()
 
+    def image_skill_prompt(self) -> str:
+        """Load image decision knowledge only for turns where the capability is enabled."""
+        if self._image_skill_prompt is None:
+            from ..config import settings
+
+            path = settings.config_dir / "skills" / "image_generation" / "SKILL.md"
+            self._image_skill_prompt = path.read_text(encoding="utf-8").strip()
+        return self._image_skill_prompt
+
     async def respond(
         self,
         *,
         character: str,
         prompt: str,
         interaction_mode: str = "chat",
+        image_enabled: bool = False,
     ) -> MomoResponseResult:
-        tool = momo_response_tool_schema(interaction_mode=interaction_mode)
+        tool = momo_response_tool_schema(
+            interaction_mode=interaction_mode,
+            image_enabled=image_enabled,
+        )
         messages = [
             {"role": "system", "content": self.system_prompt(character)},
-            {"role": "user", "content": prompt},
         ]
+        if image_enabled:
+            messages.append({
+                "role": "system",
+                "content": "# 本轮可用能力：image_generation\n\n" + self.image_skill_prompt(),
+            })
+        messages.append({"role": "user", "content": prompt})
         usage = self._measure_context(messages, [tool])
         last_error: MomoOutputError | None = None
         for attempt in range(2):
@@ -138,15 +155,11 @@ class MomoAgent:
                 output = self._parse_response(
                     message,
                     interaction_mode=interaction_mode,
+                    image_enabled=image_enabled,
                 )
-                call_id = str(message["tool_calls"][0].get("id") or "").strip()
-                if not call_id:
-                    raise MomoOutputError("output_format_invalid", "reply_publish call id is missing")
                 return MomoResponseResult(
                     output=output,
                     context_usage=usage,
-                    messages=[*request_messages, message],
-                    reply_call_id=call_id,
                 )
             except MomoOutputError as exc:
                 last_error = exc
@@ -178,6 +191,7 @@ class MomoAgent:
         message: dict,
         *,
         interaction_mode: str,
+        image_enabled: bool = False,
     ) -> AgentOutput:
         if not isinstance(message, dict):
             raise MomoOutputError("output_format_invalid", "model message must be an object")
@@ -197,6 +211,8 @@ class MomoAgent:
         if not isinstance(arguments, dict):
             raise MomoOutputError("output_format_invalid", "reply_publish arguments must be an object")
         expected = {"action", "speech", "soul_candidate", "persist_context"}
+        if image_enabled:
+            expected.add("image_intent")
         if set(arguments) != expected:
             raise MomoOutputError("output_format_invalid", "reply_publish fields do not match the contract")
         action = str(arguments.get("action") or "").strip()
@@ -219,9 +235,24 @@ class MomoAgent:
                 "output_format_invalid",
                 "scene establishment replies must persist context",
             )
+        image_intent = None
+        if image_enabled:
+            raw_intent = arguments.get("image_intent")
+            if not isinstance(raw_intent, dict) or set(raw_intent) != {"requested", "reason"}:
+                raise MomoOutputError("output_format_invalid", "image_intent must match the contract")
+            requested = raw_intent.get("requested")
+            reason_value = raw_intent.get("reason")
+            reason = str(reason_value).strip() if reason_value is not None else None
+            if not isinstance(requested, bool) or (requested and not reason):
+                raise MomoOutputError(
+                    "output_format_invalid",
+                    "requested image_intent requires a boolean decision and non-empty reason",
+                )
+            image_intent = ImageIntent(requested=requested, reason=reason)
         return AgentOutput(
             action=action,
             speech=speech,
             soul_candidate=arguments.get("soul_candidate"),
+            image_intent=image_intent,
             persist_context=persist_context,
         )

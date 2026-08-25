@@ -1,4 +1,4 @@
-"""Deterministic World commit boundary plus opening/transition establishment."""
+"""Small-context World projection and deterministic commit boundary."""
 
 from __future__ import annotations
 
@@ -34,12 +34,72 @@ class WorldProjector:
     def __init__(self, llm_client):
         self.llm = llm_client
         self._establishment_prompt: str | None = None
+        self._projection_prompt: str | None = None
 
     def establishment_prompt(self) -> str:
         if self._establishment_prompt is None:
             path = settings.config_dir / "world_establisher.md"
             self._establishment_prompt = path.read_text(encoding="utf-8").strip()
         return self._establishment_prompt
+
+    def projection_prompt(self) -> str:
+        if self._projection_prompt is None:
+            path = settings.config_dir / "world_projector.md"
+            self._projection_prompt = path.read_text(encoding="utf-8").strip()
+        return self._projection_prompt
+
+    async def project_and_commit(
+        self,
+        *,
+        character: str,
+        action: str,
+        speech: str | None,
+        interaction_mode: str = "chat",
+    ) -> WorldProjectionResult:
+        """Project a fixed reply against current World without reloading dialogue context."""
+        current = inspect_world(character)
+        tool = world_projection_tool_schema(initializing=False, establishment=False)
+        payload = {
+            "fixed_reply": {"action": action, "speech": speech},
+            "current_world": current,
+        }
+        last_error: Exception | None = None
+        for attempt in range(2):
+            request = dict(payload)
+            if attempt and last_error:
+                request["repair"] = {
+                    "error": str(last_error),
+                    "instruction": (
+                        "保持 fixed_reply 不变，只修复 world_project 参数；"
+                        "无法从固定回复确认的变化保持 null。"
+                    ),
+                }
+            try:
+                message = await self.llm.tool_call(
+                    messages=[
+                        {"role": "system", "content": self.projection_prompt()},
+                        {"role": "user", "content": json.dumps(request, ensure_ascii=False)},
+                    ],
+                    tools=[tool],
+                    temperature=0.0,
+                    max_tokens=2048,
+                )
+                arguments = _parse_single_tool(message, "world_project")
+                return self._commit(
+                    character=character,
+                    arguments=arguments,
+                    initializing=False,
+                    interaction_mode=interaction_mode,
+                )
+            except Exception as exc:
+                last_error = exc
+                logger.warning(
+                    "World projection failed: character=%s attempt=%s/2 error=%s",
+                    character,
+                    attempt + 1,
+                    exc,
+                )
+        raise WorldProjectionError(str(last_error or "World projection failed"))
 
     async def establish_and_commit(
         self,
@@ -104,21 +164,6 @@ class WorldProjector:
                 )
         raise WorldProjectionError(str(last_error or "World establishment failed"))
 
-    def commit_capability(
-        self,
-        *,
-        character: str,
-        arguments: dict[str, Any],
-        interaction_mode: str,
-    ) -> WorldProjectionResult:
-        """Commit already validated world_commit arguments from Capability Runtime."""
-        return self._commit(
-            character=character,
-            arguments=arguments,
-            initializing=False,
-            interaction_mode=interaction_mode,
-        )
-
     @staticmethod
     def capture_current(character: str) -> dict[str, Any]:
         return capture_state_snapshot(character)
@@ -128,6 +173,8 @@ class WorldProjector:
         *, character: str, arguments: dict[str, Any], initializing: bool,
         interaction_mode: str,
     ) -> WorldProjectionResult:
+        if set(arguments) != {"expected_version", "wardrobe", "scene"}:
+            raise WorldProjectionError("world_project fields do not match the contract")
         expected = int(arguments.get("expected_version", -1))
         current = inspect_world(character)
         if expected != int(current.get("version") or 0):

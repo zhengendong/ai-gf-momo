@@ -1,4 +1,4 @@
-"""Offline architecture assertions for the reply-first capability runtime."""
+"""Offline architecture assertions for the thin reply-first capability runtime."""
 
 from __future__ import annotations
 
@@ -13,12 +13,6 @@ from backend.agents.momo import MomoAgent, MomoOutputError
 from backend.tools.agent_tools import (
     agent_tool_schemas,
     image_direction_tool_schema,
-    image_skip_tool_schema,
-    image_request_tool_schema,
-    skill_load_tool_schema,
-    turn_complete_tool_schema,
-    world_commit_tool_schema,
-    world_no_change_tool_schema,
     world_projection_tool_schema,
 )
 from scripts.runtime_conversation_probe import native_tool_message
@@ -39,6 +33,10 @@ def main():
     assert response_schema["properties"]["action"]["maxLength"] == 160
     assert "maxLength" not in response_schema["properties"]["speech"]
     assert "image_intent" not in response_schema["properties"]
+    image_reply = agent_tool_schemas(interaction_mode="chat", image_enabled=True)[0]
+    image_schema = image_reply["function"]["parameters"]
+    assert "image_intent" in image_schema["properties"]
+    assert "image_intent" in image_schema["required"]
 
     projection = world_projection_tool_schema(initializing=False)["function"]["parameters"]
     assert set(projection["required"]) == {"expected_version", "wardrobe", "scene"}
@@ -48,12 +46,6 @@ def main():
         "upper", "lower", "legwear", "footwear", "accessories",
     }
     assert image_direction_tool_schema()["function"]["name"] == "image_direct"
-    assert world_commit_tool_schema()["function"]["name"] == "world_commit"
-    assert world_no_change_tool_schema()["function"]["name"] == "world_no_change"
-    assert image_request_tool_schema()["function"]["name"] == "image_request"
-    assert skill_load_tool_schema()["function"]["name"] == "skill_load"
-    assert image_skip_tool_schema()["function"]["name"] == "image_skip"
-    assert turn_complete_tool_schema()["function"]["name"] == "turn_complete"
 
     long_speech = "我在听。" * 60
     message = native_tool_message({"tool": "reply_publish", "arguments": {
@@ -82,8 +74,8 @@ def main():
     director_prompt = (ROOT / "config" / "image_prompting_agent.md").read_text(encoding="utf-8")
     image_skill = (ROOT / "config" / "skills" / "image_generation" / "SKILL.md").read_text(encoding="utf-8")
     assert "action" in agent_prompt and "speech" in agent_prompt and "reply_publish" in agent_prompt
-    assert "world_commit" in agent_prompt and "turn_complete" in agent_prompt
-    assert "skill_load(image_generation)" in agent_prompt and "image_skip" in agent_prompt
+    assert "image_intent" in agent_prompt
+    assert "World" in agent_prompt
     for soul_guardrail in (
         "明确且稳定的变化证据",
         "不总结整份 Soul",
@@ -92,12 +84,13 @@ def main():
         "后台 SoulAgent 独立审核",
     ):
         assert soul_guardrail in agent_prompt
-    for contract in (agent_prompt, image_skill):
-        assert "角色已经答应" in contract
-        assert "有意义的可视变化" in contract
-        assert "亲密或色情剧情" in contract
-        assert "拒绝" in contract
+    assert "角色已经答应" in image_skill
+    assert "有意义的可视变化" in image_skill
+    assert "亲密或色情剧情" in image_skill
+    assert "拒绝" in image_skill
     assert "不能改变回复" in director_prompt
+    world_prompt = (ROOT / "config" / "world_projector.md").read_text(encoding="utf-8")
+    assert "fixed_reply" in world_prompt and "current_world" in world_prompt
 
     print("architecture smoke: ok")
 

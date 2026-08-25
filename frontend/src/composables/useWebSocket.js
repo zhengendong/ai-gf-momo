@@ -112,9 +112,6 @@ export function useWebSocket() {
           if (data.content === 'directing' || data.content === 'generating') {
             imageStatus.value = 'generating'
             const progressText = data.content === 'directing' ? '正在设计画面...' : '正在生成图片...'
-            statusUpdate.value = data.content === 'directing'
-              ? '回复已显示，正在设计画面...'
-              : '回复已显示，正在生成图片...'
             if (!pendingImageId) {
               pendingImageId = `image_pending_${Date.now()}`
               messages.value.push({

@@ -1,16 +1,16 @@
 # Image Generation Skill
 
-本能力分两段使用：同一个 Momo 发布回复并完成 World 对账后，通过 `skill_load(image_generation)` 加载本文件并继续调用 `image_request`；安全完成回合后，后台 Image Director 再使用镜头约束生成画面语义。
+本能力分两段使用：生图开关开启时，本文件作为能力知识随 Momo 的单次回复请求加载，由 Momo 在 `reply_publish.image_intent` 中决定是否交付图片；World 对账完成后，Runtime 把固定回复和冻结 World 交给后台 Image Director 生成画面语义。
 
 ## 上游调用边界
 
-Momo 应在以下任一情况调用本能力：
+Momo 应在以下任一情况把 `image_intent.requested` 设为 `true`：
 
 - 用户明确要求看见角色、部位或当前情景，角色已经答应，并且固定 `action` 已经实际展示；角色拒绝、推迟、只用台词调侃或尚未展示时不调用。
 - 角色主动完成有意义的可视变化，例如穿衣、脱衣、换装或进入明显不同的可视场景。
 - 亲密或色情剧情已经出现新的、可被画面呈现的发展；只有语言暗示或重复既有画面时不调用。
 
-这些规则定义 Momo 何时请求图片。Momo 加载本 Skill 后只需继续调用 `image_request`，不在当前工具步骤生成镜头或 prompt。Image Director 接到请求后不得重新判断、否决或扩大这一决定。
+这些规则只定义 Momo 何时请求图片。`image_intent.reason` 简短说明可视发展，不在回复阶段生成镜头或 prompt。Image Director 接到请求后不得重新判断、否决或扩大这一决定。
 
 输入是不可修改的 `action`、`speech` 和创建时冻结的最终 World。只设计这一张图片的镜头语义：
 

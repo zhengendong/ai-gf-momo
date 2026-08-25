@@ -63,7 +63,9 @@ def scene_projection_schema() -> dict:
     }
 
 
-def momo_response_tool_schema(*, interaction_mode: str = "chat") -> dict:
+def momo_response_tool_schema(
+    *, interaction_mode: str = "chat", image_enabled: bool = False,
+) -> dict:
     action_limit = 360 if (
         interaction_mode.startswith("initial_scene") or interaction_mode == "scene_transition"
     ) else 160
@@ -72,18 +74,36 @@ def momo_response_tool_schema(*, interaction_mode: str = "chat") -> dict:
         if interaction_mode == "initial_scene_player_first"
         else {"type": "string", "minLength": 1}
     )
+    properties = {
+        "action": {"type": "string", "minLength": 1, "maxLength": action_limit},
+        "speech": speech_schema,
+        "soul_candidate": {"type": ["string", "null"]},
+        "persist_context": {"type": "boolean"},
+    }
+    required = ["action", "speech", "soul_candidate", "persist_context"]
+    if image_enabled:
+        properties["image_intent"] = {
+            "type": "object",
+            "description": (
+                "只决定本轮是否交付图片，不生成镜头或提示词。观看请求只有在角色已经答应且 action 已实际展示时请求；"
+                "角色主动完成有意义的可视变化，或亲密、色情剧情出现新的可视发展时也请求。"
+                "拒绝、推迟、仅语言暗示、重复画面或无新增可视内容时不请求。"
+            ),
+            "properties": {
+                "requested": {"type": "boolean"},
+                "reason": {"type": ["string", "null"], "maxLength": 200},
+            },
+            "required": ["requested", "reason"],
+            "additionalProperties": False,
+        }
+        required.append("image_intent")
     return _function(
         "reply_publish",
-        "立即发布本轮不可修改的动作和自然台词。发布后仍可继续调用 World、图片或记忆能力。",
+        "发布本轮不可修改的动作和自然台词，并提交当前已启用能力所需的轻量决策。",
         {
             "type": "object",
-            "properties": {
-                "action": {"type": "string", "minLength": 1, "maxLength": action_limit},
-                "speech": speech_schema,
-                "soul_candidate": {"type": ["string", "null"]},
-                "persist_context": {"type": "boolean"},
-            },
-            "required": ["action", "speech", "soul_candidate", "persist_context"],
+            "properties": properties,
+            "required": required,
             "additionalProperties": False,
         },
     )
@@ -111,104 +131,6 @@ def world_projection_tool_schema(*, initializing: bool, establishment: bool = Fa
             "required": ["expected_version", "wardrobe", "scene"],
             "additionalProperties": False,
         },
-    )
-
-
-def world_commit_tool_schema() -> dict:
-    wardrobe = wardrobe_projection_schema()
-    wardrobe["type"] = ["object", "null"]
-    scene = scene_projection_schema()
-    scene["type"] = ["object", "null"]
-    return _function(
-        "world_commit",
-        "对账已发布回复中明确完成的持久服饰或场景变化；没有变化时应调用 world_no_change。",
-        {
-            "type": "object",
-            "properties": {
-                "expected_version": {"type": "integer", "minimum": 0},
-                "wardrobe": wardrobe,
-                "scene": scene,
-            },
-            "required": ["expected_version", "wardrobe", "scene"],
-            "additionalProperties": False,
-        },
-    )
-
-
-def world_no_change_tool_schema() -> dict:
-    return _function(
-        "world_no_change",
-        "明确确认已发布回复没有完成任何持久服饰、故事时间、地点或可视环境变化。",
-        {
-            "type": "object",
-            "properties": {"expected_version": {"type": "integer", "minimum": 0}},
-            "required": ["expected_version"],
-            "additionalProperties": False,
-        },
-    )
-
-
-def image_request_tool_schema() -> dict:
-    return _function(
-        "image_request",
-        (
-            "请求把已发布回复与已对账 World 交给后台图片导演。适用于：观看请求已被角色答应且 action 已实际展示；"
-            "角色主动完成有意义的可视变化；亲密或色情剧情出现新的可视发展。角色拒绝、推迟、仅语言暗示或没有新增画面时不调用。"
-            "只表达交付图片的决定，不生成提示词。"
-        ),
-        {
-            "type": "object",
-            "properties": {
-                "state_version": {"type": "integer", "minimum": 0},
-                "reason": {"type": "string", "minLength": 1, "maxLength": 200},
-            },
-            "required": ["state_version", "reason"],
-            "additionalProperties": False,
-        },
-    )
-
-
-def skill_load_tool_schema() -> dict:
-    return _function(
-        "skill_load",
-        (
-            "加载 image_generation 生图能力。以下任一条件成立时必须加载：观看请求已被角色答应且 action 已实际展示；"
-            "角色主动完成有意义的可视变化；亲密或色情剧情出现新的可视发展。加载后继续调用 image_request。"
-        ),
-        {
-            "type": "object",
-            "properties": {
-                "name": {"type": "string", "enum": ["image_generation"]},
-            },
-            "required": ["name"],
-            "additionalProperties": False,
-        },
-    )
-
-
-def image_skip_tool_schema() -> dict:
-    return _function(
-        "image_skip",
-        (
-            "明确决定本轮不生图。仅适用于角色拒绝或推迟观看请求、action 尚未实际展示、"
-            "普通寒暄、只有语言暗示、重复既有画面或没有新增可视内容。"
-        ),
-        {
-            "type": "object",
-            "properties": {
-                "reason": {"type": "string", "minLength": 1, "maxLength": 200},
-            },
-            "required": ["reason"],
-            "additionalProperties": False,
-        },
-    )
-
-
-def turn_complete_tool_schema() -> dict:
-    return _function(
-        "turn_complete",
-        "在所有前台回合义务已完成后结束能力循环。图片、Soul 和 Memory 后台任务不阻塞完成。",
-        {"type": "object", "properties": {}, "additionalProperties": False},
     )
 
 
@@ -248,6 +170,11 @@ def image_direction_tool_schema() -> dict:
     )
 
 
-def agent_tool_schemas(*, interaction_mode: str = "chat") -> list[dict]:
+def agent_tool_schemas(
+    *, interaction_mode: str = "chat", image_enabled: bool = False,
+) -> list[dict]:
     """Return the sole first-stage response schema used for context estimation."""
-    return [deepcopy(momo_response_tool_schema(interaction_mode=interaction_mode))]
+    return [deepcopy(momo_response_tool_schema(
+        interaction_mode=interaction_mode,
+        image_enabled=image_enabled,
+    ))]

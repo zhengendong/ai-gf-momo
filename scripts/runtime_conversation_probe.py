@@ -92,7 +92,7 @@ def write(path: Path, content: str):
 def setup_temp_app(root: Path):
     settings.base_dir = root
     for name in (
-        "agent.md", "world_establisher.md",
+        "agent.md", "world_establisher.md", "world_projector.md",
         "image_prompting_agent.md",
     ):
         write(root / "config" / name, (ROOT / "config" / name).read_text(encoding="utf-8"))
@@ -152,9 +152,13 @@ async def main():
                     "action": "她把黑色小皮鞋脱到床边，穿着白色长袜坐下。",
                     "speech": "现在可以看了吗？你刚才不是一直催我嘛，我已经照你说的坐好了，不过你得先答应我，不许故意笑话我，也不许拿这件事一直逗我。",
                     "soul_candidate": None,
+                    "image_intent": {
+                        "requested": True,
+                        "reason": "用户明确要求看见脱鞋后坐在床边的角色",
+                    },
                     "persist_context": True,
                 }},
-                {"tool": "world_commit", "arguments": {
+                {"tool": "world_project", "arguments": {
                     "expected_version": 0,
                     "wardrobe": {
                         "upper": [{"id": "top", "category": "outerwear", "tag": "white_shirt"}],
@@ -165,14 +169,6 @@ async def main():
                     },
                     "scene": None,
                 }},
-                {"tool": "skill_load", "arguments": {
-                    "name": "image_generation",
-                }},
-                {"tool": "image_request", "arguments": {
-                    "state_version": 1,
-                    "reason": "用户明确要求看见脱鞋后坐在床边的角色",
-                }},
-                {"tool": "turn_complete", "arguments": {}},
                 {"tool": "image_direct", "arguments": {
                     "render_intent": "展示脱鞋后坐在床边的当前画面",
                     "camera": {"view": "foot_focus", "angle": "front_view", "pov": True},
@@ -189,20 +185,29 @@ async def main():
             types = [chunk.type for chunk in sender.chunks]
             assert types.index("reply") < types.index("state_update")
             assert types.index("reply") < types.index("image_status")
-            assert len(llm.calls) == 6
+            state_ready_index = next(
+                index for index, chunk in enumerate(sender.chunks)
+                if chunk.type == "turn_stage"
+                and json.loads(chunk.content or "{}").get("phase") == "state_ready"
+            )
+            directing_index = next(
+                index for index, chunk in enumerate(sender.chunks)
+                if chunk.type == "image_status" and chunk.content == "directing"
+            )
+            assert state_ready_index < directing_index
+            assert len(llm.calls) == 3
             assert [call["returned_tool"] for call in llm.calls] == [
-                "reply_publish", "world_commit", "skill_load", "image_request",
-                "turn_complete", "image_direct",
+                "reply_publish", "world_project", "image_direct",
             ]
             first_request = json.dumps(llm.calls[0]["messages"], ensure_ascii=False)
-            capability_request = json.dumps(llm.calls[1]["messages"], ensure_ascii=False)
-            image_request = json.dumps(llm.calls[5]["messages"], ensure_ascii=False)
+            world_request = json.dumps(llm.calls[1]["messages"], ensure_ascii=False)
+            director_request = json.dumps(llm.calls[2]["messages"], ensure_ascii=False)
             assert "动态长期记忆探针" in first_request
-            assert "动态长期记忆探针" in capability_request
-            assert "reply_publish" in capability_request
-            assert "动态长期记忆探针" not in image_request
-            assert "loaded_instructions" in json.dumps(llm.calls[3]["messages"], ensure_ascii=False)
-            assert llm.calls[5]["kwargs"].get("max_tokens") == 2048
+            assert "Image Generation Skill" in first_request
+            assert "动态长期记忆探针" not in world_request
+            assert "fixed_reply" in world_request
+            assert "动态长期记忆探针" not in director_request
+            assert llm.calls[2]["kwargs"].get("max_tokens") == 2048
             assert "black_mary_jane_shoes" not in read_status(CHARACTER)
             history = read_chat_history(CHARACTER)
             assistant = next(item for item in history if item.get("role") == "assistant" and item.get("type") == "reply")
