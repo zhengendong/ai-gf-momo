@@ -10,16 +10,16 @@
     </div>
     <div class="right">
       <div
-        v-if="contextUsage"
+        v-if="contextProgress"
         class="context-usage"
-        :class="{ warning: hasReachedWindowCeiling }"
+        :class="{ warning: isNearCompression }"
         :title="contextTitle"
       >
-        <span class="context-label">上下文 {{ contextPercent }}%</span>
+        <span class="context-label">对话 {{ completedTurns }}/{{ triggerTurns }} 轮 · 上下文 {{ contextSizeLabel }}</span>
         <span class="context-track" aria-hidden="true">
           <span class="context-fill" :style="{ width: `${contextBarPercent}%` }"></span>
         </span>
-        <span class="context-tokens">{{ formatTokens(usedTokens) }}/{{ formatTokens(maxTokens) }}</span>
+        <span class="context-remaining">{{ progressTail }}</span>
       </div>
       <select class="char-switch" :value="activeCharId" @change="onSwitch">
         <option v-for="c in characters" :key="c" :value="c">{{ c }}</option>
@@ -41,28 +41,35 @@ const props = defineProps({
   characters: Array,
   activeCharId: String,
   contextUsage: Object,
+  contextProgress: Object,
 })
 const emit = defineEmits(['refresh-memory', 'switch-character'])
 
-const usedTokens = computed(() => Math.max(0, Number(props.contextUsage?.used_tokens) || 0))
-const maxTokens = computed(() => Math.max(1, Number(props.contextUsage?.max_tokens) || 1))
-const contextRatio = computed(() => usedTokens.value / maxTokens.value)
-const contextPercent = computed(() => Math.round(contextRatio.value * 100))
-const contextBarPercent = computed(() => Math.min(100, Math.max(0, contextRatio.value * 100)))
-const hasReachedWindowCeiling = computed(() => contextRatio.value >= 1)
-const contextTitle = computed(() => {
-  const targetRatio = Math.round((Number(props.contextUsage?.compress_at) || 0) * 100)
-  const targetTokens = Number(props.contextUsage?.compact_to_tokens)
-    || Math.round(maxTokens.value * targetRatio / 100)
-  return `本轮模型输入估算：${usedTokens.value.toLocaleString()} / ${maxTokens.value.toLocaleString()} tokens；达到上限后压缩至 ${targetRatio}%（约 ${targetTokens.toLocaleString()} tokens）`
+const completedTurns = computed(() => Math.max(0, Number(props.contextProgress?.completed_turns) || 0))
+const triggerTurns = computed(() => Math.max(1, Number(props.contextProgress?.trigger_turns) || 1))
+const keepTurns = computed(() => Math.max(0, Number(props.contextProgress?.keep_turns) || 0))
+const remainingTurns = computed(() => Math.max(0, triggerTurns.value - completedTurns.value))
+const contextBarPercent = computed(() => Math.min(
+  100,
+  Math.max(0, completedTurns.value / triggerTurns.value * 100)
+))
+const isNearCompression = computed(() => contextBarPercent.value >= 80)
+const contextSizeLabel = computed(() => {
+  const tokens = Number(props.contextUsage?.used_tokens)
+  if (!Number.isFinite(tokens) || tokens < 0) return '--'
+  if (tokens < 1000) return `${Math.round(tokens)}`
+  return `${(tokens / 1000).toFixed(tokens >= 100000 ? 0 : 1)}K`
 })
-
-const formatTokens = (value) => {
-  const tokens = Number(value) || 0
-  if (tokens >= 1000000) return `${(tokens / 1000000).toFixed(1)}M`
-  if (tokens >= 1000) return `${(tokens / 1000).toFixed(1)}K`
-  return String(Math.round(tokens))
-}
+const progressTail = computed(() => remainingTurns.value > 0
+  ? `还剩 ${remainingTurns.value} 轮`
+  : '等待压缩'
+)
+const contextTitle = computed(() => {
+  const tokenDetail = props.contextUsage
+    ? ` 本轮模型输入估算 ${Number(props.contextUsage.used_tokens || 0).toLocaleString()} tokens。`
+    : ''
+  return `当前有 ${completedTurns.value} 轮完整对话，距离自动压缩还有 ${remainingTurns.value} 轮；压缩后保留最近 ${keepTurns.value} 轮全文。${tokenDetail}`
+})
 
 const onSwitch = (e) => {
   emit('switch-character', e.target.value)
@@ -97,7 +104,7 @@ const onSwitch = (e) => {
   transition: width .25s ease;
 }
 .context-usage.warning .context-label,
-.context-usage.warning .context-tokens { color: #c26a35; }
+.context-usage.warning .context-remaining { color: #c26a35; }
 .context-usage.warning .context-fill {
   background: linear-gradient(90deg, #e6a15f, #df765f);
 }

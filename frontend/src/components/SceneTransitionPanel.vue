@@ -17,7 +17,7 @@
         {{ saving ? '保存中…' : '保存初始场景' }}
       </button>
       <button
-        v-if="initialized === false"
+        v-if="storyStarted === false"
         class="auto-button"
         :disabled="disabled || saving"
         @click="buildInitialScene"
@@ -25,18 +25,18 @@
         按当前设置构建开场
       </button>
       <p class="hint">
-        {{ initialized === false
+        {{ storyStarted === false
           ? '当前故事尚未开始；也可以直接发送第一句话自动构建。'
           : '修改只会保存为下次重开的开场事实，不改变当前剧情。' }}
       </p>
     </div>
   </section>
 
-  <section v-if="initialized !== false" class="scene-panel next-panel">
+  <section v-if="storyStarted !== false" class="scene-panel next-panel">
     <div class="panel-header">下一幕</div>
     <div class="panel-body">
       <button class="auto-button" :disabled="disabled" @click="startAuto">
-        自动构建下一幕
+        {{ autoButtonLabel }}
       </button>
       <textarea
         v-model="concept"
@@ -49,18 +49,19 @@
       <button class="manual-button" :disabled="disabled || !concept.trim()" @click="startManual">
         按构想构建
       </button>
-      <p class="hint">新场景会同步场景与穿着，并基于提交后的 World 生成画面。</p>
+      <p class="hint">{{ transitionHint }}</p>
     </div>
   </section>
 </template>
 
 <script setup>
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 const props = defineProps({
   disabled: Boolean,
   characterId: String,
-  initialized: { type: Boolean, default: true },
+  storyStarted: { type: Boolean, default: true },
+  worldTrackingStatus: { type: String, default: 'uninitialized' },
 })
 
 const emit = defineEmits(['transition', 'initialize', 'saved'])
@@ -68,6 +69,14 @@ const concept = ref('')
 const initialConcept = ref('')
 const openingMode = ref('character_first')
 const saving = ref(false)
+const autoButtonLabel = computed(() => ({
+  paused: '进入纯文本下一幕',
+  awaiting_rebuild: '构建下一幕并恢复状态',
+}[props.worldTrackingStatus] || '自动构建下一幕'))
+const transitionHint = computed(() => ({
+  paused: '当前为纯文本模式。下一幕只推进剧情，不记录服饰和场景，也不会自动生图。',
+  awaiting_rebuild: '进入下一幕后将重新建立服饰与场景，并恢复剧情状态追踪。',
+}[props.worldTrackingStatus] || '新场景会同步场景与穿着，并根据自动生图设置生成画面。'))
 
 const loadInitialScene = async () => {
   if (!props.characterId) return

@@ -54,7 +54,13 @@ def scene_projection_schema() -> dict:
             "story_time": {"type": "string", "minLength": 1},
             "location": {"type": "string", "minLength": 1},
             "visual_environment": {
-                "type": "array", "items": {"type": "string", "minLength": 1},
+                "type": "array",
+                "description": "Direct image-prompt facts; every item must be a concise English visual phrase.",
+                "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "One concise English visual phrase.",
+                },
                 "maxItems": 3, "uniqueItems": True,
             },
         },
@@ -66,20 +72,11 @@ def scene_projection_schema() -> dict:
 def momo_response_tool_schema(
     *, interaction_mode: str = "chat", image_enabled: bool = False,
 ) -> dict:
-    action_limit = 360 if (
-        interaction_mode.startswith("initial_scene") or interaction_mode == "scene_transition"
-    ) else 160
-    speech_schema = (
-        {"type": ["string", "null"]}
-        if interaction_mode == "initial_scene_player_first"
-        else {"type": "string", "minLength": 1}
-    )
     properties = {
-        "action": {"type": "string", "minLength": 1, "maxLength": action_limit},
-        "speech": speech_schema,
+        "reply": {"type": "string", "minLength": 1, "description": "完整角色回复正文，旁白与台词自然分段。"},
         "soul_candidate": {"type": ["string", "null"]},
     }
-    required = ["action", "speech", "soul_candidate"]
+    required = ["reply", "soul_candidate"]
     if image_enabled:
         scene_image_requirement = (
             "本轮是已经建立新舞台的开场或转场，必须 image_intent=true。"
@@ -96,7 +93,7 @@ def momo_response_tool_schema(
         required.append("image_intent")
     return _function(
         "reply_publish",
-        "发布本轮不可修改的动作和自然台词，并提交当前已启用能力所需的轻量决策。",
+        "发布本轮不可修改的角色回复，并提交当前已启用能力所需的轻量决策。",
         {
             "type": "object",
             "properties": properties,
@@ -116,7 +113,7 @@ def world_projection_tool_schema(*, initializing: bool, establishment: bool = Fa
         (
             "在开场或转场回复之前建立即将成立的客观 World。"
             if establishment
-            else "把固定的 action/speech 投影为回合结束后的 World；只提交已完成的持久变化。"
+            else "把固定的回复正文 投影为回合结束后的 World；只提交已完成的持久变化。"
         ),
         {
             "type": "object",
@@ -166,7 +163,7 @@ def image_direction_tool_schema() -> dict:
     )
 
 
-def agent_tool_schemas(
+def momo_reply_tool_schemas(
     *, interaction_mode: str = "chat", image_enabled: bool = False,
 ) -> list[dict]:
     """Return the sole first-stage response schema used for context estimation."""

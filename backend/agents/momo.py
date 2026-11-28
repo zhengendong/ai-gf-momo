@@ -6,19 +6,18 @@ import json
 import logging
 import re
 from dataclasses import dataclass
+from collections.abc import Awaitable, Callable
 from typing import Any
 
 from ..core.characters import get_active
 from ..core.compressor import estimate_tokens
 from ..core.context import get_character_name, load_identity, load_soul
-from ..core.memory_policy import context_settings
 from ..models.schemas import AgentOutput
 from ..services.llm import is_content_policy_block
 from ..tools.agent_tools import momo_response_tool_schema
 from ..utils.helpers import read_markdown
 
 logger = logging.getLogger(__name__)
-MAX_ACTION_CHARS = 160
 
 
 def _looks_like_policy_refusal(text: str) -> bool:
@@ -109,6 +108,7 @@ class MomoAgent:
         prompt: str,
         interaction_mode: str = "chat",
         image_enabled: bool = False,
+        on_context_usage: Callable[[dict[str, Any]], Awaitable[None]] | None = None,
     ) -> MomoResponseResult:
         tool = momo_response_tool_schema(
             interaction_mode=interaction_mode,
@@ -119,6 +119,8 @@ class MomoAgent:
         ]
         messages.append({"role": "user", "content": prompt})
         usage = self._measure_context(messages, [tool])
+        if on_context_usage is not None:
+            await on_context_usage(dict(usage))
         last_error: MomoOutputError | None = None
         for attempt in range(2):
             request_messages = list(messages)
@@ -154,20 +156,9 @@ class MomoAgent:
     @staticmethod
     def _measure_context(messages: list[dict], tools: list[dict]) -> dict[str, Any]:
         request_text = json.dumps({"messages": messages, "tools": tools}, ensure_ascii=False)
-        cfg = context_settings()
         used_tokens = estimate_tokens(request_text)
-        max_tokens = int(cfg["max_tokens"])
-        if used_tokens > max_tokens:
-            raise MomoOutputError(
-                "context_rejected",
-                f"estimated context {used_tokens} exceeds configured ceiling {max_tokens}",
-            )
         return {
             "used_tokens": used_tokens,
-            "max_tokens": max_tokens,
-            "ratio": round(used_tokens / max_tokens, 4) if max_tokens else 0.0,
-            "compress_at": float(cfg["compress_at"]),
-            "compact_to_tokens": int(max_tokens * float(cfg["compress_at"])),
             "estimated": True,
         }
 
@@ -195,39 +186,28 @@ class MomoAgent:
                 raise MomoOutputError("output_format_invalid", "reply_publish arguments are invalid JSON") from exc
         if not isinstance(arguments, dict):
             raise MomoOutputError("output_format_invalid", "reply_publish arguments must be an object")
-        expected = {"action", "speech", "soul_candidate"}
+        expected = {"reply", "soul_candidate"}
         if image_enabled:
             expected.add("image_intent")
-        if set(arguments) != expected:
-            raise MomoOutputError("output_format_invalid", "reply_publish fields do not match the contract")
-        action = str(arguments.get("action") or "").strip()
-        speech_value = arguments.get("speech")
-        speech = str(speech_value).strip() if speech_value is not None else None
-        action_limit = 360 if (
-            interaction_mode.startswith("initial_scene") or interaction_mode == "scene_transition"
-        ) else MAX_ACTION_CHARS
-        if not action or len(action) > action_limit or "\n" in action:
-            raise MomoOutputError("output_format_invalid", "action must be one compact non-empty paragraph")
-        speech_optional = interaction_mode == "initial_scene_player_first"
-        if (not speech_optional and not speech) or (speech and "\n" in speech):
-            raise MomoOutputError("output_format_invalid", "speech must be one natural paragraph")
+        actual = set(arguments)
+        if actual != expected:
+            missing = ", ".join(sorted(expected - actual)) or "none"
+            unexpected = ", ".join(sorted(actual - expected)) or "none"
+            raise MomoOutputError(
+                "output_format_invalid",
+                f"reply_publish fields do not match the contract; missing={missing}; unexpected={unexpected}",
+            )
+        reply = arguments["reply"]
+        if not isinstance(reply, str) or not reply.strip():
+            raise MomoOutputError("output_format_invalid", "reply must be a non-empty string")
         image_intent = None
         if image_enabled:
             raw_intent = arguments.get("image_intent")
             if not isinstance(raw_intent, bool):
                 raise MomoOutputError("output_format_invalid", "image_intent must be boolean")
-            if (
-                interaction_mode.startswith("initial_scene")
-                or interaction_mode == "scene_transition"
-            ) and not raw_intent:
-                raise MomoOutputError(
-                    "output_format_invalid",
-                    "scene establishment requires image_intent=true",
-                )
             image_intent = raw_intent
         return AgentOutput(
-            action=action,
-            speech=speech,
+            reply=reply.strip(),
             soul_candidate=arguments.get("soul_candidate"),
             image_intent=image_intent,
         )

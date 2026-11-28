@@ -14,51 +14,49 @@ import threading
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import TYPE_CHECKING, Any
 
 from ..config import settings
-from .chat_history import read_chat_history
+from .chat_history import chat_display_message, read_chat_archive, read_chat_history
 from .compressor import estimate_tokens
 from .context import load_conversation_summary, load_long_term, save_conversation_summary
 from .memory_v3 import filter_recalled_memories, should_recall_vector_memory
-from .vector_store import MAX_VECTORS, VectorStore
+
+if TYPE_CHECKING:
+    from .vector_store import VectorStore
 
 logger = logging.getLogger(__name__)
 
 DEFAULT_MEMORY_SETTINGS = {
     "retention_days": 30,
+    "long_term_memory_enabled": False,
     "long_term_turns_per_refresh": 15,
     "long_term_max_tokens": 5000,
     "soul_turns_per_refresh": 15,
-    "vector_recall_enabled": True,
+    "vector_memory_enabled": False,
     "vector_top_k": 5,
     "vector_max_distance": 0.55,
 }
 
 BACKGROUND_UPDATE_TARGETS = ("long_term", "soul")
 
-MIN_CONTEXT_TOKENS = 8000
-DEFAULT_CONTEXT_TOKENS = 16000
-MAX_CONTEXT_TOKENS = 1_048_576
-CONTEXT_ASSEMBLY_MARGIN_TOKENS = 256
-MIN_CONTEXT_SUMMARY_TOKENS = 512
-MAX_CONTEXT_SUMMARY_TOKENS = 8000
+DEFAULT_HISTORY_TURNS_BEFORE_COMPRESSION = 50
+DEFAULT_HISTORY_TURNS_TO_KEEP = 20
+DEFAULT_CONTEXT_SUMMARY_TOKENS = 4096
 VECTOR_WRITE_BATCH_SIZE = 32
-VECTOR_CLEANUP_EVERY_WRITES = 50
 MAX_BACKGROUND_EVIDENCE_TOKENS = 12000
 
 _runtime_state_locks: dict[str, threading.RLock] = {}
 _runtime_state_locks_guard = threading.Lock()
 _vector_cache_guard = threading.Lock()
-_vector_stores: dict[str, VectorStore] = {}
+_vector_stores: dict[str, Any] = {}
 _vector_locks: dict[str, threading.RLock] = {}
-_pending_vector_writes: dict[str, list[dict]] = {}
-_vector_cleanup_write_counts: dict[str, int] = {}
 _settings_cache: tuple[Path, int, dict] | None = None
 
 
 @dataclass(frozen=True)
 class ContextCompressionPlan:
-    """Frozen old-history slice that must be summarized before the live request."""
+    """Frozen completed-turn slice summarized after the current turn commits."""
 
     character: str
     old_summary: str
@@ -83,11 +81,18 @@ class BackgroundUpdatePlan:
 
 
 @dataclass(frozen=True)
+class VectorBackfillPlan:
+    character: str
+    records: tuple[dict, ...]
+    through_fingerprint: str
+    expected_cursor_fingerprint: str
+    remaining_turns: int
+
+
+@dataclass(frozen=True)
 class ContextWindow:
     summary: str
     chat_history: str
-    compression_plan: ContextCompressionPlan | None = None
-    fallback_chat_history: str = ""
 
 
 def _runtime_state_lock(character: str) -> threading.RLock:
@@ -122,8 +127,14 @@ def memory_settings() -> dict:
 
 def normalize_memory_settings(raw: dict | None) -> dict:
     """Return the canonical memory/Soul settings, migrating legacy keys at the boundary."""
-    raw = raw or {}
-    merged = {**DEFAULT_MEMORY_SETTINGS, **(raw or {})}
+    raw = dict(raw or {})
+    # Existing installations predate the capability switch and must keep their
+    # current behaviour. A genuinely new/empty memory config starts disabled.
+    if "long_term_memory_enabled" not in raw:
+        raw["long_term_memory_enabled"] = bool(raw)
+    if "vector_memory_enabled" not in raw and "vector_recall_enabled" in raw:
+        raw["vector_memory_enabled"] = raw.get("vector_recall_enabled") is True
+    merged = {**DEFAULT_MEMORY_SETTINGS, **raw}
     legacy_interval = int(merged.get("turns_per_condense") or 0)
     if "long_term_turns_per_refresh" not in raw:
         if "long_term_turns_per_condense" in raw:
@@ -141,31 +152,76 @@ def normalize_memory_settings(raw: dict | None) -> dict:
     merged.pop("long_term_turns_per_condense", None)
     merged.pop("turns_per_condense", None)
     merged.pop("condensation_days", None)
+    merged.pop("vector_recall_enabled", None)
     try:
         max_tokens = int(merged.get("long_term_max_tokens") or 5000)
     except (TypeError, ValueError):
         max_tokens = 5000
     merged["long_term_max_tokens"] = min(50000, max(1000, max_tokens))
+    merged["long_term_memory_enabled"] = (
+        merged.get("long_term_memory_enabled") is True
+    )
+    merged["vector_memory_enabled"] = merged.get("vector_memory_enabled") is True
+    try:
+        vector_top_k = int(merged.get("vector_top_k") or 5)
+    except (TypeError, ValueError):
+        vector_top_k = 5
+    merged["vector_top_k"] = min(20, max(1, vector_top_k))
+    try:
+        raw_vector_distance = merged.get("vector_max_distance")
+        vector_max_distance = 0.55 if raw_vector_distance is None else float(raw_vector_distance)
+    except (TypeError, ValueError):
+        vector_max_distance = 0.55
+    merged["vector_max_distance"] = min(2.0, max(0.0, vector_max_distance))
     return merged
+
+
+def vector_memory_enabled() -> bool:
+    """Return the single capability gate shared by every vector-memory entry point."""
+    return memory_settings().get("vector_memory_enabled") is True
+
+
+def long_term_memory_enabled() -> bool:
+    """Return whether long-term memory participates in the running system."""
+    return memory_settings().get("long_term_memory_enabled") is True
 
 
 def context_settings() -> dict:
     return normalize_context_settings(load_settings_json().get("context", {}))
 
 
-def normalize_context_settings(raw: dict | None) -> dict:
-    raw = raw or {}
-    try:
-        configured_max = int(raw.get("max_tokens", DEFAULT_CONTEXT_TOKENS) or DEFAULT_CONTEXT_TOKENS)
-    except (TypeError, ValueError):
-        configured_max = DEFAULT_CONTEXT_TOKENS
-    try:
-        compress_at = float(raw.get("compress_at", 0.85) or 0.85)
-    except (TypeError, ValueError):
-        compress_at = 0.85
+def normalize_context_settings(raw: dict | None, *, strict: bool = False) -> dict:
+    """Return canonical turn-based context settings.
+
+    The compression policy is expressed only in completed narrative turns.
+    Legacy ``max_tokens`` and ``compress_at`` values are intentionally
+    discarded at this read boundary.
+    """
+    raw = dict(raw or {})
+    def read_turn_count(key: str, default: int) -> int:
+        value = raw.get(key, default)
+        if strict and (isinstance(value, bool) or not isinstance(value, int)):
+            raise ValueError(f"{key} 必须是整数")
+        try:
+            return int(value)
+        except (TypeError, ValueError):
+            if strict:
+                raise ValueError(f"{key} 必须是整数") from None
+            return default
+
+    trigger = read_turn_count(
+        "history_turns_before_compression",
+        DEFAULT_HISTORY_TURNS_BEFORE_COMPRESSION,
+    )
+    keep = read_turn_count("history_turns_to_keep", DEFAULT_HISTORY_TURNS_TO_KEEP)
+    if trigger < 2 or keep < 1 or keep >= trigger:
+        if strict:
+            raise ValueError("压缩触发轮数至少为 2，保留轮数至少为 1 且必须小于触发轮数")
+        trigger = DEFAULT_HISTORY_TURNS_BEFORE_COMPRESSION
+        keep = DEFAULT_HISTORY_TURNS_TO_KEEP
     return {
-        "max_tokens": min(MAX_CONTEXT_TOKENS, max(MIN_CONTEXT_TOKENS, configured_max)),
-        "compress_at": min(0.95, max(0.5, compress_at)),
+        "history_turns_before_compression": trigger,
+        "history_turns_to_keep": keep,
     }
 
 
@@ -208,6 +264,19 @@ def save_runtime_state(character: str, data: dict):
         os.replace(temp, path)
 
 
+def record_context_usage(character: str, used_tokens: int) -> dict[str, Any]:
+    """Persist the latest observed Momo request size for UI display only."""
+    usage = {
+        "used_tokens": max(0, int(used_tokens)),
+        "estimated": True,
+    }
+    with _runtime_state_lock(character):
+        state = load_runtime_state(character)
+        state["last_context_usage"] = usage
+        save_runtime_state(character, state)
+    return usage
+
+
 def bump_turn_and_due_targets(character: str) -> list[str]:
     with _runtime_state_lock(character):
         cfg = memory_settings()
@@ -217,6 +286,11 @@ def bump_turn_and_due_targets(character: str) -> list[str]:
 
         due_targets = []
         for target in BACKGROUND_UPDATE_TARGETS:
+            if target == "long_term" and not cfg.get("long_term_memory_enabled", False):
+                state[_counter_key(target)] = 0
+                state[_in_progress_key(target)] = False
+                state["long_term_backfill_needed"] = True
+                continue
             interval = int(cfg.get(_interval_key(target)) or 0)
             key = _counter_key(target)
             state[key] = int(state.get(key) or 0) + 1
@@ -340,8 +414,12 @@ def _event_key(target: str, suffix: str) -> str:
     return f"{prefix}_{suffix}"
 
 
-def vector_store(character: str) -> VectorStore:
+def vector_store(character: str) -> "VectorStore":
     """Return one process-local Chroma wrapper per character directory."""
+    if not vector_memory_enabled():
+        raise RuntimeError("vector memory is disabled")
+    from .vector_store import VectorStore
+
     directory = settings.get_vector_dir(character)
     with _vector_cache_guard:
         store = _vector_stores.get(character)
@@ -349,7 +427,32 @@ def vector_store(character: str) -> VectorStore:
             store = VectorStore(directory)
             _vector_stores[character] = store
         _vector_locks.setdefault(character, threading.RLock())
-        return store
+    _apply_pending_vector_deletions(character, store)
+    return store
+
+
+def _apply_pending_vector_deletions(character: str, store: "VectorStore") -> bool:
+    with _runtime_state_lock(character):
+        state = load_runtime_state(character)
+        pending = list(dict.fromkeys(
+            str(value).strip()
+            for value in state.get("pending_vector_deletions") or []
+            if str(value).strip()
+        ))
+    if not pending:
+        return True
+    if not store.delete(pending):
+        return False
+    with _runtime_state_lock(character):
+        state = load_runtime_state(character)
+        current = [
+            str(value).strip()
+            for value in state.get("pending_vector_deletions") or []
+            if str(value).strip()
+        ]
+        state["pending_vector_deletions"] = [value for value in current if value not in pending]
+        save_runtime_state(character, state)
+    return True
 
 
 def clear_vector_store_cache(character: str | None = None):
@@ -360,14 +463,10 @@ def clear_vector_store_cache(character: str | None = None):
             with _vector_cache_guard:
                 _vector_stores.pop(character, None)
                 _vector_locks.pop(character, None)
-                _pending_vector_writes.pop(character, None)
-                _vector_cleanup_write_counts.pop(character, None)
         return
     with _vector_cache_guard:
         _vector_stores.clear()
         _vector_locks.clear()
-        _pending_vector_writes.clear()
-        _vector_cleanup_write_counts.clear()
 
 
 def _vector_lock(character: str) -> threading.RLock:
@@ -375,11 +474,19 @@ def _vector_lock(character: str) -> threading.RLock:
         return _vector_locks.setdefault(character, threading.RLock())
 
 
-def _vector_record(character: str, user_text: str, assistant_text: str) -> dict | None:
+def _vector_record(
+    character: str,
+    user_text: str,
+    assistant_text: str,
+    *,
+    record_id: str | None = None,
+    date: str | None = None,
+) -> dict | None:
     if not user_text.strip() and not assistant_text.strip():
         return None
-    today = datetime.now().date().isoformat()
+    today = date or datetime.now().date().isoformat()
     return {
+        "id": record_id,
         "document": f"用户：{user_text.strip()}\n角色：{assistant_text.strip()}",
         "metadata": {
             "source": "chat_history",
@@ -392,83 +499,10 @@ def _vector_record(character: str, user_text: str, assistant_text: str) -> dict 
     }
 
 
-def queue_vector_chat_pair(character: str, user_text: str, assistant_text: str) -> bool:
-    """Append a completed turn to the in-memory vector write queue."""
-    record = _vector_record(character, user_text, assistant_text)
-    if record is None:
-        return False
-    with _vector_lock(character):
-        _pending_vector_writes.setdefault(character, []).append(record)
-    return True
-
-
-def has_pending_vector_writes(character: str) -> bool:
-    with _vector_lock(character):
-        return bool(_pending_vector_writes.get(character))
-
-
-def flush_pending_vector_writes(character: str) -> int:
-    """Persist one bounded queue batch; returns the number written."""
-    with _vector_lock(character):
-        pending = _pending_vector_writes.get(character) or []
-        if not pending:
-            return 0
-        batch = pending[:VECTOR_WRITE_BATCH_SIZE]
-        del pending[:len(batch)]
-        if not pending:
-            _pending_vector_writes.pop(character, None)
-
-        store = vector_store(character)
-        written = store.add(
-            [item["document"] for item in batch],
-            [item["metadata"] for item in batch],
-        )
-        if not written:
-            _pending_vector_writes.setdefault(character, [])[:0] = batch
-            return -1
-
-        write_count = _vector_cleanup_write_counts.get(character, 0) + len(batch)
-        if write_count >= VECTOR_CLEANUP_EVERY_WRITES:
-            cfg = memory_settings()
-            store.cleanup_old(
-                max_count=MAX_VECTORS,
-                retention_days=int(cfg.get("retention_days") or 0),
-            )
-            write_count = 0
-        _vector_cleanup_write_counts[character] = write_count
-        return len(batch)
-
-
-def _pending_vector_items(character: str, user_message: str, top_k: int) -> list[dict]:
-    """Expose queued turns immediately when recall is requested before flush."""
-    with _vector_lock(character):
-        pending = list(_pending_vector_writes.get(character) or [])
-    if not pending:
-        return []
-    keywords = _keywords(user_message)
-    scored = []
-    for index, item in enumerate(pending):
-        text = item["document"]
-        score = sum(1 for word in keywords if word and word in text)
-        scored.append((score, index, item))
-    scored.sort(key=lambda value: (value[0], value[1]), reverse=True)
-    return [
-        {"content": item["document"], "metadata": item["metadata"], "distance": None}
-        for _score, _index, item in scored[:top_k]
-    ]
-
-
-def index_chat_pair(character: str, user_text: str, assistant_text: str):
-    """Compatibility entry point for callers that require a synchronous flush."""
-    if queue_vector_chat_pair(character, user_text, assistant_text):
-        while flush_pending_vector_writes(character):
-            pass
-
-
 def recall_vector_context(character: str, user_message: str) -> str:
     """Return formatted vector recall only when the user asks for old details."""
     cfg = memory_settings()
-    if not cfg.get("vector_recall_enabled", True):
+    if not cfg.get("vector_memory_enabled", False):
         return ""
     if not should_recall_vector_memory(user_message):
         return ""
@@ -479,10 +513,7 @@ def recall_vector_context(character: str, user_message: str) -> str:
     max_distance = float(cfg.get("vector_max_distance") or 0.55)
     with _vector_lock(character):
         persisted = vector_store(character).query(user_message, top_k=top_k)
-    items = filter_recalled_memories(
-        _pending_vector_items(character, user_message, top_k) + persisted,
-        max_distance=max_distance,
-    )[:top_k]
+    items = filter_recalled_memories(persisted, max_distance=max_distance)[:top_k]
     if not items:
         return ""
 
@@ -497,6 +528,8 @@ def recall_vector_context(character: str, user_message: str) -> str:
 
 
 def _long_term_likely_answers(character: str, user_message: str) -> bool:
+    if not long_term_memory_enabled():
+        return False
     long_term = load_long_term(character)
     if not long_term.strip():
         return False
@@ -522,7 +555,7 @@ def format_chat_messages(messages: list[dict], char_name: str, user_label: str) 
     for msg in messages:
         if msg.get("type") not in (None, "text", "reply"):
             continue
-        content = (msg.get("content") or "").strip()
+        content = (chat_display_message(msg).get("content") or "").strip()
         if not content:
             continue
         if msg.get("role") == "user":
@@ -552,7 +585,7 @@ def _background_cursor_key(target: str) -> str:
 def _completed_text_messages(character: str) -> list[dict]:
     return [
         message
-        for message in read_chat_history(character, repair=False)
+        for message in read_chat_archive(character)
         if message.get("type") in (None, "text", "reply")
         and message.get("role") in ("user", "assistant")
         and message.get("completed", True)
@@ -596,6 +629,8 @@ def prepare_background_update(character: str, target: str) -> BackgroundUpdatePl
     normalized = normalize_condense_target(target)
     if normalized not in BACKGROUND_UPDATE_TARGETS:
         raise ValueError(f"Unsupported background update target: {target}")
+    if normalized == "long_term" and not long_term_memory_enabled():
+        return None
 
     messages = _completed_text_messages(character)
     if not messages:
@@ -619,7 +654,10 @@ def prepare_background_update(character: str, target: str) -> BackgroundUpdatePl
     # tail so an existing role is reconciled against its current relationship,
     # rather than replaying an arbitrarily large legacy log.
     bootstrapped = not cursor
-    selected = _bounded_evidence(pending, newest_first=bootstrapped)
+    selected = _bounded_evidence(
+        pending,
+        newest_first=bootstrapped and normalized == "soul",
+    )
     if not selected:
         return None
     evidence = _format_background_evidence(selected)
@@ -632,6 +670,156 @@ def prepare_background_update(character: str, target: str) -> BackgroundUpdatePl
         message_count=len(selected),
         bootstrapped=bootstrapped,
     )
+
+
+def long_term_backfill_needed(character: str) -> bool:
+    return load_runtime_state(character).get("long_term_backfill_needed") is True
+
+
+def mark_long_term_backfill_complete(character: str) -> None:
+    with _runtime_state_lock(character):
+        state = load_runtime_state(character)
+        state["long_term_backfill_needed"] = False
+        save_runtime_state(character, state)
+
+
+def prepare_vector_backfill(character: str) -> VectorBackfillPlan | None:
+    """Prepare the next idempotent vector batch after its durable cursor."""
+    if not vector_memory_enabled():
+        return None
+    messages = _completed_text_messages(character)
+    if not messages:
+        return None
+    state = load_runtime_state(character)
+    cursor = str(state.get("vector_indexed_through_fingerprint") or "")
+    start = 0
+    if cursor:
+        for index, message in enumerate(messages):
+            if _message_fingerprint(message) == cursor:
+                start = index + 1
+                break
+    pending = messages[start:]
+    if not pending:
+        return None
+
+    turns: list[dict] = []
+    user_parts: list[str] = []
+    for message in pending:
+        if message.get("role") == "user":
+            user_parts.append(str(message.get("content") or "").strip())
+            continue
+        if message.get("role") != "assistant":
+            continue
+        assistant_text = str(message.get("content") or "").strip()
+        user_text = "\n".join(part for part in user_parts if part)
+        user_parts = []
+        stored_turn_id = str(message.get("turn_id") or "").strip()
+        turn_payload = "\x1f".join((
+            user_text,
+            assistant_text,
+            _message_fingerprint(message),
+        ))
+        turn_id = (
+            "turn_" + stored_turn_id
+            if stored_turn_id
+            else "turn_" + hashlib.sha256(turn_payload.encode("utf-8")).hexdigest()
+        )
+        timestamp = str(message.get("timestamp") or "")
+        record = _vector_record(
+            character,
+            user_text,
+            assistant_text,
+            record_id=turn_id,
+            date=timestamp[:10] if len(timestamp) >= 10 else None,
+        )
+        if record:
+            turns.append({
+                "record": record,
+                "through_fingerprint": _message_fingerprint(message),
+            })
+    if not turns:
+        return None
+    batch = turns[:VECTOR_WRITE_BATCH_SIZE]
+    return VectorBackfillPlan(
+        character=character,
+        records=tuple(item["record"] for item in batch),
+        through_fingerprint=batch[-1]["through_fingerprint"],
+        expected_cursor_fingerprint=cursor,
+        remaining_turns=max(0, len(turns) - len(batch)),
+    )
+
+
+def initialize_vector_cursor_for_existing_index(character: str) -> bool:
+    """Anchor legacy random-ID indexes once so rollout does not duplicate them."""
+    with _runtime_state_lock(character):
+        state = load_runtime_state(character)
+        if "vector_indexed_through_fingerprint" in state:
+            return False
+        sqlite_path = settings.get_vector_dir(character) / "chroma.sqlite3"
+        if not sqlite_path.exists() or sqlite_path.stat().st_size <= 0:
+            return False
+        assistants = [
+            message for message in _completed_text_messages(character)
+            if message.get("role") == "assistant"
+        ]
+        state["vector_indexed_through_fingerprint"] = (
+            _message_fingerprint(assistants[-1]) if assistants else ""
+        )
+        state["vector_cursor_migrated_from_legacy_index"] = True
+        save_runtime_state(character, state)
+        return True
+
+
+def apply_vector_backfill(plan: VectorBackfillPlan) -> bool:
+    """Upsert one batch, then atomically advance its archive cursor."""
+    if not vector_memory_enabled():
+        return False
+    records = list(plan.records)
+    if not records:
+        return False
+    store = vector_store(plan.character)
+    written = store.upsert(
+        [item["document"] for item in records],
+        [item["metadata"] for item in records],
+        [item["id"] for item in records],
+    )
+    if not written:
+        return False
+    from .vector_store import MAX_VECTORS
+
+    cfg = memory_settings()
+    store.cleanup_old(
+        max_count=MAX_VECTORS,
+        retention_days=int(cfg.get("retention_days") or 0),
+    )
+    with _runtime_state_lock(plan.character):
+        state = load_runtime_state(plan.character)
+        if str(state.get("vector_indexed_through_fingerprint") or "") != (
+            plan.expected_cursor_fingerprint
+        ):
+            return False
+        state["vector_indexed_through_fingerprint"] = plan.through_fingerprint
+        state["vector_backfill_remaining_turns"] = plan.remaining_turns
+        save_runtime_state(plan.character, state)
+    return True
+
+
+def retract_turn_vector(character: str, turn_id: str) -> bool:
+    """Delete now when enabled, or durably defer until the next enabled access."""
+    target = str(turn_id or "").strip()
+    if not target:
+        return True
+    record_id = "turn_" + target
+    with _runtime_state_lock(character):
+        state = load_runtime_state(character)
+        pending = list(state.get("pending_vector_deletions") or [])
+        if record_id not in pending:
+            pending.append(record_id)
+        state["pending_vector_deletions"] = pending
+        save_runtime_state(character, state)
+    if not vector_memory_enabled():
+        return True
+    return _apply_pending_vector_deletions(character, vector_store(character))
 
 
 def commit_background_update(plan: BackgroundUpdatePlan) -> bool:
@@ -700,13 +888,9 @@ async def prepare_context_window(
     base_prompt: str,
     system_prompt: str,
     all_messages: list[dict] | None = None,
-    fixed_tokens: int | None = None,
 ) -> ContextWindow:
-    """Keep all history below the ceiling; at the ceiling, plan a fall to the target."""
-    del llm_client  # Kept in the signature for caller/API compatibility.
-    cfg = context_settings()
-    max_tokens = cfg["max_tokens"]
-    target_tokens = int(max_tokens * cfg["compress_at"])
+    """Return the committed summary plus every still-uncompressed full message."""
+    del llm_client, base_prompt, system_prompt
 
     source_messages = all_messages if all_messages is not None else read_chat_history(character)
     text_messages = [
@@ -720,131 +904,94 @@ async def prepare_context_window(
     start = _uncompressed_start(text_messages, state)
     uncompressed = text_messages[start:]
 
-    # Runtime callers provide the complete initial request cost excluding the
-    # rolling summary and recent chat. The fallback keeps this helper usable by
-    # offline callers without duplicating prompt assembly.
-    fixed_context_tokens = (
-        max(0, int(fixed_tokens))
-        if fixed_tokens is not None
-        else estimate_tokens(system_prompt + base_prompt)
-    )
-    summary_tokens = estimate_tokens(summary)
-    message_tokens = [
-        estimate_tokens(format_chat_messages([message], char_name, user_label)) + 1
-        for message in uncompressed
-    ]
-    current_tokens = (
-        fixed_context_tokens
-        + summary_tokens
-        + sum(message_tokens)
-        + CONTEXT_ASSEMBLY_MARGIN_TOKENS
-    )
-    if current_tokens < max_tokens:
-        return ContextWindow(
-            summary=summary,
-            chat_history=format_chat_messages(uncompressed, char_name, user_label),
-        )
-
-    summary_max_tokens = min(
-        MAX_CONTEXT_SUMMARY_TOKENS,
-        max(MIN_CONTEXT_SUMMARY_TOKENS, int(target_tokens * 0.1)),
-    )
-    if not uncompressed:
-        if summary and summary_tokens > summary_max_tokens:
-            cursor = str(state.get("compressed_through_fingerprint") or "")
-            return ContextWindow(
-                summary=summary,
-                chat_history="",
-                compression_plan=ContextCompressionPlan(
-                    character=character,
-                    old_summary=summary,
-                    turns_to_compress="（无新增对话；仅进一步精简已有连续摘要。）",
-                    through_fingerprint=cursor,
-                    expected_cursor_fingerprint=cursor,
-                    message_count=0,
-                    summary_max_tokens=summary_max_tokens,
-                ),
-            )
-        return ContextWindow(summary=summary, chat_history="")
-
-    recent_budget = max(
-        0,
-        target_tokens
-        - fixed_context_tokens
-        - summary_max_tokens
-        - CONTEXT_ASSEMBLY_MARGIN_TOKENS,
-    )
-
-    def select_recent(budget: int) -> tuple[list[dict], int]:
-        used_tokens = 0
-        selected = 0
-        for token_count in reversed(message_tokens):
-            if used_tokens + token_count > budget:
-                break
-            used_tokens += token_count
-            selected += 1
-        old_count = len(uncompressed) - selected
-        # Never split a completed user/assistant pair across summary and live
-        # history. Move the assistant response into the older slice instead
-        # of violating the requested budget.
-        if (
-            0 < old_count < len(uncompressed)
-            and uncompressed[old_count - 1].get("role") == "user"
-        ):
-            old_count += 1
-        return uncompressed[old_count:], old_count
-
-    compression_recent, old_count = select_recent(recent_budget)
-    fallback_budget = max(
-        0,
-        max_tokens
-        - fixed_context_tokens
-        - summary_tokens
-        - CONTEXT_ASSEMBLY_MARGIN_TOKENS,
-    )
-    fallback_recent, _fallback_old_count = select_recent(fallback_budget)
-
-    plan = None
-    if old_count > 0:
-        old_messages = uncompressed[:old_count]
-        turns = format_chat_messages(old_messages, char_name, user_label)
-        if turns.strip():
-            plan = ContextCompressionPlan(
-                character=character,
-                old_summary=summary,
-                turns_to_compress=turns,
-                through_fingerprint=_message_fingerprint(old_messages[-1]),
-                expected_cursor_fingerprint=str(state.get("compressed_through_fingerprint") or ""),
-                message_count=len(old_messages),
-                summary_max_tokens=summary_max_tokens,
-            )
-        logger.info(
-            "Context compression planned for %s: estimated=%s ceiling=%s target=%s recent=%s old=%s",
-            character,
-            current_tokens,
-            max_tokens,
-            target_tokens,
-            len(compression_recent),
-            old_count,
-        )
-    elif summary and summary_tokens > summary_max_tokens:
-        cursor = str(state.get("compressed_through_fingerprint") or "")
-        plan = ContextCompressionPlan(
-            character=character,
-            old_summary=summary,
-            turns_to_compress="（无新增对话需要移出窗口；仅进一步精简已有连续摘要。）",
-            through_fingerprint=cursor,
-            expected_cursor_fingerprint=cursor,
-            message_count=0,
-            summary_max_tokens=summary_max_tokens,
-        )
-
     return ContextWindow(
         summary=summary,
-        chat_history=format_chat_messages(compression_recent, char_name, user_label),
-        compression_plan=plan,
-        fallback_chat_history=format_chat_messages(fallback_recent, char_name, user_label),
+        chat_history=format_chat_messages(uncompressed, char_name, user_label),
     )
+
+
+def prepare_context_compression(
+    character: str,
+    char_name: str,
+    user_label: str,
+    all_messages: list[dict] | None = None,
+) -> ContextCompressionPlan | None:
+    """Plan one rolling-summary update after a completed turn is durable."""
+    cfg = context_settings()
+    source_messages = all_messages if all_messages is not None else read_chat_history(character)
+    text_messages = [
+        message for message in source_messages
+        if message.get("type") in (None, "text", "reply")
+        and (message.get("content") or "").strip()
+        and message.get("role") in ("user", "assistant")
+    ]
+    state = load_runtime_state(character)
+    start = _uncompressed_start(text_messages, state)
+    uncompressed = text_messages[start:]
+    completed_boundaries = [
+        index for index, message in enumerate(uncompressed)
+        if message.get("role") == "assistant"
+    ]
+    completed_turns = len(completed_boundaries)
+    trigger = cfg["history_turns_before_compression"]
+    keep = cfg["history_turns_to_keep"]
+    if completed_turns < trigger:
+        return None
+
+    remove_turns = completed_turns - keep
+    if remove_turns <= 0:
+        return None
+    old_count = completed_boundaries[remove_turns - 1] + 1
+    old_messages = uncompressed[:old_count]
+    turns = format_chat_messages(old_messages, char_name, user_label)
+    if not turns.strip():
+        return None
+    logger.info(
+        "Context compression planned for %s: completed_turns=%s trigger=%s keep=%s remove_turns=%s messages=%s",
+        character,
+        completed_turns,
+        trigger,
+        keep,
+        remove_turns,
+        old_count,
+    )
+    return ContextCompressionPlan(
+        character=character,
+        old_summary=current_context_summary(character, state),
+        turns_to_compress=turns,
+        through_fingerprint=_message_fingerprint(old_messages[-1]),
+        expected_cursor_fingerprint=str(state.get("compressed_through_fingerprint") or ""),
+        message_count=old_count,
+        summary_max_tokens=DEFAULT_CONTEXT_SUMMARY_TOKENS,
+    )
+
+
+def context_turn_progress(
+    character: str,
+    all_messages: list[dict] | None = None,
+) -> dict[str, int]:
+    """Return the current uncompressed completed-turn position for the UI."""
+    cfg = context_settings()
+    source_messages = all_messages if all_messages is not None else read_chat_history(character)
+    text_messages = [
+        message for message in source_messages
+        if message.get("type") in (None, "text", "reply")
+        and (message.get("content") or "").strip()
+        and message.get("role") in ("user", "assistant")
+    ]
+    state = load_runtime_state(character)
+    uncompressed = text_messages[_uncompressed_start(text_messages, state):]
+    completed_turns = sum(
+        1 for message in uncompressed if message.get("role") == "assistant"
+    )
+    trigger_turns = cfg["history_turns_before_compression"]
+    keep_turns = cfg["history_turns_to_keep"]
+    return {
+        "completed_turns": completed_turns,
+        "trigger_turns": trigger_turns,
+        "keep_turns": keep_turns,
+        "remaining_turns": max(0, trigger_turns - completed_turns),
+    }
 
 
 def commit_context_compression(plan: ContextCompressionPlan, new_summary: str) -> bool:

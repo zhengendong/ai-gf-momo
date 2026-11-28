@@ -5,14 +5,19 @@ sessions to continue a conversation after restart.
 """
 
 import json
+import hashlib
+import os
 import re
-import time
+import threading
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from uuid import uuid4
 
 from ..config import settings
 
 MAX_CHAT_MESSAGES = 1000
+CHAT_ARCHIVE_VERSION = 1
+ARCHIVE_CONTROL_TYPE = "archive_control"
 PHOTO_PROMPT_RE = re.compile(
     r"\n*\s*(?:\U0001f4f7|馃摲)\s*[\s\S]*$",
     re.IGNORECASE,
@@ -26,9 +31,234 @@ DAILY_HEADER_RE = re.compile(
     re.MULTILINE,
 )
 
+_archive_locks: dict[str, threading.RLock] = {}
+_archive_locks_guard = threading.Lock()
+_archive_cache: dict[str, list[dict]] = {}
+
+
+def _archive_lock(character: str) -> threading.RLock:
+    with _archive_locks_guard:
+        return _archive_locks.setdefault(character, threading.RLock())
+
 
 def get_chat_history_path(character: str) -> Path:
     return settings.get_memory_dir(character) / "chat_history.json"
+
+
+def get_chat_archive_path(character: str) -> Path:
+    return settings.get_memory_dir(character) / "chat_archive.jsonl"
+
+
+def get_chat_archive_state_path(character: str) -> Path:
+    return settings.get_memory_dir(character) / "chat_archive_state.json"
+
+
+def chat_message_fingerprint(message: dict) -> str:
+    payload = "\x1f".join((
+        str(message.get("id") or ""),
+        str(message.get("role") or ""),
+        str(message.get("type") or ""),
+        str(message.get("content") or ""),
+    ))
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def ensure_chat_archive(character: str) -> dict:
+    """Create an append-only archive from the currently retained hot history."""
+    with _archive_lock(character):
+        archive_path = get_chat_archive_path(character)
+        state_path = get_chat_archive_state_path(character)
+        if archive_path.exists() and state_path.exists():
+            try:
+                state = json.loads(state_path.read_text(encoding="utf-8"))
+                return state
+            except Exception:
+                pass
+
+        if archive_path.exists():
+            count = 0
+            last_message = None
+            with archive_path.open("r", encoding="utf-8") as stream:
+                for line in stream:
+                    try:
+                        value = json.loads(line)
+                    except json.JSONDecodeError:
+                        continue
+                    if isinstance(value, dict):
+                        count += 1
+                        last_message = value
+            state = {
+                "version": CHAT_ARCHIVE_VERSION,
+                "message_count": count,
+                "last_fingerprint": (
+                    chat_message_fingerprint(last_message) if last_message else ""
+                ),
+                "bootstrapped_from_hot_history": False,
+            }
+            _write_archive_state(character, state)
+            return state
+
+        messages = read_chat_history(character, repair=False)
+        archive_path.parent.mkdir(parents=True, exist_ok=True)
+        temporary = archive_path.with_suffix(".jsonl.tmp")
+        with temporary.open("w", encoding="utf-8", newline="\n") as stream:
+            for message in messages:
+                stream.write(json.dumps(message, ensure_ascii=False, separators=(",", ":")) + "\n")
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary, archive_path)
+        state = {
+            "version": CHAT_ARCHIVE_VERSION,
+            "message_count": len(messages),
+            "last_fingerprint": chat_message_fingerprint(messages[-1]) if messages else "",
+            "bootstrapped_from_hot_history": bool(messages),
+        }
+        _write_archive_state(character, state)
+        return state
+
+
+def read_chat_archive(character: str) -> list[dict]:
+    """Read the permanent per-character archive, falling back to hot history."""
+    with _archive_lock(character):
+        cached = _archive_cache.get(character)
+        if cached is not None:
+            return list(cached)
+        path = get_chat_archive_path(character)
+        if not path.exists():
+            return read_chat_history(character, repair=False)
+        records: list[dict] = []
+        try:
+            with path.open("r", encoding="utf-8") as stream:
+                for line in stream:
+                    try:
+                        value = json.loads(line)
+                    except json.JSONDecodeError:
+                        continue
+                    if isinstance(value, dict):
+                        records.append(value)
+        except OSError:
+            return read_chat_history(character, repair=False)
+        messages = _active_archive_messages(records)
+        _archive_cache[character] = list(messages)
+        return messages
+
+
+def _active_archive_messages(records: list[dict]) -> list[dict]:
+    """Project append-only retraction controls into the active conversation."""
+    active_by_id: dict[str, bool] = {}
+    messages: list[dict] = []
+    for record in records:
+        if record.get("type") == ARCHIVE_CONTROL_TYPE:
+            active = record.get("action") == "reinstate"
+            for message_id in record.get("target_message_ids") or []:
+                if str(message_id or "").strip():
+                    active_by_id[str(message_id)] = active
+            continue
+        messages.append(record)
+    return [
+        message for message in messages
+        if active_by_id.get(str(message.get("id") or ""), True)
+    ]
+
+
+def _read_archive_records(character: str) -> list[dict]:
+    path = get_chat_archive_path(character)
+    if not path.exists():
+        return []
+    records: list[dict] = []
+    with path.open("r", encoding="utf-8") as stream:
+        for line in stream:
+            try:
+                value = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if isinstance(value, dict):
+                records.append(value)
+    return records
+
+
+def set_archive_messages_active(
+    character: str,
+    message_ids: list[str],
+    *,
+    active: bool,
+    turn_id: str,
+) -> list[dict]:
+    """Append a reversible archive control and rebuild the active hot projection."""
+    targets = list(dict.fromkeys(
+        str(message_id).strip() for message_id in message_ids if str(message_id).strip()
+    ))
+    if not targets:
+        raise ValueError("archive control requires message ids")
+    with _archive_lock(character):
+        ensure_chat_archive(character)
+        path = get_chat_archive_path(character)
+        control = normalize_message({
+            "role": "system",
+            "type": ARCHIVE_CONTROL_TYPE,
+            "action": "reinstate" if active else "retract",
+            "turn_id": str(turn_id or "").strip(),
+            "target_message_ids": targets,
+            "content": "",
+        })
+        with path.open("a", encoding="utf-8", newline="\n") as stream:
+            stream.write(json.dumps(control, ensure_ascii=False, separators=(",", ":")) + "\n")
+            stream.flush()
+            os.fsync(stream.fileno())
+        active_messages = _active_archive_messages(_read_archive_records(character))
+        _archive_cache[character] = list(active_messages)
+        write_chat_history(character, active_messages)
+        state = ensure_chat_archive(character)
+        state["message_count"] = len(active_messages)
+        state["last_fingerprint"] = (
+            chat_message_fingerprint(active_messages[-1]) if active_messages else ""
+        )
+        state["control_count"] = int(state.get("control_count") or 0) + 1
+        _write_archive_state(character, state)
+        return list(active_messages)
+
+
+def chat_archive_status(character: str) -> dict:
+    state = ensure_chat_archive(character)
+    return {
+        "message_count": int(state.get("message_count") or 0),
+        "last_fingerprint": str(state.get("last_fingerprint") or ""),
+        "path": str(get_chat_archive_path(character)),
+    }
+
+
+def _write_archive_state(character: str, state: dict) -> None:
+    path = get_chat_archive_state_path(character)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_suffix(".json.tmp")
+    temporary.write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
+    os.replace(temporary, path)
+
+
+def _append_permanent_messages(character: str, messages: list[dict]) -> None:
+    state = ensure_chat_archive(character)
+    path = get_chat_archive_path(character)
+    with path.open("a", encoding="utf-8", newline="\n") as stream:
+        for message in messages:
+            stream.write(json.dumps(message, ensure_ascii=False, separators=(",", ":")) + "\n")
+        stream.flush()
+        os.fsync(stream.fileno())
+    state["message_count"] = int(state.get("message_count") or 0) + len(messages)
+    state["last_fingerprint"] = chat_message_fingerprint(messages[-1]) if messages else str(
+        state.get("last_fingerprint") or ""
+    )
+    _write_archive_state(character, state)
+    if character in _archive_cache:
+        _archive_cache[character].extend(messages)
+
+
+def _commit_new_messages(character: str, messages: list[dict]) -> None:
+    if not messages:
+        return
+    with _archive_lock(character):
+        current = read_chat_history(character, repair=False)
+        _append_permanent_messages(character, messages)
+        write_chat_history(character, current + messages)
 
 
 def read_chat_history(
@@ -68,9 +298,7 @@ def write_chat_history(character: str, messages: list[dict]):
 
 
 def append_chat_message(character: str, message: dict):
-    messages = read_chat_history(character)
-    messages.append(normalize_message(message))
-    write_chat_history(character, messages)
+    _commit_new_messages(character, [normalize_message(message)])
 
 
 def replace_chat_image_url(character: str, old_url: str, new_url: str) -> int:
@@ -93,86 +321,99 @@ def replace_chat_image_url(character: str, old_url: str, new_url: str) -> int:
     return replaced
 
 
-def format_assistant_reply(action: str, speech: str | None = None) -> str:
-    """Render one structured assistant turn for model and memory consumers."""
-    parts = []
-    if str(action or "").strip():
-        parts.append(f"[动作] {str(action).strip()}")
-    if str(speech or "").strip():
-        parts.append(f"[台词] {str(speech).strip()}")
-    return "\n".join(parts)
+def chat_display_message(message: dict) -> dict:
+    """Project legacy split replies into a single body without changing stored records."""
+    if message.get("type") != "reply" or not ({"action", "speech"} & message.keys()):
+        return message
+
+    projected = dict(message)
+    action = str(projected.pop("action", None) or "").strip().removeprefix("[动作]").strip()
+    speech = str(projected.pop("speech", None) or "").strip().removeprefix("[台词]").strip()
+    action_part, marker, repeated_speech = action.partition("[台词]")
+    if marker and speech and repeated_speech.strip() == speech:
+        action = action_part.rstrip()
+    projected["content"] = "\n\n".join(part for part in (action, speech) if part) or message.get("content", "")
+    return projected
 
 
-def _assistant_reply_message(action: str, speech: str | None = None) -> dict:
-    action_text = str(action or "").strip()
-    speech_text = str(speech or "").strip() or None
+def _assistant_reply_message(
+    reply: str,
+    *,
+    turn_id: str = "",
+) -> dict:
     return normalize_message({
         "role": "assistant",
         "type": "reply",
-        "action": action_text,
-        "speech": speech_text,
-        "content": format_assistant_reply(action_text, speech_text),
+        "content": reply,
         "completed": True,
+        "turn_id": str(turn_id or "").strip(),
     })
 
 
-def append_chat_pair(character: str, user_text: str, action: str, speech: str | None = None):
-    messages = read_chat_history(character, repair=False)
-    messages.append(normalize_message({
+def append_chat_pair(
+    character: str,
+    user_text: str,
+    reply: str,
+    *,
+    turn_id: str = "",
+) -> list[dict]:
+    messages = [normalize_message({
         "role": "user",
         "type": "text",
         "content": user_text,
-    }))
-    messages.append(_assistant_reply_message(action, speech))
-    write_chat_history(character, messages)
+        "turn_id": str(turn_id or "").strip(),
+    }), _assistant_reply_message(reply, turn_id=turn_id)]
+    _commit_new_messages(character, messages)
+    return messages
 
 
 def append_scene_transition(
-    character: str, action: str, speech: str | None = None, label: str = "新场景",
+    character: str, reply: str, label: str = "新场景",
 ):
     """Persist a scene boundary and its narration without a synthetic user bubble."""
-    messages = read_chat_history(character)
-    messages.append(normalize_message({
+    messages = [normalize_message({
         "role": "system",
         "type": "scene_divider",
         "content": label,
-    }))
-    messages.append(_assistant_reply_message(action, speech))
-    write_chat_history(character, messages)
+    }), _assistant_reply_message(reply)]
+    _commit_new_messages(character, messages)
 
 
 def append_initial_scene(
     character: str,
-    action: str,
-    speech: str | None = None,
+    reply: str,
     user_text: str = "",
     label: str = "故事开始",
 ):
     """Persist an opening boundary, optional first user line, and opening reply."""
-    messages = read_chat_history(character)
-    messages.append(normalize_message({
+    messages = [normalize_message({
         "role": "system",
         "type": "scene_divider",
         "content": label,
-    }))
+    })]
     if str(user_text or "").strip():
         messages.append(normalize_message({
             "role": "user",
             "type": "text",
             "content": str(user_text).strip(),
         }))
-    messages.append(_assistant_reply_message(action, speech))
-    write_chat_history(character, messages)
+    messages.append(_assistant_reply_message(reply))
+    _commit_new_messages(character, messages)
 
 
 def clear_chat_history(character: str):
-    write_chat_history(character, [])
+    with _archive_lock(character):
+        write_chat_history(character, [])
+        for path in (get_chat_archive_path(character), get_chat_archive_state_path(character)):
+            if path.exists():
+                path.unlink()
+        _archive_cache.pop(character, None)
 
 
 def normalize_message(message: dict) -> dict:
     now = datetime.now(timezone.utc).isoformat()
     msg = dict(message or {})
-    msg.setdefault("id", int(time.time() * 1000))
+    msg.setdefault("id", f"message_{uuid4().hex}")
     msg.setdefault("role", "assistant")
     msg.setdefault("type", "text")
     msg.setdefault("content", "")

@@ -12,6 +12,7 @@ from uuid import uuid4
 @dataclass(frozen=True)
 class ImageJob:
     job_id: str
+    turn_id: str
     character: str
     reply: str
     render_intent: str
@@ -26,6 +27,7 @@ def build_image_job(
     render_intent: str,
     shot: dict[str, Any],
     state_snapshot: dict[str, Any],
+    turn_id: str = "",
 ) -> ImageJob:
     """Freeze one validated directed shot and its committed World snapshot."""
     frozen_state = deepcopy(state_snapshot)
@@ -36,6 +38,7 @@ def build_image_job(
         raise ValueError("image request did not produce a renderable shot")
     return ImageJob(
         job_id=uuid4().hex,
+        turn_id=str(turn_id or "").strip(),
         character=character,
         reply=str(reply or "").strip(),
         render_intent=str(render_intent or "").strip(),

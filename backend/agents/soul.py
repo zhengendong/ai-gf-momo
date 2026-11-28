@@ -173,6 +173,10 @@ class SoulAgent:
 只输出 JSON，不要添加 Markdown 代码块。
 """
 
+        from ..core.memory_policy import long_term_memory_enabled
+        long_term_evidence = (
+            load_long_term(character) if long_term_memory_enabled() else ""
+        )
         user = f"""## identity.md（固定身份，只读）
 {load_identity(character) or "（空）"}
 
@@ -180,7 +184,7 @@ class SoulAgent:
 {render_user_profile(character) or "（空）"}
 
 ## long_term.md（事实证据，只读）
-{load_long_term(character) or "（空）"}
+{long_term_evidence or "（未启用或为空）"}
 
 ## 当前 soul.md
 {current_soul or "（空）"}

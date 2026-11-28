@@ -23,6 +23,10 @@ from ..services.generation_settings import (
     load_generation_settings,
     normalize_image_generation_settings,
 )
+from ..services.world_tracking import (
+    normalize_world_tracking_settings,
+    prepare_world_tracking_update,
+)
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -45,11 +49,18 @@ class ImageGenerationUpdate(BaseModel):
     enabled: StrictBool
 
 
+class WorldTrackingUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: StrictBool
+
+
 class SettingsUpdate(BaseModel):
     active_character: str = None
     context: dict = None
     comfyui: dict = None
     image_generation: ImageGenerationUpdate | None = None
+    world_tracking: WorldTrackingUpdate | None = None
     memory: dict = None
 
 
@@ -59,15 +70,21 @@ async def get_settings():
     if path.exists():
         current = json.loads(path.read_text(encoding="utf-8"))
         current.pop("heartbeat", None)
-        if "context" in current:
-            current["context"] = normalize_context_settings(current.get("context"))
+        current["context"] = normalize_context_settings(current.get("context"))
         if "memory" in current:
             current["memory"] = normalize_memory_settings(current.get("memory"))
         current["image_generation"] = normalize_image_generation_settings(
             current.get("image_generation")
         )
+        current["world_tracking"] = normalize_world_tracking_settings(
+            current.get("world_tracking")
+        )
         return current
-    return {"image_generation": normalize_image_generation_settings(None)}
+    return {
+        "context": normalize_context_settings(None),
+        "image_generation": normalize_image_generation_settings(None),
+        "world_tracking": normalize_world_tracking_settings(None),
+    }
 
 
 @router.put("/settings")
@@ -75,22 +92,49 @@ async def update_settings(updates: SettingsUpdate):
     path = settings.settings_file
     current = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
     current.pop("heartbeat", None)
+    if "memory" in current:
+        current["memory"] = normalize_memory_settings(current.get("memory"))
+    previous_vector_enabled = normalize_memory_settings(current.get("memory")).get(
+        "vector_memory_enabled", False
+    )
     for key, val in updates.model_dump(exclude_none=True).items():
         if val is not None:
             if key == "context":
-                val = normalize_context_settings(val)
+                merged_context = {**dict(current.get("context") or {}), **val}
+                try:
+                    val = normalize_context_settings(merged_context, strict=True)
+                except ValueError as exc:
+                    raise HTTPException(status_code=422, detail=str(exc)) from exc
             elif key == "memory":
-                val = normalize_memory_settings(val)
+                val = normalize_memory_settings({
+                    **dict(current.get("memory") or {}),
+                    **val,
+                })
             elif key == "image_generation":
                 val = normalize_image_generation_settings(val)
+            elif key == "world_tracking":
+                val = prepare_world_tracking_update(
+                    current.get("world_tracking"),
+                    bool(val.get("enabled")),
+                )
             current[key] = val
     current["image_generation"] = normalize_image_generation_settings(
         current.get("image_generation")
+    )
+    current["world_tracking"] = normalize_world_tracking_settings(
+        current.get("world_tracking")
     )
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary_path = path.with_name(f".{path.name}.tmp")
     temporary_path.write_text(json.dumps(current, ensure_ascii=False, indent=2), encoding="utf-8")
     temporary_path.replace(path)
+    current_vector_enabled = normalize_memory_settings(current.get("memory")).get(
+        "vector_memory_enabled", False
+    )
+    if previous_vector_enabled and not current_vector_enabled:
+        from ..core.memory_policy import clear_vector_store_cache
+
+        clear_vector_store_cache()
     return current
 
 
@@ -252,11 +296,15 @@ async def update_char_identity(name: str, body: TextUpdate):
 @router.get("/characters/{name}/chat-history")
 async def get_char_chat_history(name: str, limit: int = 500):
     try:
-        from ..core.chat_history import read_chat_history
-        return {"messages": read_chat_history(name, limit=limit)}
+        from ..core.chat_history import chat_display_message, read_chat_history
+        from ..core.turn_revisions import latest_turn_revision_state
+        return {
+            "messages": [chat_display_message(message) for message in read_chat_history(name, limit=limit)],
+            "latest_revision": latest_turn_revision_state(name),
+        }
     except Exception as e:
         logger.error("读取聊天记录失败: %s", e)
-        return {"messages": []}
+        return {"messages": [], "latest_revision": None}
 
 
 class UserProfileUpdate(BaseModel):
@@ -290,8 +338,10 @@ async def get_char_long_term(name: str):
 @router.put("/characters/{name}/long-term")
 async def update_char_long_term(name: str, body: TextUpdate):
     from ..core.long_term_memory import save_manual_long_term
+    from ..core.turn_revisions import mark_manual_memory_edit
 
     save_manual_long_term(name, body.content)
+    mark_manual_memory_edit(name)
     return {"status": "ok"}
 
 
@@ -308,6 +358,8 @@ async def update_char_soul(name: str, body: TextUpdate):
     path = settings.get_memory_dir(name) / "soul.md"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(body.content, encoding="utf-8")
+    from ..core.turn_revisions import mark_manual_memory_edit
+    mark_manual_memory_edit(name)
     from ..api.ws import runtime
     runtime.reload_system_prompt(name)
     return {"status": "ok"}
@@ -357,14 +409,26 @@ async def trigger_condensation(character: str = None, target: str = "all"):
     return {"status": status, "character": char, "result": result}
 
 
+@router.post("/memory/backfill")
+async def trigger_memory_backfill(character: str = None):
+    """Resume archive consumers after an optional memory capability is enabled."""
+    char = character or get_active()
+    from ..api.ws import runtime
+
+    targets = runtime.schedule_memory_backfill("", char)
+    return {"status": "scheduled", "character": char, "targets": list(targets)}
+
+
 @router.get("/memory/status")
 async def get_memory_status(character: str = None):
     char = character or get_active()
+    from ..core.chat_history import chat_archive_status
     from ..core.memory_policy import load_runtime_state, memory_settings
     return {
         "character": char,
         "settings": memory_settings(),
         "runtime": load_runtime_state(char),
+        "archive": chat_archive_status(char),
     }
 
 

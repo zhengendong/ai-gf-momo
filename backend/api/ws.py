@@ -11,6 +11,7 @@ from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
 from ..core.characters import get_active
 from ..core.runtime import AgentRuntime
+from ..core.turn_revisions import TurnRevisionError
 from ..models.schemas import StreamChunk
 from ..services.comfyui import comfyui_service
 from ..services.llm import llm_service
@@ -41,6 +42,10 @@ class ConnectionManager:
         chunk: StreamChunk,
         character: str | None = None,
     ):
+        if not session_id:
+            for active_session_id in tuple(self.active_connections):
+                await self.send_chunk(active_session_id, chunk.model_copy(), character)
+            return
         websocket = self.active_connections.get(session_id)
         if not websocket:
             return
@@ -64,7 +69,10 @@ chat_history_buffer = runtime.chat_history_buffer
 @router.websocket("/ws/{session_id}")
 async def websocket_endpoint(websocket: WebSocket, session_id: str):
     await manager.connect(websocket, session_id)
-    await runtime.push_current_state(session_id, get_active())
+    active_character = get_active()
+    await runtime.push_current_state(session_id, active_character)
+    await runtime.maintain_overdue_context(session_id, active_character)
+    runtime.schedule_memory_backfill(session_id, active_character)
 
     try:
         while True:
@@ -92,6 +100,8 @@ async def websocket_endpoint(websocket: WebSocket, session_id: str):
                     or get_active()
                 )
                 await runtime.push_current_state(session_id, character)
+                await runtime.maintain_overdue_context(session_id, character)
+                runtime.schedule_memory_backfill(session_id, character)
 
             elif msg_type == "refresh_memory":
                 character = (
@@ -129,6 +139,55 @@ async def websocket_endpoint(websocket: WebSocket, session_id: str):
                         StreamChunk(type="done", content=""),
                         character=character,
                     )
+
+            elif msg_type == "delete_latest_turn":
+                character = (
+                    message_data.get("character_id")
+                    or message_data.get("character")
+                    or get_active()
+                )
+                try:
+                    await runtime.delete_latest_turn(session_id, character)
+                    await manager.send_chunk(
+                        session_id,
+                        StreamChunk(type="status_update", content="最新一轮已删除。"),
+                        character=character,
+                    )
+                except TurnRevisionError as exc:
+                    await manager.send_chunk(
+                        session_id,
+                        StreamChunk(type="status_update", content=str(exc)),
+                        character=character,
+                    )
+                finally:
+                    await manager.send_chunk(
+                        session_id,
+                        StreamChunk(type="done", content=""),
+                        character=character,
+                    )
+
+            elif msg_type == "regenerate_latest_turn":
+                character = (
+                    message_data.get("character_id")
+                    or message_data.get("character")
+                    or get_active()
+                )
+                try:
+                    await runtime.regenerate_latest_turn(session_id, character)
+                except TurnRevisionError as exc:
+                    await manager.send_chunk(
+                        session_id,
+                        StreamChunk(type="status_update", content=str(exc)),
+                        character=character,
+                    )
+                    await manager.send_chunk(
+                        session_id,
+                        StreamChunk(type="done", content=""),
+                        character=character,
+                    )
+                except Exception:
+                    # The runtime already restored and reported the failed turn.
+                    pass
 
             elif msg_type == "initial_scene":
                 character = (

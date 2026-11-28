@@ -76,10 +76,10 @@ def main():
         raise AssertionError("legacy reply JSON must not be accepted")
 
     native = parse(native_tool_message({"tool": "reply_publish", "arguments": {
-        "action": "她安静地坐着。", "speech": "我在听。",
+        "reply": "她安静地坐着。" + "\n\n" + "我在听。",
         "soul_candidate": None,
     }}))
-    assert native.speech == "我在听。"
+    assert native.reply == "她安静地坐着。\n\n我在听。"
 
     base_payload = {"model": "probe", "messages": [], "tools": []}
     deepseek = shape_tool_call_payload(base_payload, {

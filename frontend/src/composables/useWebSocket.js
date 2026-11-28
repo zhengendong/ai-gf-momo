@@ -9,12 +9,16 @@ export function useWebSocket() {
   const statusUpdate = ref(null)
   const characterState = ref(null)
   const contextUsage = ref(null)
+  const contextProgress = ref(null)
   const turnStage = ref(null)
+  const turnRevisionToken = ref(0)
+  const latestTurnRevision = ref(null)
 
   let socket = null
   let reconnectTimer = null
   let heartbeatTimer = null
   let pendingImageId = null
+  let syncedCharacter = ''
 
   const sessionId = `session_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
 
@@ -61,14 +65,17 @@ export function useWebSocket() {
           } catch (e) {
             console.error('解析结构化回复失败:', e)
           }
-          if (reply.action || reply.speech) {
+          if (typeof reply.reply === 'string' && reply.reply) {
+            const pendingUser = [...messages.value].reverse().find(
+              msg => msg.role === 'user' && !msg.turn_id
+            )
+            if (pendingUser && reply.turn_id) pendingUser.turn_id = reply.turn_id
             messages.value.push({
               id: `reply_${Date.now()}`,
               role: 'assistant',
               type: 'reply',
-              action: reply.action || '',
-              speech: reply.speech || '',
-              content: '',
+              turn_id: reply.turn_id || '',
+              content: reply.reply,
               timestamp: new Date(),
               completed: false
             })
@@ -77,7 +84,7 @@ export function useWebSocket() {
 
         } else if (data.type === 'text' && data.content) {
           const lastMsg = messages.value[messages.value.length - 1]
-          if (lastMsg && lastMsg.role === 'assistant' && lastMsg.type !== 'image' && !lastMsg.completed) {
+          if (lastMsg && lastMsg.role === 'assistant' && lastMsg.type === 'text' && !lastMsg.completed) {
             lastMsg.content += data.content
           } else {
             messages.value.push({
@@ -164,6 +171,21 @@ export function useWebSocket() {
             }))
           }
 
+        } else if (data.type === 'memory_sync_progress') {
+          try {
+            const progress = JSON.parse(data.content || '{}')
+            if (typeof window !== 'undefined') {
+              window.dispatchEvent(new CustomEvent('memory-sync-progress', {
+                detail: {
+                  character: data.character || '',
+                  ...progress
+                }
+              }))
+            }
+          } catch (e) {
+            console.error('解析记忆补录进度失败:', e)
+          }
+
         } else if (data.type === 'done') {
           const lastMsg = [...messages.value].reverse().find(
             msg => msg.role === 'assistant' && msg.type !== 'image_pending'
@@ -181,14 +203,62 @@ export function useWebSocket() {
           try {
             const usage = JSON.parse(data.content)
             if (
-              Number.isFinite(Number(usage.used_tokens)) &&
-              Number.isFinite(Number(usage.max_tokens)) &&
-              Number(usage.max_tokens) > 0
+              Number.isFinite(Number(usage.used_tokens))
             ) {
               contextUsage.value = usage
             }
           } catch (e) {
             console.error('解析上下文占用失败:', e)
+          }
+        } else if (data.type === 'context_progress') {
+          try {
+            const progress = JSON.parse(data.content)
+            if (
+              Number.isInteger(Number(progress.completed_turns)) &&
+              Number.isInteger(Number(progress.trigger_turns)) &&
+              Number(progress.trigger_turns) > 0
+            ) {
+              contextProgress.value = progress
+            }
+          } catch (e) {
+            console.error('解析对话压缩进度失败:', e)
+          }
+        } else if (data.type === 'turn_retracted') {
+          try {
+            const payload = JSON.parse(data.content || '{}')
+            const turnId = String(payload.turn_id || '')
+            const ids = new Set((payload.message_ids || []).map(value => String(value)))
+            const oldUser = [...messages.value].reverse().find(
+              msg => msg.role === 'user' && String(msg.turn_id || '') === turnId
+            )
+            messages.value = messages.value.filter(msg => (
+              !ids.has(String(msg.id || '')) && String(msg.turn_id || '') !== turnId
+            ))
+            if (payload.regenerating && oldUser) {
+              messages.value.push({
+                ...oldUser,
+                id: `regenerating_user_${Date.now()}`,
+                turn_id: '',
+                completed: true,
+              })
+            }
+            latestTurnRevision.value = null
+            turnRevisionToken.value += 1
+          } catch (e) {
+            console.error('解析回合撤销结果失败:', e)
+          }
+        } else if (data.type === 'history_reload') {
+          if (syncedCharacter) loadHistory(syncedCharacter)
+          turnRevisionToken.value += 1
+        } else if (data.type === 'turn_revision_state') {
+          try {
+            const revision = JSON.parse(data.content || 'null')
+            latestTurnRevision.value = revision?.turn_id && revision?.user_message_id
+              ? revision
+              : null
+          } catch (e) {
+            latestTurnRevision.value = null
+            console.error('解析最新回合修订状态失败:', e)
           }
         }
       } catch (error) {
@@ -219,6 +289,10 @@ export function useWebSocket() {
   }
 
   const syncCharacter = (characterId = '') => {
+    syncedCharacter = characterId
+    contextProgress.value = null
+    contextUsage.value = null
+    latestTurnRevision.value = null
     sendMessage({ type: 'sync_character', character_id: characterId })
   }
 
@@ -228,13 +302,15 @@ export function useWebSocket() {
       const r = await fetch(`/api/characters/${character}/chat-history?limit=${limit}`)
       if (!r.ok) return
       const data = await r.json()
+      latestTurnRevision.value = data.latest_revision?.turn_id && data.latest_revision?.user_message_id
+        ? data.latest_revision
+        : null
       messages.value = (data.messages || []).map((msg, index) => ({
         id: msg.id || `${character}_${index}`,
         role: msg.role || 'assistant',
         type: msg.type || 'text',
         content: msg.content || '',
-        action: msg.action || '',
-        speech: msg.speech || '',
+        turn_id: msg.turn_id || '',
         imageUrl: msg.imageUrl || msg.image_url || '',
         timestamp: msg.timestamp ? new Date(msg.timestamp) : new Date(),
         completed: msg.completed !== false
@@ -283,7 +359,8 @@ export function useWebSocket() {
 
   return {
     isConnected, messages, lastMessage,
-    imageStatus, currentImage, statusUpdate, characterState, contextUsage, turnStage,
+    imageStatus, currentImage, statusUpdate, characterState, contextUsage, contextProgress, turnStage,
+    turnRevisionToken, latestTurnRevision,
     sendMessage, refreshMemory, syncCharacter, loadHistory,
     disconnect, reconnect: connect
   }

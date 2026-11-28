@@ -13,8 +13,10 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from backend.config import settings
+from backend.core.background_tasks import bg_tasks
 from backend.core.runtime import AgentRuntime
 from backend.core.state import read_state_snapshot
+from backend.core.turn_revisions import latest_turn_revision_state
 from scripts.runtime_conversation_probe import (
     CHARACTER, CapturingSender, FakeComfy, FakeLLM, setup_temp_app,
 )
@@ -34,8 +36,7 @@ async def main():
             before = read_state_snapshot(CHARACTER)
             llm = FakeLLM([
                 {"tool": "reply_publish", "arguments": {
-                    "action": "她仍坐在床边，指尖轻轻理了理裙摆。",
-                    "speech": "我在听，你继续说。",
+                    "reply": "她仍坐在床边，指尖轻轻理了理裙摆。" + "\n\n" + "我在听，你继续说。",
                     "soul_candidate": None,
                 }},
                 # First World projection is invalid and must be repaired without
@@ -57,6 +58,7 @@ async def main():
             ])
             sender = CapturingSender()
             runtime = AgentRuntime(llm, FakeComfy(), sender)
+            assert latest_turn_revision_state(CHARACTER) is None
             await runtime.handle_message("capability_turn", CHARACTER, "我想继续聊聊")
 
             assert read_state_snapshot(CHARACTER) == before
@@ -67,8 +69,17 @@ async def main():
             assert len(replies) == 1
             assert "我在听，你继续说" in replies[0].content
             assert not any(chunk.type == "image" for chunk in sender.chunks)
+            revision = latest_turn_revision_state(CHARACTER)
+            assert revision is not None
+            revision_chunks = [
+                chunk for chunk in sender.chunks if chunk.type == "turn_revision_state"
+            ]
+            assert len(revision_chunks) == 1
+            assert json.loads(revision_chunks[0].content) == revision
+            await bg_tasks.wait_for_character(CHARACTER)
             print("turn transaction probe: ok")
     finally:
+        await bg_tasks.wait_for_character(CHARACTER)
         settings.base_dir = original_base
 
 

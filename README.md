@@ -16,9 +16,9 @@ Momo ReAct Agent（唯一语义中心与 workflow 控制者）
 历史与记忆后台任务 / 冻结 ImageJob / ComfyUI
 ```
 
-Momo 同时理解角色、用户、剧情、World 和画面意图。供应商返回的完整工具调用消息与 reasoning 会和原生 Tool Observation 一起延续在同一回合，因此聊天与生图处于同一语义空间。普通聊天可以一步结束；状态变化、生图或工具纠错会按需增加步骤。
+Momo 基于角色、用户、剧情、记忆和可选 World，一次发布结构化动作、台词及轻量能力决定。文字立即显示；World 有效时由独立投影器依据固定回复更新状态，图片、Soul 和记忆在提交后异步工作。
 
-World 不理解自然语言，只原子执行显式的服饰和场景操作。`state_snapshot.json` 是版本化事实源，`status.md` 是同步的人类可读投影。Momo 必须取得成功回执后才能把状态变化写成已经发生；未安全结束的回合自动恢复开场快照。
+World reducer 不理解自然语言，只原子执行经过 WorldProjector 投影的服饰和场景操作。`state_snapshot.json` 是版本化事实源，`status.md` 是同步的人类可读投影。剧情状态追踪可以在设置中关闭；关闭后旧 World 保留但不参与对话，重新开启后在下一幕完整重建。
 
 未开场时只向 Momo 注册严格的 `world_initialize`；初始化成功后普通聊天与“下一幕”任务都可使用 `scene_set`，前者随实际剧情实时更新环境，后者额外建立新的分幕。每个工具完整声明合法字段、槽位、类别和数量约束，底层再转换为统一的原子 World 事务。
 
@@ -47,12 +47,14 @@ npm run dev
 
 ## 主要能力
 
-- 多角色独立身份、用户资料、World、记忆、向量和图片。
+- 多角色独立身份、用户资料、可选 World、记忆、向量和图片。
 - 可切换 OpenAI 兼容 LLM 配置。
 - 单一 Momo ReAct Agent 自主控制聊天、状态工具和按需 Skills。
 - 分层服饰 World：`upper/lower/legwear/footwear/accessories`。
 - 冻结快照的 ComfyUI 生图与 WebSocket 完成事件等待。
 - 完整对话窗口、滚动剧情摘要、长期记忆和向量细节召回。
+- 向量记忆可在设置页完整关闭；关闭不影响最近对话、剧情摘要、长期记忆、Soul 或 World，也不会删除已有索引。
+- 剧情状态追踪可在设置页关闭，进入只调用一次 Momo 的纯文本模式；重新开启后由下一幕恢复服饰、场景和自动生图。
 - 初始场景、下一幕、图片历史与原图重绘。
 
 ## 目录结构
@@ -129,7 +131,7 @@ DeepSeek 与 MiniMax 的 `tool_choice`、thinking/reasoning 差异由能力适�
 ```powershell
 py scripts/architecture_smoke.py
 py scripts/world_tool_probe.py
-py scripts/react_agent_loop_probe.py
+py scripts/momo_reply_publish_probe.py
 py scripts/wardrobe_layer_probe.py
 py scripts/turn_transaction_probe.py
 py scripts/runtime_conversation_probe.py

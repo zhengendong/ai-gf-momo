@@ -53,15 +53,14 @@ class WorldProjector:
         self,
         *,
         character: str,
-        action: str,
-        speech: str | None,
+        reply: str,
         interaction_mode: str = "chat",
     ) -> WorldProjectionResult:
         """Project a fixed reply against current World without reloading dialogue context."""
         current = inspect_world(character)
         tool = world_projection_tool_schema(initializing=False, establishment=False)
         payload = {
-            "fixed_reply": {"action": action, "speech": speech},
+            "fixed_reply": reply,
             "current_world": current,
         }
         last_error: Exception | None = None
@@ -109,6 +108,7 @@ class WorldProjector:
         narrative_system_prompt: str,
         narrative_context: str,
         interaction_mode: str,
+        rebuild_from_scratch: bool = False,
     ) -> WorldProjectionResult:
         """Establish an opening/transition World before narrative output."""
         if not (
@@ -118,7 +118,7 @@ class WorldProjector:
             raise WorldProjectionError("World establishment is only valid for scene tasks")
 
         world = inspect_world(character)
-        initializing = not bool(world.get("initialized"))
+        initializing = rebuild_from_scratch or not bool(world.get("initialized"))
         tool = world_projection_tool_schema(initializing=initializing, establishment=True)
         last_error: Exception | None = None
         for attempt in range(2):
@@ -130,7 +130,17 @@ class WorldProjector:
                         f"{self.establishment_prompt()}"
                     ),
                 },
-                {"role": "user", "content": narrative_context},
+                {
+                    "role": "user",
+                    "content": (
+                        f"{narrative_context}\n\n"
+                        f"World 并发版本：{int(world.get('version') or 0)}。"
+                        + (
+                            "旧 World 已失效；本次必须从剧情上下文完整重建五槽服饰与完整场景，不继承旧服饰或场景事实。"
+                            if rebuild_from_scratch else ""
+                        )
+                    ),
+                },
             ]
             if attempt and last_error:
                 messages.append({

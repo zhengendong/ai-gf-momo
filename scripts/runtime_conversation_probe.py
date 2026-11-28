@@ -14,7 +14,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from backend.config import settings
-from backend.agents.image_director import ImageDirectionError
+from backend.agents.image_director import ImageDirectionError, _recent_dialogue
 from backend.core.background_tasks import bg_tasks
 from backend.core.chat_history import read_chat_history
 from backend.core.runtime import AgentRuntime
@@ -28,6 +28,7 @@ class FakeLLM:
     def __init__(self, replies: list[dict]):
         self.replies = list(replies)
         self.calls: list[dict] = []
+        self.chat_calls: list[dict] = []
 
     async def tool_call(self, *, messages: list[dict], tools: list[dict], **kwargs) -> dict:
         self.calls.append({"messages": messages, "tools": tools, "kwargs": kwargs})
@@ -38,7 +39,8 @@ class FakeLLM:
         return native_tool_message(item)
 
     async def chat_prompt(self, system: str, user: str, **kwargs) -> str:
-        raise AssertionError("capability runtime probe did not expect a text completion")
+        self.chat_calls.append({"system": system, "user": user, "kwargs": kwargs})
+        return "较早剧情已整理为连续摘要。"
 
 
 def native_tool_message(action: dict) -> dict:
@@ -102,11 +104,15 @@ def setup_temp_app(root: Path):
         write(root / "config" / name, (ROOT / "config" / name).read_text(encoding="utf-8"))
     write(root / "config" / "settings.json", json.dumps({
         "active_character": CHARACTER,
-        "context": {"max_tokens": 16000, "compress_at": 0.85},
+        "context": {
+            "max_tokens": 16000,
+            "history_turns_before_compression": 2,
+            "history_turns_to_keep": 1,
+        },
         "memory": {
             "long_term_turns_per_refresh": 0,
             "soul_turns_per_refresh": 0,
-            "vector_recall_enabled": False,
+            "vector_memory_enabled": False,
         },
         "image_generation": {"enabled": True},
     }, ensure_ascii=False, indent=2))
@@ -149,10 +155,57 @@ async def main():
         with tempfile.TemporaryDirectory(prefix="ai_gf_capability_runtime_") as tmp:
             root = Path(tmp)
             setup_temp_app(root)
+            history_path = root / "characters" / CHARACTER / "memory" / "chat_history.json"
+            history_messages = []
+            for index in range(6):
+                history_messages.extend((
+                    {
+                        "role": "user", "type": "text", "completed": True,
+                        "content": f"用户动作 {index}",
+                    },
+                    {
+                        "role": "assistant", "type": "reply", "completed": True,
+                        "action": f"角色动作 {index}", "speech": f"台词 {index}",
+                        "content": f"[动作] 角色动作 {index}\n[台词] 台词 {index}",
+                    },
+                ))
+            write(history_path, json.dumps({"messages": history_messages}, ensure_ascii=False))
+            recent_dialogue = _recent_dialogue(CHARACTER, max_rounds=5)
+            assert len(recent_dialogue) == 5
+            assert recent_dialogue[0]["user"] == "用户动作 1"
+            assert recent_dialogue[-1]["assistant"] == "角色动作 5\n\n台词 5"
+
+            # Stored history that is already beyond the configured threshold
+            # is compressed as a blocking maintenance task on connect/sync.
+            maintenance_llm = FakeLLM([])
+            maintenance_sender = CapturingSender()
+            maintenance_runtime = AgentRuntime(maintenance_llm, FakeComfy(), maintenance_sender)
+            await maintenance_runtime.maintain_overdue_context(
+                "probe_maintenance_session",
+                CHARACTER,
+            )
+            maintenance_phases = [
+                json.loads(chunk.content or "{}").get("phase")
+                for chunk in maintenance_sender.chunks
+                if chunk.type == "turn_stage"
+            ]
+            assert maintenance_phases == ["context_compression", "state_ready"]
+            maintenance_progress = json.loads(next(
+                chunk.content for chunk in maintenance_sender.chunks
+                if chunk.type == "context_progress"
+            ))
+            assert maintenance_progress["completed_turns"] == 1
+            assert len(maintenance_llm.chat_calls) == 1
+
+            write(history_path, json.dumps({"messages": []}))
+            for stale_projection in (
+                root / "characters" / CHARACTER / "memory" / "memory_runtime.json",
+                root / "characters" / CHARACTER / "memory" / "conversation_summary.md",
+            ):
+                stale_projection.unlink(missing_ok=True)
             llm = FakeLLM([
                 {"tool": "reply_publish", "arguments": {
-                    "action": "她把黑色小皮鞋脱到床边，穿着白色长袜坐下。",
-                    "speech": "现在可以看了吗？你刚才不是一直催我嘛，我已经照你说的坐好了，不过你得先答应我，不许故意笑话我，也不许拿这件事一直逗我。",
+                    "reply": "她把黑色小皮鞋脱到床边，穿着白色长袜坐下。" + "\n\n" + "现在可以看了吗？你刚才不是一直催我嘛，我已经照你说的坐好了，不过你得先答应我，不许故意笑话我，也不许拿这件事一直逗我。",
                     "soul_candidate": None,
                     "image_intent": True,
                 }},
@@ -194,6 +247,7 @@ async def main():
             )
             assert state_ready_index < directing_index
             assert len(llm.calls) == 3
+            assert not llm.chat_calls
             assert [call["returned_tool"] for call in llm.calls] == [
                 "reply_publish", "world_project", "image_direct",
             ]
@@ -201,11 +255,14 @@ async def main():
             world_request = json.dumps(llm.calls[1]["messages"], ensure_ascii=False)
             director_request = json.dumps(llm.calls[2]["messages"], ensure_ascii=False)
             assert "动态长期记忆探针" in first_request
-            assert "角色已经答应，并在 action 中实际展示" in first_request
+            assert "角色已经答应，并在回复正文中实际展示" in first_request
             assert "如何导演这一帧" not in first_request
             assert "动态长期记忆探针" not in world_request
             assert "fixed_reply" in world_request
             assert "动态长期记忆探针" not in director_request
+            assert "recent_dialogue" in director_request
+            assert "把鞋脱了坐下给我看看" in director_request
+            assert "她把黑色小皮鞋脱到床边" in director_request
             assert "protected_visual_anchor" in director_request
             assert "如何导演这一帧" in director_request
             assert llm.calls[2]["kwargs"].get("max_tokens") == 2048
@@ -216,8 +273,12 @@ async def main():
             assert "warm lighting" in comfy.prompts[-1]
             history = read_chat_history(CHARACTER)
             assistant = next(item for item in history if item.get("role") == "assistant" and item.get("type") == "reply")
-            assert assistant["action"].startswith("她把黑色小皮鞋脱到床边")
-            assert assistant["speech"].startswith("现在可以看了吗？")
+            assert assistant["content"].startswith("她把黑色小皮鞋脱到床边")
+            assert "\n\n现在可以看了吗？" in assistant["content"]
+            published = next(chunk for chunk in sender.chunks if chunk.type == "reply")
+            assert json.loads(published.content)["reply"] == assistant["content"]
+            assert json.loads(llm.calls[1]["messages"][-1]["content"])["fixed_reply"] == assistant["content"]
+            assert json.loads(llm.calls[2]["messages"][-1]["content"])["fixed_reply"] == assistant["content"]
             assert any(chunk.type == "image" for chunk in sender.chunks)
 
             # An ordinary reply can establish a genuinely new scene outside
@@ -226,8 +287,7 @@ async def main():
             # boolean decision was conservative.
             scene_llm = FakeLLM([
                 {"tool": "reply_publish", "arguments": {
-                    "action": "她推开阳台门走到栏杆边，停在城市灯火前。",
-                    "speech": "出来吹吹风吧，今晚外面很安静。",
+                    "reply": "她推开阳台门走到栏杆边，停在城市灯火前。" + "\n\n" + "出来吹吹风吧，今晚外面很安静。",
                     "soul_candidate": None,
                     "image_intent": False,
                 }},
@@ -254,6 +314,28 @@ async def main():
             assert [call["returned_tool"] for call in scene_llm.calls] == [
                 "reply_publish", "world_project", "image_direct",
             ]
+            compression_stage_index = next(
+                index for index, chunk in enumerate(scene_sender.chunks)
+                if chunk.type == "turn_stage"
+                and json.loads(chunk.content or "{}").get("phase") == "context_compression"
+            )
+            compressed_ready_index = next(
+                index for index, chunk in enumerate(scene_sender.chunks)
+                if chunk.type == "turn_stage"
+                and json.loads(chunk.content or "{}").get("phase") == "state_ready"
+            )
+            assert compression_stage_index < compressed_ready_index
+            assert len(scene_llm.chat_calls) == 1
+            final_progress = json.loads(next(
+                chunk.content for chunk in reversed(scene_sender.chunks)
+                if chunk.type == "context_progress"
+            ))
+            assert final_progress == {
+                "completed_turns": 1,
+                "trigger_turns": 2,
+                "keep_turns": 1,
+                "remaining_turns": 1,
+            }
             assert any(chunk.type == "image" for chunk in scene_sender.chunks)
 
             failure_sender = CapturingSender()

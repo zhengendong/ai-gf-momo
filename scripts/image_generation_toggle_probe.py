@@ -7,6 +7,7 @@ import json
 import sys
 import tempfile
 from pathlib import Path
+from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
@@ -15,13 +16,15 @@ if str(ROOT) not in sys.path:
 from backend.config import settings
 from backend.api.routes import SettingsUpdate, get_settings, update_settings
 from backend.core.background_tasks import bg_tasks
+from backend.core.capability_runtime import CapabilityRuntime
 from backend.core.runtime import AgentRuntime
 from backend.core.state import read_state_snapshot
+from backend.models.schemas import AgentOutput
 from backend.services.generation_settings import (
     image_generation_enabled,
     normalize_image_generation_settings,
 )
-from backend.tools.agent_tools import agent_tool_schemas
+from backend.tools.agent_tools import momo_reply_tool_schemas
 from scripts.runtime_conversation_probe import (
     CHARACTER,
     CapturingSender,
@@ -50,9 +53,39 @@ async def main() -> None:
             assert raw["image_generation"] == {"enabled": False}
             assert image_generation_enabled() is False
 
+            class SceneChangingProjector:
+                async def project_and_commit(self, **_kwargs):
+                    return SimpleNamespace(
+                        state_snapshot={"version": 1},
+                        changed=True,
+                        scene_changed=True,
+                    )
+
+            scene_reply = AgentOutput(
+                reply="她已经来到新的阳台。" + "\n\n" + "我们换个地方说话。",
+                soul_candidate=None,
+                image_intent=False,
+            )
+            capability_runtime = CapabilityRuntime(SceneChangingProjector())
+            disabled_scene = await capability_runtime.commit_reply(
+                character=CHARACTER,
+                interaction_mode="chat",
+                reply=scene_reply,
+                image_enabled=False,
+            )
+            assert disabled_scene.scene_changed is True
+            assert disabled_scene.image_requested is False
+            enabled_scene = await capability_runtime.commit_reply(
+                character=CHARACTER,
+                interaction_mode="chat",
+                reply=scene_reply,
+                image_enabled=True,
+            )
+            assert enabled_scene.image_requested is True
+
             disabled_tools = {
                 item["function"]["name"]
-                for item in agent_tool_schemas()
+                for item in momo_reply_tool_schemas()
             }
             assert "skill_load" not in disabled_tools
             assert "image_create" not in disabled_tools
@@ -60,8 +93,7 @@ async def main() -> None:
 
             llm = FakeLLM([
                 {"tool": "reply_publish", "arguments": {
-                    "action": "她把白色长袜褪下放到床边，赤脚踩在地板上。",
-                    "speech": "已经脱好了。",
+                    "reply": "她把白色长袜褪下放到床边，赤脚踩在地板上。" + "\n\n" + "已经脱好了。",
                     "soul_candidate": None,
                 }},
                 {"tool": "world_project", "arguments": {
@@ -97,6 +129,16 @@ async def main() -> None:
             )
             assert not any(chunk.type == "image" for chunk in sender.chunks)
             assert any(chunk.type == "reply" for chunk in sender.chunks)
+
+            turn_error_sender = CapturingSender()
+            turn_error_runtime = AgentRuntime(FakeLLM([]), FakeComfy(), turn_error_sender)
+            await turn_error_runtime._send_turn_error(
+                "turn_error_probe",
+                CHARACTER,
+                "模型回复格式异常，请重新发送。",
+            )
+            assert any(chunk.type == "done" for chunk in turn_error_sender.chunks)
+            assert not any(chunk.type == "image_status" for chunk in turn_error_sender.chunks)
             print("image_generation_toggle_probe: OK")
     finally:
         settings.base_dir = original_base

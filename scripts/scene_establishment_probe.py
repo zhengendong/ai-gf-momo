@@ -45,8 +45,7 @@ def world_call(*, expected_version: int, initializing: bool, location: str) -> d
 
 def reply_call(action: str, reason: str) -> dict:
     return {"tool": "reply_publish", "arguments": {
-        "action": action,
-        "speech": "你来了，坐这里吧。",
+        "reply": action + "\n\n" + "你来了，坐这里吧。",
         "soul_candidate": None,
         "image_intent": True,
     }}

@@ -1,16 +1,20 @@
 <template>
   <div class="chat-area">
     <div class="chat-header">
-      <span class="name">{{ characterAvatar }} {{ characterName }}</span>
+      <div class="header-identity">
+        <span class="name">{{ characterAvatar }} {{ characterName }}</span>
+        <span class="world-badge">{{ worldTrackingLabel }}</span>
+      </div>
       <div class="header-actions">
         <button
           class="image-generation-btn"
-          :class="{ enabled: imageGenerationEnabled }"
-          :disabled="imageGenerationSaving"
+          :class="{ enabled: imageGenerationLoaded && imageGenerationEnabled }"
+          :disabled="imageGenerationSaving || !imageGenerationLoaded"
+          :aria-pressed="imageGenerationLoaded ? imageGenerationEnabled : undefined"
           @click="emit('toggle-image-generation', !imageGenerationEnabled)"
-          :title="imageGenerationEnabled ? '关闭后从下一回合开始仅进行文字互动' : '开启后从下一回合恢复自动生图'"
+          :title="imageGenerationButtonTitle"
         >
-          {{ imageGenerationSaving ? '保存中…' : (imageGenerationEnabled ? '生图：开' : '生图：关') }}
+          {{ imageGenerationButtonText }}
         </button>
         <button class="image-visibility-btn" @click="imagesVisible = !imagesVisible">
           {{ imagesVisible ? '隐藏图片' : '显示图片' }}
@@ -30,9 +34,32 @@
           <span>{{ msg.content || '新场景' }}</span>
         </div>
         <template v-else>
-          <div v-if="msg.type === 'reply'" class="reply-turn">
-            <div v-if="msg.action" class="action-text">{{ msg.action }}</div>
-            <div v-if="msg.speech" class="speech-bubble">{{ msg.speech }}</div>
+          <div
+            v-if="msg.content && msg.id === latestRevisableUserMessageId"
+            class="user-turn-shell"
+          >
+            <div class="turn-menu-wrap">
+              <button
+                class="turn-menu-trigger"
+                type="button"
+                title="回复操作"
+                aria-label="回复操作"
+                aria-haspopup="menu"
+                :aria-expanded="openTurnMenu === msg.id"
+                :disabled="isLoading || !isConnected"
+                @click.stop="toggleTurnMenu(msg.id)"
+              >⋯</button>
+              <div
+                v-if="openTurnMenu === msg.id"
+                class="turn-menu"
+                role="menu"
+                @click.stop
+              >
+                <button type="button" role="menuitem" @click="regenerateTurn">重新生成回复</button>
+                <button type="button" role="menuitem" class="danger" @click="requestDeleteTurn(msg.id)">删除本轮</button>
+              </div>
+            </div>
+            <div class="bubble">{{ msg.content }}</div>
           </div>
           <div v-else-if="isImage(msg)" class="image-bubble">
             <template v-if="imagesVisible">
@@ -80,10 +107,23 @@
       <button @click="onSend" :disabled="!inputText.trim() || !isConnected || isLoading" class="send-btn">{{ characterAvatar || '💕' }}</button>
     </div>
   </div>
+
+  <div v-if="confirmingDelete" class="turn-confirm-mask" @click.self="cancelDeleteTurn">
+    <div class="turn-confirm-card" role="dialog" aria-modal="true" aria-labelledby="turn-delete-title">
+      <h3 id="turn-delete-title">删除最新一轮对话？</h3>
+      <p>这会删除本轮双方消息，并同步恢复到发送本轮消息之前的剧情状态与记忆。</p>
+      <div class="turn-confirm-actions">
+        <button type="button" class="danger" :disabled="isLoading" @click="confirmDeleteTurn">
+          {{ isLoading ? '处理中…' : '删除本轮' }}
+        </button>
+        <button type="button" :disabled="isLoading" @click="cancelDeleteTurn">取消</button>
+      </div>
+    </div>
+  </div>
 </template>
 
 <script setup>
-import { ref, computed, nextTick, watch } from 'vue'
+import { ref, computed, nextTick, onMounted, onUnmounted, watch } from 'vue'
 
 const props = defineProps({
   messages: Array,
@@ -96,20 +136,106 @@ const props = defineProps({
   regenerationError: { type: Object, default: null },
   imageGenerationEnabled: { type: Boolean, default: true },
   imageGenerationSaving: { type: Boolean, default: false },
+  imageGenerationLoaded: { type: Boolean, default: false },
+  imageGenerationError: { type: String, default: '' },
+  worldTrackingStatus: { type: String, default: 'uninitialized' },
+  latestTurnRevision: { type: Object, default: null },
 })
-const emit = defineEmits(['send', 'regenerate', 'toggle-image-generation'])
+const emit = defineEmits([
+  'send', 'regenerate', 'toggle-image-generation', 'regenerate-turn', 'delete-turn',
+])
 
 const inputText = ref('')
 const msgList = ref(null)
 const inputRef = ref(null)
 const imagesVisible = ref(true)
+const openTurnMenu = ref('')
+const confirmingDelete = ref('')
+const latestRevisableUserMessageId = computed(() => {
+  const messages = props.messages || []
+  const persistedId = String(props.latestTurnRevision?.user_message_id || '')
+  const turnId = String(props.latestTurnRevision?.turn_id || '')
+  if (!persistedId || !turnId) return ''
+  const persistedMessage = messages.find(message => (
+    String(message?.id || '') === persistedId && message?.role === 'user'
+  ))
+  if (persistedMessage) return String(persistedMessage.id)
+  for (let index = messages.length - 1; index >= 0; index -= 1) {
+    if (
+      messages[index]?.role === 'user'
+      && String(messages[index]?.turn_id || '') === turnId
+    ) {
+      return String(messages[index].id || '')
+    }
+  }
+  return ''
+})
+
+const toggleTurnMenu = (messageId) => {
+  if (props.isLoading || !props.isConnected) return
+  openTurnMenu.value = openTurnMenu.value === messageId ? '' : messageId
+}
+
+const regenerateTurn = () => {
+  openTurnMenu.value = ''
+  emit('regenerate-turn')
+}
+
+const requestDeleteTurn = (messageId) => {
+  openTurnMenu.value = ''
+  confirmingDelete.value = messageId
+}
+
+const cancelDeleteTurn = () => {
+  if (props.isLoading) return
+  confirmingDelete.value = ''
+}
+
+const confirmDeleteTurn = () => {
+  confirmingDelete.value = ''
+  emit('delete-turn')
+}
+
+const closeTurnMenu = () => {
+  openTurnMenu.value = ''
+}
+
+const onWindowKeydown = (event) => {
+  if (event.key !== 'Escape' || props.isLoading) return
+  openTurnMenu.value = ''
+  confirmingDelete.value = ''
+}
 
 const placeholder = computed(() => {
   if (!props.isConnected) return '连接已断开，正在等待重连…'
-  if (props.isLoading) return '可继续输入，剧情状态同步后即可发送…'
+  if (props.isLoading) return '可继续输入，本轮处理完成后即可发送…'
   return `跟${props.characterName}说点什么吧～`
 })
 const loadingText = computed(() => props.statusUpdate || '正在连接模型并准备回复...')
+const worldTrackingLabel = computed(() => ({
+  active: '剧情状态：运行中',
+  paused: '剧情状态：已关闭',
+  awaiting_rebuild: '剧情状态：待重建',
+  uninitialized: '剧情状态：未构建',
+}[props.worldTrackingStatus] || '剧情状态：读取中'))
+const imageGenerationButtonText = computed(() => {
+  if (props.imageGenerationSaving) return '自动生图：保存中…'
+  if (props.imageGenerationError) return '自动生图：读取失败'
+  if (!props.imageGenerationLoaded) return '自动生图：读取中…'
+  if (!props.imageGenerationEnabled) return '自动生图：关'
+  if (props.worldTrackingStatus === 'paused') return '自动生图：开（暂停）'
+  if (props.worldTrackingStatus === 'awaiting_rebuild') return '自动生图：开（待重建）'
+  return '自动生图：开'
+})
+const imageGenerationButtonTitle = computed(() => {
+  if (props.imageGenerationError) return props.imageGenerationError
+  if (!props.imageGenerationLoaded) return '正在读取服务端自动生图设置'
+  if (props.worldTrackingStatus === 'paused') return '可切换自动生图开关。开启剧情状态追踪并进入下一幕后，开启的自动生图才会生效。'
+  if (props.worldTrackingStatus === 'awaiting_rebuild') return '可切换自动生图开关。进入下一幕重建剧情状态后，开启的自动生图才会生效。'
+  return props.imageGenerationEnabled
+    ? '关闭后从下一回合停止自动生图；不影响 World 和已有图片的手动重新生成'
+    : '开启后从下一回合恢复自动生图'
+})
 
 const onSend = () => {
   const text = inputText.value.trim()
@@ -130,6 +256,21 @@ watch(() => [props.messages.length, props.isLoading, props.statusUpdate], async 
   await nextTick()
   if (msgList.value) msgList.value.scrollTop = msgList.value.scrollHeight
 }, { deep: true })
+
+watch(latestRevisableUserMessageId, () => {
+  openTurnMenu.value = ''
+  confirmingDelete.value = ''
+})
+
+onMounted(() => {
+  document.addEventListener('click', closeTurnMenu)
+  window.addEventListener('keydown', onWindowKeydown)
+})
+
+onUnmounted(() => {
+  document.removeEventListener('click', closeTurnMenu)
+  window.removeEventListener('keydown', onWindowKeydown)
+})
 </script>
 
 <style scoped>
@@ -144,6 +285,12 @@ watch(() => [props.messages.length, props.isLoading, props.statusUpdate], async 
   box-shadow: 0 2px 8px rgba(99,102,241,0.2);
 }
 .name { font-size: 16px; font-weight: 600; }
+.header-identity { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.world-badge {
+  padding: 3px 7px; border: 1px solid rgba(255,255,255,.28); border-radius: 999px;
+  background: rgba(255,255,255,.12); color: rgba(255,255,255,.9); font-size: 10px;
+  white-space: nowrap;
+}
 .header-actions { display: flex; align-items: center; gap: 10px; }
 .image-visibility-btn {
   border: 1px solid rgba(255,255,255,.42); border-radius: 6px;
@@ -158,7 +305,7 @@ watch(() => [props.messages.length, props.isLoading, props.statusUpdate], async 
 }
 .image-generation-btn.enabled { background: rgba(34,197,94,.26); }
 .image-generation-btn:hover:not(:disabled) { background: rgba(255,255,255,.25); }
-.image-generation-btn:disabled { cursor: wait; opacity: .65; }
+.image-generation-btn:disabled { cursor: not-allowed; opacity: .65; }
 .status { font-size: 12px; opacity: 0.8; }
 .status.online { color: #4ade80; }
 .messages { flex: 1; overflow-y: auto; padding: 16px; }
@@ -168,21 +315,54 @@ watch(() => [props.messages.length, props.isLoading, props.statusUpdate], async 
 .msg.user { align-items: flex-end; }
 .msg.assistant { align-items: flex-start; }
 .msg.system { align-items: stretch; }
-.reply-turn {
-  display: flex; flex-direction: column; align-items: flex-start;
-  max-width: 78%; gap: 7px;
+.user-turn-shell { position: relative; max-width: 75%; }
+.user-turn-shell .bubble { max-width: 100%; }
+.turn-menu-wrap {
+  position: absolute; right: calc(100% + 5px); bottom: 2px;
+  z-index: 20; flex-shrink: 0;
 }
-.action-text {
-  color: #8d8798; font-size: 12px; line-height: 1.6;
-  padding: 1px 4px 1px 9px; border-left: 2px solid #d9d3e3;
-  white-space: pre-wrap; word-break: break-word;
+.turn-menu-trigger {
+  width: 28px; height: 28px; border: 0; border-radius: 7px;
+  background: transparent; color: #aaa3b6; cursor: pointer;
+  font-size: 20px; line-height: 1; opacity: .58;
+  transition: opacity var(--transition-fast), background var(--transition-fast), color var(--transition-fast);
 }
-.speech-bubble {
-  max-width: 100%; padding: 10px 14px; border-radius: 18px;
-  border-bottom-left-radius: 4px; background: #fff; color: #4a4a4a;
-  font-size: 14px; line-height: 1.5; word-break: break-word;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+.user-turn-shell:hover .turn-menu-trigger,
+.turn-menu-trigger:focus-visible,
+.turn-menu-trigger[aria-expanded='true'] { opacity: 1; }
+.turn-menu-trigger:hover:not(:disabled),
+.turn-menu-trigger[aria-expanded='true'] { background: #ebe7f2; color: #665c7c; }
+.turn-menu-trigger:disabled { cursor: not-allowed; opacity: .35; }
+.turn-menu {
+  position: absolute; right: 0; bottom: 34px; z-index: 30;
+  min-width: 124px; padding: 6px; border: 1px solid var(--border-light);
+  border-radius: 8px; background: #fff; box-shadow: 0 10px 28px rgba(0,0,0,.14);
 }
+.turn-menu button {
+  width: 100%; padding: 8px 10px; border: 0; border-radius: 6px;
+  background: transparent; color: var(--text-dark); cursor: pointer;
+  font: inherit; font-size: 12px; text-align: left; white-space: nowrap;
+}
+.turn-menu button:hover { background: var(--bg-lighter); }
+.turn-menu button.danger { color: #b91c1c; }
+.turn-confirm-mask {
+  position: fixed; inset: 0; z-index: 100; display: flex;
+  align-items: center; justify-content: center; padding: 20px;
+  background: rgba(0,0,0,.42);
+}
+.turn-confirm-card {
+  width: min(360px, 100%); padding: 20px; border-radius: 10px;
+  background: #fff; box-shadow: 0 12px 36px rgba(0,0,0,.16);
+}
+.turn-confirm-card h3 { margin: 0 0 10px; color: #991b1b; font-size: 17px; }
+.turn-confirm-card p { margin: 0 0 14px; color: var(--text-dark); font-size: 13px; line-height: 1.6; }
+.turn-confirm-actions { display: flex; gap: 8px; }
+.turn-confirm-actions button {
+  padding: 7px 10px; border: 1px solid var(--border-light); border-radius: 6px;
+  background: var(--bg-lighter); color: var(--text-dark); cursor: pointer; font: inherit; font-size: 12px;
+}
+.turn-confirm-actions button.danger { border-color: #dc2626; background: #dc2626; color: #fff; }
+.turn-confirm-actions button:disabled { cursor: not-allowed; opacity: .58; }
 .scene-divider {
   width: 100%; display: flex; align-items: center; gap: 10px;
   color: #9a93ad; font-size: 11px; letter-spacing: .5px;

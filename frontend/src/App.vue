@@ -9,6 +9,7 @@
       :characters="characters"
       :active-char-id="activeCharId"
       :context-usage="contextUsage"
+      :context-progress="contextProgress"
       @refresh-memory="onRefreshMemory"
       @switch-character="switchCharacter"
     />
@@ -25,16 +26,26 @@
         :regeneration-error="regenerationError"
         :image-generation-enabled="imageGenerationEnabled"
         :image-generation-saving="imageGenerationSaving"
+        :image-generation-loaded="imageGenerationLoaded"
+        :image-generation-error="imageGenerationError"
+        :world-tracking-status="characterState?.world_tracking?.status"
+        :latest-turn-revision="latestTurnRevision"
         @send="onSendMessage"
         @regenerate="onRegenerateImage"
+        @regenerate-turn="onRegenerateTurn"
+        @delete-turn="onDeleteTurn"
         @toggle-image-generation="onToggleImageGeneration"
       />
       <div class="right-side">
-        <StatePanel :character-state="characterState" />
+        <StatePanel
+          v-if="characterState?.world_tracking?.effective"
+          :character-state="characterState"
+        />
         <SceneTransitionPanel
           :disabled="!isConnected || isLoading"
           :character-id="activeCharId"
-          :initialized="characterState?.initialized"
+          :story-started="characterState?.story_started"
+          :world-tracking-status="characterState?.world_tracking?.status"
           @transition="onSceneTransition"
           @initialize="onInitialScene"
           @saved="onInitialSceneSaved"
@@ -47,7 +58,21 @@
         />
       </div>
     </div>
-    <SettingsPanel />
+    <SettingsPanel
+      :image-generation-enabled="imageGenerationEnabled"
+      :image-generation-saving="imageGenerationSaving"
+      :image-generation-loaded="imageGenerationLoaded"
+      :image-generation-error="imageGenerationError"
+      :world-tracking-enabled="worldTrackingEnabled"
+      :world-tracking-saving="worldTrackingSaving"
+      :world-tracking-loaded="worldTrackingLoaded"
+      :world-tracking-error="worldTrackingError"
+      :world-tracking-status="characterState?.world_tracking?.status"
+      @toggle-image-generation="onToggleImageGeneration"
+      @image-generation-loaded="onImageGenerationLoaded"
+      @toggle-world-tracking="onToggleWorldTracking"
+      @world-tracking-loaded="onWorldTrackingLoaded"
+    />
   </div>
 </template>
 
@@ -65,7 +90,8 @@ import SceneTransitionPanel from './components/SceneTransitionPanel.vue'
 
 const {
   isConnected, messages, lastMessage,
-  imageStatus, statusUpdate, characterState, contextUsage, turnStage,
+  imageStatus, statusUpdate, characterState, contextUsage, contextProgress, turnStage,
+  turnRevisionToken, latestTurnRevision,
   sendMessage, refreshMemory, syncCharacter, loadHistory,
 } = useWebSocket()
 
@@ -77,12 +103,10 @@ onMounted(async () => {
   syncCharacter(activeCharId.value)
   await loadImageGenerationSetting()
   window.addEventListener('character-records-cleared', onCharacterRecordsCleared)
-  window.addEventListener('image-generation-setting-changed', onImageGenerationSettingChanged)
 })
 
 onUnmounted(() => {
   window.removeEventListener('character-records-cleared', onCharacterRecordsCleared)
-  window.removeEventListener('image-generation-setting-changed', onImageGenerationSettingChanged)
 })
 
 watch(() => profile.name, (name) => {
@@ -98,26 +122,84 @@ const isLoading = ref(false)
 const regeneratingImageUrl = ref('')
 const regenerationError = ref(null)
 const imageHistoryRefreshToken = ref(0)
-const imageGenerationEnabled = ref(true)
+const imageGenerationEnabled = ref(false)
 const imageGenerationSaving = ref(false)
+const imageGenerationLoaded = ref(false)
+const imageGenerationError = ref('')
+const worldTrackingEnabled = ref(true)
+const worldTrackingSaving = ref(false)
+const worldTrackingLoaded = ref(false)
+const worldTrackingError = ref('')
 
 async function loadImageGenerationSetting() {
+  imageGenerationLoaded.value = false
+  imageGenerationError.value = ''
+  const controller = new AbortController()
+  const timeout = window.setTimeout(() => controller.abort(), 10000)
   try {
-    const response = await fetch('/api/settings')
+    const response = await fetch('/api/settings', { signal: controller.signal })
     if (!response.ok) throw new Error('settings unavailable')
     const data = await response.json()
-    imageGenerationEnabled.value = Boolean(data.image_generation?.enabled ?? true)
+    if (typeof data.image_generation?.enabled !== 'boolean') {
+      throw new Error('invalid image generation setting')
+    }
+    onImageGenerationLoaded(data.image_generation.enabled)
+    if (typeof data.world_tracking?.enabled !== 'boolean') {
+      throw new Error('invalid World tracking setting')
+    }
+    onWorldTrackingLoaded(data.world_tracking.enabled)
   } catch (error) {
-    statusUpdate.value = '无法读取生图设置，暂按开启处理。'
+    imageGenerationError.value = error?.name === 'AbortError'
+      ? '读取自动生图设置超时；打开设置窗口可重新读取。'
+      : '无法读取自动生图设置；打开设置窗口可重新读取。'
+    statusUpdate.value = imageGenerationError.value
+    worldTrackingError.value = '无法读取剧情状态追踪设置；打开设置窗口可重新读取。'
+  } finally {
+    window.clearTimeout(timeout)
   }
 }
 
-function onImageGenerationSettingChanged(event) {
-  imageGenerationEnabled.value = Boolean(event.detail?.enabled ?? true)
+function onWorldTrackingLoaded(enabled) {
+  if (typeof enabled !== 'boolean') return
+  worldTrackingEnabled.value = enabled
+  worldTrackingLoaded.value = true
+  worldTrackingError.value = ''
+}
+
+async function onToggleWorldTracking(enabled) {
+  if (worldTrackingSaving.value || !worldTrackingLoaded.value) return
+  worldTrackingSaving.value = true
+  try {
+    const response = await fetch('/api/settings', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ world_tracking: { enabled: Boolean(enabled) } }),
+    })
+    const data = await response.json().catch(() => ({}))
+    if (!response.ok || typeof data.world_tracking?.enabled !== 'boolean') {
+      throw new Error(data.detail || '保存失败')
+    }
+    onWorldTrackingLoaded(data.world_tracking.enabled)
+    statusUpdate.value = data.world_tracking.enabled
+      ? '剧情状态追踪已开启；当前角色将在进入下一幕后恢复状态与自动生图。'
+      : '剧情状态追踪已关闭；从下一回合起进入纯文本模式。'
+    syncCharacter(activeCharId.value)
+  } catch (error) {
+    statusUpdate.value = `保存剧情状态追踪失败：${error.message || '请稍后重试'}`
+  } finally {
+    worldTrackingSaving.value = false
+  }
+}
+
+function onImageGenerationLoaded(enabled) {
+  if (typeof enabled !== 'boolean') return
+  imageGenerationEnabled.value = enabled
+  imageGenerationLoaded.value = true
+  imageGenerationError.value = ''
 }
 
 async function onToggleImageGeneration(enabled) {
-  if (imageGenerationSaving.value) return
+  if (imageGenerationSaving.value || !imageGenerationLoaded.value) return
   imageGenerationSaving.value = true
   try {
     const response = await fetch('/api/settings', {
@@ -130,12 +212,16 @@ async function onToggleImageGeneration(enabled) {
       throw new Error(data.detail || '保存失败')
     }
     imageGenerationEnabled.value = data.image_generation.enabled
-    window.dispatchEvent(new CustomEvent('image-generation-setting-changed', {
-      detail: { enabled: data.image_generation.enabled },
-    }))
+    const worldStatus = characterState.value?.world_tracking?.status
+    let enabledMessage = '自动生图已开启，将从下一回合生效。'
+    if (worldStatus === 'paused') {
+      enabledMessage = '自动生图已开启。请先开启剧情状态追踪，再进入下一幕。'
+    } else if (worldStatus === 'awaiting_rebuild') {
+      enabledMessage = '自动生图已开启，将在进入下一幕并重建剧情状态后生效。'
+    }
     statusUpdate.value = data.image_generation.enabled
-      ? '自动生图已开启，将从下一回合生效。'
-      : '自动生图已关闭，将从下一回合进入仅对话模式。'
+      ? enabledMessage
+      : '自动生图已关闭，从下一回合起停止自动生成图片。'
   } catch (error) {
     statusUpdate.value = `保存生图设置失败：${error.message || '请稍后重试'}`
   } finally {
@@ -148,9 +234,15 @@ watch(lastMessage, (msg) => {
 })
 
 watch(turnStage, (stage) => {
-  if (stage?.phase === 'state_ready' && stage?.blocking === false) {
+  if (stage?.blocking === true) {
+    isLoading.value = true
+  } else if (stage?.phase === 'state_ready' && stage?.blocking === false) {
     isLoading.value = false
   }
+})
+
+watch(turnRevisionToken, () => {
+  imageHistoryRefreshToken.value += 1
 })
 
 watch(messages, () => {
@@ -168,9 +260,29 @@ const onSendMessage = (text) => {
     role: 'user',
     content: text,
     timestamp: new Date(),
-    pendingInitial: characterState.value?.initialized === false,
+    pendingInitial: characterState.value?.story_started === false,
   })
   sendMessage({ type: 'text', character_id: characterId, content: text })
+}
+
+const onRegenerateTurn = () => {
+  if (!isConnected.value || isLoading.value) return
+  isLoading.value = true
+  statusUpdate.value = '正在撤销最新回复并重新生成...'
+  sendMessage({
+    type: 'regenerate_latest_turn',
+    character_id: activeCharId.value,
+  })
+}
+
+const onDeleteTurn = () => {
+  if (!isConnected.value || isLoading.value) return
+  isLoading.value = true
+  statusUpdate.value = '正在删除最新一轮并恢复剧情状态...'
+  sendMessage({
+    type: 'delete_latest_turn',
+    character_id: activeCharId.value,
+  })
 }
 
 const onInitialScene = () => {

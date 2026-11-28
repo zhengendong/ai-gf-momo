@@ -56,6 +56,7 @@ class ImagePipeline:
                         "imageUrl": url,
                         "content": "",
                         "completed": True,
+                        "turn_id": job.turn_id,
                     },
                 )
             except Exception as exc:
@@ -69,6 +70,7 @@ class ImagePipeline:
                 image_path,
                 metadata={
                     "job_id": job.job_id,
+                    "turn_id": job.turn_id,
                     "state_version": job.state_snapshot.get("version"),
                     "render_intent": job.render_intent,
                     "shot": job.shot,

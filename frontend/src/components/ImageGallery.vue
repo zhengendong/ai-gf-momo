@@ -16,18 +16,41 @@
             <button class="close-btn" @click="closeGallery" title="关闭">×</button>
           </header>
 
-          <div v-if="loading" class="gallery-empty">加载中...</div>
-          <div v-else-if="images.length === 0" class="gallery-empty">还没有历史照片</div>
-          <div v-else class="gallery-grid">
-            <button
-              v-for="(img, index) in images"
-              :key="img.image_url || index"
-              class="gallery-item"
-              @click="selected = img"
-            >
-              <img :src="img.image_url" :alt="`${characterName} 的历史照片 ${index + 1}`" />
-            </button>
+          <div class="gallery-content">
+            <div v-if="loading" class="gallery-empty">正在加载照片...</div>
+            <div v-else-if="images.length === 0" class="gallery-empty">还没有历史照片</div>
+            <div v-else class="gallery-grid">
+              <button
+                v-for="(img, index) in images"
+                :key="img.image_url || index"
+                class="gallery-item"
+                @click="selected = img"
+              >
+                <img
+                  :src="img.image_url"
+                  :alt="`${characterName} 的历史照片 ${(page - 1) * pageSize + index + 1}`"
+                />
+              </button>
+            </div>
           </div>
+
+          <nav v-if="total > 0" class="gallery-pagination" aria-label="历史图库分页">
+            <button :disabled="page <= 1 || loading" @click="loadPage(page - 1)">上一页</button>
+            <div class="page-numbers">
+              <button
+                v-for="pageNumber in visiblePages"
+                :key="pageNumber"
+                :class="{ active: pageNumber === page }"
+                :aria-current="pageNumber === page ? 'page' : undefined"
+                :disabled="loading"
+                @click="loadPage(pageNumber)"
+              >
+                {{ pageNumber }}
+              </button>
+            </div>
+            <span>第 {{ page }} / {{ totalPages }} 页 · 共 {{ total }} 张</span>
+            <button :disabled="page >= totalPages || loading" @click="loadPage(page + 1)">下一页</button>
+          </nav>
 
           <div v-if="selected" class="viewer">
             <button class="viewer-close" @click="selected = null" title="返回图库">×</button>
@@ -53,13 +76,35 @@ const props = defineProps({
 
 const open = ref(false)
 const selected = ref(null)
-const { images, loading, fetchHistory } = useImageHistory()
+const {
+  images,
+  loading,
+  total,
+  page,
+  pageSize,
+  totalPages,
+  fetchHistory,
+} = useImageHistory()
 
-const totalLabel = computed(() => images.value.length ? `${images.value.length} 张` : '空')
+const totalLabel = computed(() => total.value ? `${total.value} 张` : '空')
+const visiblePages = computed(() => {
+  const start = Math.max(1, Math.min(page.value - 2, totalPages.value - 4))
+  const end = Math.min(totalPages.value, start + 4)
+  return Array.from({ length: end - start + 1 }, (_, index) => start + index)
+})
+
+async function loadPage(requestedPage = 1) {
+  selected.value = null
+  await fetchHistory({
+    character: props.activeCharId,
+    requestedPage,
+    requestedPageSize: 12,
+  })
+}
 
 async function openGallery() {
   open.value = true
-  await fetchHistory(100, props.activeCharId)
+  await loadPage(page.value)
 }
 
 function closeGallery() {
@@ -69,19 +114,18 @@ function closeGallery() {
 
 watch(() => props.activeCharId, async () => {
   selected.value = null
-  if (open.value) await fetchHistory(100, props.activeCharId)
+  await loadPage(1)
 })
 
 watch(() => props.imageStatus, async (status) => {
-  if (status === 'done') await fetchHistory(100, props.activeCharId)
+  if (status === 'done') await loadPage(1)
 })
 
 watch(() => props.refreshToken, async () => {
-  selected.value = null
-  await fetchHistory(open.value ? 100 : 20, props.activeCharId)
+  await loadPage(1)
 })
 
-fetchHistory(20, props.activeCharId)
+loadPage(1)
 </script>
 
 <style scoped>
@@ -175,14 +219,19 @@ fetchHistory(20, props.activeCharId)
   cursor: pointer;
 }
 
-.gallery-grid {
+.gallery-content {
   flex: 1;
   overflow: auto;
+  min-height: 0;
+  background: #fbfbfe;
+}
+
+.gallery-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  align-content: start;
   gap: 10px;
   padding: 14px;
-  background: #fbfbfe;
 }
 
 .gallery-item {
@@ -203,12 +252,59 @@ fetchHistory(20, props.activeCharId)
 }
 
 .gallery-empty {
-  flex: 1;
+  height: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
   color: var(--text-light);
   font-size: 13px;
+}
+
+.gallery-pagination {
+  flex-shrink: 0;
+  min-height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border-top: 1px solid var(--border-light);
+  background: #fff;
+  color: #7d758d;
+  font-size: 12px;
+}
+
+.gallery-pagination button {
+  min-width: 34px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid #e1ddec;
+  border-radius: 7px;
+  background: #fff;
+  color: #5f566f;
+  font: inherit;
+  cursor: pointer;
+}
+
+.gallery-pagination button:hover:not(:disabled),
+.gallery-pagination button.active {
+  border-color: #9b8aca;
+  background: #f3efff;
+  color: #62508f;
+}
+
+.gallery-pagination button.active {
+  font-weight: 700;
+}
+
+.gallery-pagination button:disabled {
+  cursor: default;
+  opacity: .42;
+}
+
+.page-numbers {
+  display: flex;
+  gap: 5px;
 }
 
 .viewer {
@@ -243,5 +339,14 @@ fetchHistory(20, props.activeCharId)
   position: absolute;
   top: 14px;
   right: 14px;
+}
+
+@media (max-width: 640px) {
+  .gallery-mask { padding: 12px; }
+  .gallery-modal { width: 100%; height: 94vh; }
+  .gallery-grid { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); }
+  .page-numbers { display: none; }
+  .gallery-pagination { gap: 6px; }
+  .gallery-pagination span { flex: 1; text-align: center; }
 }
 </style>

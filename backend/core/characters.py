@@ -41,7 +41,13 @@ def list_characters() -> list[str]:
     chars_dir = settings.characters_dir
     if not chars_dir.exists():
         return []
-    return sorted(d.name for d in chars_dir.iterdir() if d.is_dir())
+    return sorted(
+        d.name
+        for d in chars_dir.iterdir()
+        if d.is_dir()
+        and (d / "profile.json").is_file()
+        and (d / "identity.md").is_file()
+    )
 
 
 def get_active() -> str:
@@ -105,8 +111,12 @@ def create_character(name: str, profile: dict):
     if profile.get("user_profile"):
         save_user_profile(name, profile["user_profile"])
     (memory_dir / "soul.md").write_text(_default_soul(display_name), encoding="utf-8")
-    (memory_dir / "long_term.md").write_text(f"# {display_name}的长期记忆\n\n（随对话自然生长）\n", encoding="utf-8")
+    (memory_dir / "long_term.md").write_text(
+        _default_long_term(display_name), encoding="utf-8"
+    )
     write_uninitialized_state(name)
+    from ..services.world_tracking import initialize_story_runtime
+    initialize_story_runtime(name)
 
     logger.info(f"角色 '{name}' 创建完成")
 
@@ -128,6 +138,23 @@ def _default_soul(display_name: str) -> str:
 
 ## 底线
 （尚未形成）
+"""
+
+
+def _default_long_term(display_name: str) -> str:
+    return f"""# {display_name}的长期记忆
+
+## 用户喜好
+- （暂无）
+
+## 与用户的关系
+- （暂无）
+
+## 重要事件
+- （暂无）
+
+## 事实与约定
+- （暂无）
 """
 
 
@@ -191,10 +218,11 @@ def reset_character_memory(name: str):
     display_name = get_profile(name).get("name") or name
     (memory_dir / "soul.md").write_text(_default_soul(display_name), encoding="utf-8")
     (memory_dir / "long_term.md").write_text(
-        f"# {display_name}的长期记忆\n\n（随对话自然生长）\n",
-        encoding="utf-8",
+        _default_long_term(display_name), encoding="utf-8"
     )
     write_uninitialized_state(name)
+    from ..services.world_tracking import initialize_story_runtime
+    initialize_story_runtime(name)
 
 
 def get_profile(name: str) -> dict:

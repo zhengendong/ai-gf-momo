@@ -8,6 +8,7 @@ from copy import deepcopy
 from typing import Any
 
 from ..config import settings
+from ..core.chat_history import chat_display_message, read_chat_history
 from ..core.image_job import ImageJob, build_image_job, normalize_image_request
 from ..core.wardrobe import empty_wardrobe, wardrobe_agent_view
 from ..services.prompt_builder import get_visual_anchor_tags
@@ -40,13 +41,14 @@ class ImageDirector:
         self,
         *,
         character: str,
-        action: str,
-        speech: str | None,
+        reply: str,
         state_snapshot: dict[str, Any],
+        turn_id: str = "",
     ) -> ImageJob:
         tool = image_direction_tool_schema()
         payload = {
-            "fixed_reply": {"action": action, "speech": speech},
+            "recent_dialogue": _recent_dialogue(character, max_rounds=5),
+            "fixed_reply": reply,
             "frozen_world": _frozen_world_view(state_snapshot),
             "protected_visual_anchor": get_visual_anchor_tags(character),
         }
@@ -77,10 +79,11 @@ class ImageDirector:
                 shot = normalize_image_request(arguments)
                 return build_image_job(
                     character,
-                    _reply_text(action, speech),
+                    reply,
                     render_intent=render_intent,
                     shot=shot,
                     state_snapshot=state_snapshot,
+                    turn_id=turn_id,
                 )
             except Exception as exc:
                 last_error = exc
@@ -115,11 +118,27 @@ def _parse_direction(message: dict) -> dict[str, Any]:
     return dict(arguments)
 
 
-def _reply_text(action: str, speech: str | None) -> str:
-    return "\n".join(part for part in (
-        f"[动作] {action.strip()}",
-        f"[台词] {speech.strip()}" if speech and speech.strip() else "",
-    ) if part)
+def _recent_dialogue(character: str, *, max_rounds: int) -> list[dict[str, Any]]:
+    """Return the latest completed dialogue rounds without summarizing their meaning."""
+    rounds: list[dict[str, Any]] = []
+    pending_user: str | None = None
+    for message in read_chat_history(character, repair=False):
+        if message.get("completed") is False:
+            continue
+        role = message.get("role")
+        message_type = message.get("type")
+        if role == "user" and message_type in (None, "text"):
+            content = str(message.get("content") or "").strip()
+            pending_user = content or None
+            continue
+        if role != "assistant" or message_type not in (None, "text", "reply"):
+            continue
+        content = str(chat_display_message(message).get("content") or "").strip()
+        if not content:
+            continue
+        rounds.append({"user": pending_user, "assistant": content})
+        pending_user = None
+    return rounds[-max(1, int(max_rounds)):]
 
 
 def _frozen_world_view(snapshot: dict[str, Any]) -> dict[str, Any]:

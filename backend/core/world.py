@@ -7,6 +7,7 @@ Agent must see before it can finalize a turn.
 
 from __future__ import annotations
 
+import re
 from copy import deepcopy
 from dataclasses import asdict, dataclass
 from typing import Any
@@ -23,6 +24,9 @@ from .wardrobe import (
 
 class WorldOperationError(ValueError):
     """An explicit world operation could not be validated or committed."""
+
+
+_CJK_PATTERN = re.compile(r"[\u3400-\u4dbf\u4e00-\u9fff]")
 
 
 @dataclass(frozen=True)
@@ -96,6 +100,10 @@ def apply_world_operations(
             visual_environment = raw_scene.get("visual_environment")
             if not isinstance(visual_environment, list) or len(visual_environment) > 3:
                 raise WorldOperationError("scene.visual_environment must contain at most three items")
+            if any(_CJK_PATTERN.search(str(item or "")) for item in visual_environment):
+                raise WorldOperationError(
+                    "scene.visual_environment items must be concise English visual phrases"
+                )
             candidate = normalize_scene(raw_scene)
             if not candidate.get("story_time") or not candidate.get("location"):
                 raise WorldOperationError("scene.set requires story_time and location")

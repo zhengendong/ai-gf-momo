@@ -16,6 +16,7 @@ if str(ROOT) not in sys.path:
 from backend.agents.memory import MemoryAgent
 from backend.config import settings
 from backend.core.chat_history import append_chat_pair, write_chat_history
+from backend.core.context import assemble_momo_prompt
 from backend.core.long_term_memory import (
     LongTermMemoryError,
     apply_long_term_operations,
@@ -24,6 +25,7 @@ from backend.core.long_term_memory import (
     save_manual_long_term,
 )
 from backend.core.memory_policy import (
+    bump_turn_and_due_targets,
     commit_background_update,
     load_runtime_state,
     normalize_memory_settings,
@@ -44,7 +46,7 @@ class IncrementalMemoryLLM:
                 "operations": [{
                     "op": "add",
                     "text": "用户明确希望长期记住暗号是蓝莓。",
-                    "section": "约定",
+                    "section": "事实与约定",
                     "importance": 5,
                     "protected": True,
                 }],
@@ -56,7 +58,7 @@ class IncrementalMemoryLLM:
                     "op": "merge",
                     "source_ids": ids[:2],
                     "text": "用户喜欢蓝莓甜点，也偏爱清淡饮品。",
-                    "section": "用户偏好",
+                    "section": "用户喜好",
                     "importance": 3,
                 }],
             }, ensure_ascii=False)
@@ -74,6 +76,14 @@ async def main():
     assert normalize_memory_settings({
         "long_term_turns_per_refresh": 0,
     })["long_term_turns_per_refresh"] == 0
+    assert normalize_memory_settings({})["long_term_memory_enabled"] is False
+    assert normalize_memory_settings({
+        "long_term_turns_per_refresh": 4,
+    })["long_term_memory_enabled"] is True
+    assert normalize_memory_settings({})["vector_memory_enabled"] is False
+    vector_migrated = normalize_memory_settings({"vector_recall_enabled": True})
+    assert vector_migrated["vector_memory_enabled"] is True
+    assert "vector_recall_enabled" not in vector_migrated
 
     _, paragraph_entries = parse_long_term_markdown(
         "# 记忆\n\n## 偏好\n喜欢安静。\n\n## 约定\n下次一起看雨。\n"
@@ -91,6 +101,7 @@ async def main():
             (root / "config").mkdir(parents=True)
             (root / "config" / "settings.json").write_text(json.dumps({
                 "memory": {
+                    "long_term_memory_enabled": True,
                     "long_term_turns_per_refresh": 2,
                     "long_term_max_tokens": 5000,
                     "soul_turns_per_refresh": 0,
@@ -164,6 +175,10 @@ async def main():
                 "未来相隔许多轮",
                 "鸡毛蒜皮",
                 "多次独立且一致的证据",
+                "用户喜好",
+                "与用户的关系",
+                "重要事件",
+                "事实与约定",
             ):
                 assert guardrail in llm.calls[0]["system"]
 
@@ -242,6 +257,45 @@ async def main():
             assert "manual_replacement" in (
                 memory_dir / "long_term_archive.jsonl"
             ).read_text(encoding="utf-8")
+            cursor_before_pause = load_runtime_state("probe").get(
+                "long_term_refreshed_through_fingerprint"
+            )
+
+            settings.settings_file.write_text(json.dumps({
+                "memory": {
+                    "long_term_memory_enabled": False,
+                    "long_term_turns_per_refresh": 1,
+                    "soul_turns_per_refresh": 0,
+                },
+            }), encoding="utf-8")
+            append_chat_pair("probe", "关闭期间的新事实。", "不会进入长期记忆。")
+            assert prepare_background_update("probe", "long_term") is None
+            assert "long_term" not in bump_turn_and_due_targets("probe")
+            assert load_runtime_state("probe").get(
+                "long_term_refreshed_through_fingerprint"
+            ) == cursor_before_pause
+            assert load_runtime_state("probe").get("long_term_backfill_needed") is True
+            disabled_result = await MemoryAgent(llm).condense(
+                "probe", "关闭期间的证据", target="long_term"
+            )
+            assert disabled_result["reason"] == "disabled"
+            disabled_prompt = assemble_momo_prompt(
+                "probe",
+                "继续聊天",
+                chat_history="用户：最近的完整对话",
+            )
+            assert "用户亲自编辑的事实优先" not in disabled_prompt
+
+            settings.settings_file.write_text(json.dumps({
+                "memory": {
+                    "long_term_memory_enabled": True,
+                    "long_term_turns_per_refresh": 1,
+                    "soul_turns_per_refresh": 0,
+                },
+            }), encoding="utf-8")
+            resumed_plan = prepare_background_update("probe", "long_term")
+            assert resumed_plan is not None
+            assert "关闭期间的新事实" in resumed_plan.evidence
 
             print("long-term memory probe: ok")
         finally:

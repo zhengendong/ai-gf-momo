@@ -64,6 +64,37 @@ def _save_history(character: str) -> None:
     )
 
 
+def retract_turn_images(character: str, turn_id: str) -> list[tuple[int, dict]]:
+    """Hide image-history records owned by one retracted dialogue turn."""
+    target = str(turn_id or "").strip()
+    if not target:
+        return []
+    items = _load_history(character)
+    removed = [
+        (index, dict(item))
+        for index, item in enumerate(items)
+        if str((item.get("generation") or {}).get("turn_id") or "") == target
+    ]
+    if removed:
+        _histories[character] = [
+            item for item in items
+            if str((item.get("generation") or {}).get("turn_id") or "") != target
+        ]
+        _save_history(character)
+    return removed
+
+
+def reinstate_turn_images(character: str, removed: list[tuple[int, dict]]) -> None:
+    """Restore hidden image records after a failed reply regeneration."""
+    if not removed:
+        return
+    items = list(_load_history(character))
+    for index, record in sorted(removed, key=lambda item: item[0]):
+        items.insert(min(max(0, int(index)), len(items)), dict(record))
+    _histories[character] = items
+    _save_history(character)
+
+
 def _add_history(
     prompt: str,
     image_url: str,
@@ -149,11 +180,33 @@ async def regenerate_image(request: ImageRegenerateRequest):
 
 
 @router.get("/history")
-async def get_generation_history(response: Response, limit: int = 10, character: str = None):
+async def get_generation_history(
+    response: Response,
+    limit: int = 10,
+    character: str = None,
+    page: int | None = None,
+    page_size: int = 12,
+):
     from ..core.characters import get_active
 
     response.headers["Cache-Control"] = "no-store"
     items = _load_history(character or get_active())
+    if page is not None:
+        total = len(items)
+        safe_page_size = max(1, min(page_size, 100))
+        total_pages = max(1, (total + safe_page_size - 1) // safe_page_size)
+        safe_page = min(max(1, page), total_pages)
+        start = (safe_page - 1) * safe_page_size
+        end = total - start
+        begin = max(0, end - safe_page_size)
+        page_items = items[begin:end][::-1]
+        return {
+            "total": total,
+            "page": safe_page,
+            "page_size": safe_page_size,
+            "pages": total_pages,
+            "items": page_items,
+        }
     return {"total": len(items), "items": items[-limit:][::-1]}
 
 

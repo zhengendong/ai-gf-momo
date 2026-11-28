@@ -68,26 +68,44 @@ class VectorStore:
             if ids is None:
                 ids = [str(uuid.uuid4()) for _ in documents]
 
-            # tags 列表转为逗号分隔字符串（ChromaDB metadata 只支持 str/int/float）
             clean_metadatas = []
-            for m in metadatas:
-                cm = {}
-                for k, v in m.items():
-                    if k == "tags" and isinstance(v, list):
-                        cm[k] = ",".join(v)
-                    else:
-                        cm[k] = v
-                clean_metadatas.append(cm)
-
+            for metadata in metadatas:
+                clean = {}
+                for key, value in metadata.items():
+                    clean[key] = ",".join(value) if key == "tags" and isinstance(value, list) else value
+                clean_metadatas.append(clean)
             self._collection.add(
                 documents=documents,
                 metadatas=clean_metadatas,
                 ids=ids,
             )
-            logger.info(f"向量存储: 添加 {len(documents)} 条记录")
+            logger.info("向量存储: 添加 %s 条记录", len(documents))
             return True
-        except Exception as e:
-            logger.error(f"向量存储添加失败: {e}")
+        except Exception as exc:
+            logger.error("向量存储添加失败: %s", exc)
+            return False
+
+    def upsert(self, documents: list[str], metadatas: list[dict], ids: list[str]):
+        """Idempotently write archive-derived turns using deterministic IDs."""
+        self._ensure_init()
+        if self._collection is None:
+            return False
+        try:
+            clean_metadatas = []
+            for metadata in metadatas:
+                clean = {}
+                for key, value in metadata.items():
+                    clean[key] = ",".join(value) if key == "tags" and isinstance(value, list) else value
+                clean_metadatas.append(clean)
+            self._collection.upsert(
+                documents=documents,
+                metadatas=clean_metadatas,
+                ids=ids,
+            )
+            logger.info("向量存储: 断点同步 %s 条记录", len(documents))
+            return True
+        except Exception as exc:
+            logger.error("向量存储断点同步失败: %s", exc)
             return False
 
     def query(self, text: str, top_k: int = 5) -> list[dict]:
@@ -146,6 +164,22 @@ class VectorStore:
         self._ensure_init()
         if self._collection is None:
             return 0
+
+    def delete(self, ids: list[str]) -> bool:
+        """Delete deterministic records during an explicit turn retraction."""
+        targets = [str(value).strip() for value in ids if str(value).strip()]
+        if not targets:
+            return True
+        self._ensure_init()
+        if self._collection is None:
+            return False
+        try:
+            self._collection.delete(ids=targets)
+            logger.info("向量存储: 撤销 %s 条回合记录", len(targets))
+            return True
+        except Exception as exc:
+            logger.error("向量回合撤销失败: %s", exc)
+            return False
         try:
             return self._collection.count()
         except Exception:

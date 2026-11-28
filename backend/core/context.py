@@ -100,6 +100,8 @@ def assemble_momo_prompt(
     recalled_memories: str = "",
     interaction_mode: str = "chat",
     scene_world_established: bool = False,
+    world_available: bool = True,
+    world_establishment_required: bool = True,
 ) -> str:
     """
     组装 Momo Agent 的 user prompt
@@ -114,8 +116,9 @@ def assemble_momo_prompt(
         conversation_summary: 超出窗口的旧对话摘要
         recalled_memories: 用户需要查找细节时从向量库召回的历史片段
     """
-    status = load_status(character)
-    long_term = load_long_term(character)
+    status = load_status(character) if world_available else ""
+    from .memory_policy import long_term_memory_enabled
+    long_term = load_long_term(character) if long_term_memory_enabled() else ""
     # Read the user profile once; rendering and the preferred form of address
     # both come from the same object.
     from .memory_v3 import load_user_profile as _load_user_profile
@@ -130,19 +133,6 @@ def assemble_momo_prompt(
     # `status.md` is the readable projection while the snapshot is the
     # structured initialization flag. Avoid calling is_state_initialized(),
     # which would read both files again on every prompt assembly.
-    from .state import read_state_snapshot
-    state_snapshot = read_state_snapshot(character)
-    initialized = state_snapshot.get("initialized")
-    if initialized is None:
-        initialized = "未构建" not in status
-    status_explanation = (
-        "以下状态是 World 已提交的客观事实。它不是猜测、建议或可选参考；"
-        "服饰和场景事实不得被历史对话、记忆或角色惯性否认。"
-        if initialized
-        else "当前视觉状态尚未构建，穿着和场景中的“未构建”不表示裸体、空场景或任何既成事实。"
-        "本轮初始场景任务必须明确建立故事时间、地点和角色实际穿着。"
-    )
-
     parts = [
         "# 当前上下文包",
         "",
@@ -152,19 +142,34 @@ def assemble_momo_prompt(
         "",
         "## 1. user.json（用户信息）",
         user_profile or "（未填写）",
-        "",
-        "## 2. status.md（本轮开始时的客观视觉事实）",
-        status_explanation,
-        status or "（未填写）",
     ]
-
-    from .world import inspect_world
-    world_observation = inspect_world(character)
-    parts.extend([
-        "",
-        "## 2.1 World Observation（工具可操作的结构化事实）",
-        json.dumps(world_observation, ensure_ascii=False, indent=2),
-    ])
+    initialized = False
+    if world_available:
+        from .state import read_state_snapshot
+        state_snapshot = read_state_snapshot(character)
+        initialized = state_snapshot.get("initialized")
+        if initialized is None:
+            initialized = "未构建" not in status
+        status_explanation = (
+            "以下状态是 World 已提交的客观事实。它不是猜测、建议或可选参考；"
+            "服饰和场景事实不得被历史对话、记忆或角色惯性否认。"
+            if initialized
+            else "当前视觉状态尚未构建，穿着和场景中的“未构建”不表示裸体、空场景或任何既成事实。"
+            "本轮初始场景任务必须明确建立故事时间、地点和角色实际穿着。"
+        )
+        parts.extend([
+            "",
+            "## 2. status.md（本轮开始时的客观视觉事实）",
+            status_explanation,
+            status or "（未填写）",
+        ])
+        from .world import inspect_world
+        world_observation = inspect_world(character)
+        parts.extend([
+            "",
+            "## 2.1 World Observation（工具可操作的结构化事实）",
+            json.dumps(world_observation, ensure_ascii=False, indent=2),
+        ])
 
     if long_term:
         parts.extend([
@@ -190,7 +195,7 @@ def assemble_momo_prompt(
         parts.append(recalled_memories)
 
     # 用户消息
-    if initialized:
+    if world_available and initialized:
         parts.append("## 当前视觉事实约束")
         if (
             interaction_mode.startswith("initial_scene")
@@ -221,7 +226,7 @@ def assemble_momo_prompt(
         parts.append("## 7. 当前用户消息")
         parts.append(f"{user_pet_name}说：{user_message}")
     parts.append("")
-    if (
+    if world_establishment_required and (
         interaction_mode.startswith("initial_scene")
         or interaction_mode == "scene_transition"
     ) and not scene_world_established:

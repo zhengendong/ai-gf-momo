@@ -68,6 +68,21 @@ def main():
             try:
                 apply_world_operations(
                     CHARACTER,
+                    [{"op": "scene.set", "scene": {
+                        "story_time": "深夜",
+                        "location": "客厅",
+                        "visual_environment": ["窗外持续下雨", "warm floor lamp"],
+                    }}],
+                    expected_version=scene_receipt.new_version,
+                )
+            except WorldOperationError as exc:
+                assert "English visual phrases" in str(exc)
+            else:
+                raise AssertionError("World must reject non-English visual_environment")
+
+            try:
+                apply_world_operations(
+                    CHARACTER,
                     [{"op": "wardrobe.remove", "item_id": skirt["id"]}],
                     expected_version=before["version"],
                 )

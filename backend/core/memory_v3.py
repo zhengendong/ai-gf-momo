@@ -162,7 +162,7 @@ def ensure_long_term_sections(text: str, character: str) -> str:
     if not text:
         return _default_long_term_text(char_name)
 
-    if "## 用户偏好" in text and "## 角色人格" in text:
+    if "## " in text:
         return text.rstrip() + "\n"
 
     lines = text.splitlines()
@@ -170,7 +170,10 @@ def ensure_long_term_sections(text: str, character: str) -> str:
     result = [
         f"# {char_name}的长期记忆",
         "",
-        "## 用户偏好",
+        "## 用户喜好",
+        "- （暂无）",
+        "",
+        "## 与用户的关系",
         "- （暂无）",
         "",
         "## 重要事件",
@@ -178,16 +181,7 @@ def ensure_long_term_sections(text: str, character: str) -> str:
     result.extend(bullet_lines or ["- （暂无）"])
     result.extend([
         "",
-        "## 关系约定",
-        "- （暂无）",
-        "",
-        "## 角色人格",
-        "- （暂无）",
-        "",
-        "## 角色信念",
-        "- （暂无）",
-        "",
-        "## 情感印记",
+        "## 事实与约定",
         "- （暂无）",
         "",
     ])
@@ -288,21 +282,15 @@ def _extract_personality_sections(text: str) -> list[tuple[str, list[str]]]:
 def _default_long_term_text(char_name: str) -> str:
     return f"""# {char_name}的长期记忆
 
-## 用户偏好
+## 用户喜好
+- （暂无）
+
+## 与用户的关系
 - （暂无）
 
 ## 重要事件
 - （暂无）
 
-## 关系约定
-- （暂无）
-
-## 角色人格
-- （暂无）
-
-## 角色信念
-- （暂无）
-
-## 情感印记
+## 事实与约定
 - （暂无）
 """

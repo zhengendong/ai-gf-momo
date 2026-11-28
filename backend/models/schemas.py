@@ -14,7 +14,8 @@ class StreamChunk(BaseModel):
         ...,
         description=(
             "类型: text, reply, scene_divider, image, image_status, status_update, "
-            "state_update, context_usage, memory_updated, turn_stage, done"
+            "state_update, context_usage, context_progress, memory_updated, turn_stage, "
+            "turn_revision_state, done"
         ),
     )
     content: Optional[str] = Field(None, description="文本内容")
@@ -26,8 +27,7 @@ class StreamChunk(BaseModel):
 
 class AgentOutput(BaseModel):
     """Immutable narrative reply and lightweight capability decisions."""
-    action: str = Field(..., description="一个简洁的动作或状态描写")
-    speech: Optional[str] = Field(..., description="一段自然台词；特殊无台词模式可为空")
+    reply: str = Field(..., description="角色回复正文")
     soul_candidate: Optional[str] = Field(
         None,
         description="主 Agent识别出的稳定关系、边界或内在立场变化候选；由后台 SoulAgent 二次审核",
@@ -37,13 +37,6 @@ class AgentOutput(BaseModel):
         description="生图开启时由 Momo 作出的交付决定",
     )
 
-    @property
-    def reply_text(self) -> str:
-        """Compact labelled projection for memory, indexing and model context."""
-        parts = [f"[动作] {self.action.strip()}"]
-        if self.speech and self.speech.strip():
-            parts.append(f"[台词] {self.speech.strip()}")
-        return "\n".join(parts)
 
 
 class ImageRegenerationResponse(BaseModel):
@@ -65,14 +58,22 @@ class CharacterProfile(BaseModel):
 class AppSettings(BaseModel):
     """应用设置"""
     active_character: str = Field(default="momo")
-    context: dict = Field(default_factory=lambda: {"max_tokens": 16000, "compress_at": 0.85})
+    context: dict = Field(default_factory=lambda: {
+        "history_turns_before_compression": 50,
+        "history_turns_to_keep": 20,
+    })
     comfyui: dict = Field(default_factory=dict)
+    world_tracking: dict = Field(default_factory=lambda: {
+        "enabled": True,
+        "revision": 1,
+    })
     memory: dict = Field(default_factory=lambda: {
         "retention_days": 30,
+        "long_term_memory_enabled": False,
         "long_term_turns_per_refresh": 15,
         "long_term_max_tokens": 5000,
         "soul_turns_per_refresh": 15,
-        "vector_recall_enabled": True,
+        "vector_memory_enabled": False,
         "vector_top_k": 5,
         "vector_max_distance": 0.55,
     })

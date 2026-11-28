@@ -5,6 +5,7 @@ import json
 import logging
 import time
 from typing import Protocol
+from uuid import uuid4
 
 from ..services.image_pipeline import ImagePipeline
 from ..agents.memory import MemoryAgent
@@ -17,6 +18,7 @@ from ..core.chat_history import (
     append_chat_pair,
     append_initial_scene,
     append_scene_transition,
+    ensure_chat_archive,
     read_chat_history,
 )
 from ..core.characters import get_profile, list_characters, normalize_initial_scene, reset_character_memory
@@ -27,31 +29,59 @@ from ..core.context import (
     get_user_pet_name,
 )
 from ..core.memory_policy import (
+    apply_vector_backfill,
     bump_turn_and_due_targets,
     commit_background_update,
     commit_context_compression,
+    context_turn_progress,
     clear_in_progress_flags,
-    current_context_summary,
     BackgroundUpdatePlan,
     ContextCompressionPlan,
-    flush_pending_vector_writes,
-    has_pending_vector_writes,
+    initialize_vector_cursor_for_existing_index,
+    load_runtime_state,
+    long_term_backfill_needed,
+    mark_long_term_backfill_complete,
     mark_condense_failed,
     memory_settings,
     prepare_background_update,
+    prepare_context_compression,
     prepare_context_window,
-    queue_vector_chat_pair,
+    prepare_vector_backfill,
+    record_context_usage,
     recall_vector_context,
+    retract_turn_vector,
     reset_condense_counter,
 )
 from ..core.compressor import estimate_tokens
-from ..core.capability_runtime import CapabilityRuntime
+from ..core.capability_runtime import (
+    CapabilityRegistry,
+    CapabilityRuntime,
+    POST_COMMIT_CAPABILITY_MANIFESTS,
+)
 from ..core.background_tasks import bg_tasks
 from ..services.llm import LLMServiceError
 from ..services.generation_settings import image_generation_enabled
 from ..core.state import capture_state_snapshot, is_state_initialized, restore_world_snapshot
+from ..core.turn_revisions import (
+    TurnRevisionError,
+    capture_turn_checkpoint,
+    commit_turn_checkpoint,
+    invalidate_turn_checkpoint,
+    latest_turn_revision_state,
+    record_managed_memory_state,
+    reinstate_turn,
+    retract_latest_turn,
+    snapshot_completed_state,
+)
+from ..services.world_tracking import (
+    mark_story_started,
+    read_story_runtime,
+    restore_story_runtime,
+    story_started,
+    world_tracking_state,
+)
 from ..models.schemas import StreamChunk
-from ..tools.agent_tools import agent_tool_schemas, world_projection_tool_schema
+from ..tools.agent_tools import momo_reply_tool_schemas, world_projection_tool_schema
 
 logger = logging.getLogger(__name__)
 
@@ -95,7 +125,7 @@ def estimate_initial_context_tokens(
             establishment=True,
         )]
         if establishes_world_first
-        else agent_tool_schemas(
+        else momo_reply_tool_schemas(
             interaction_mode=interaction_mode,
             image_enabled=image_enabled,
         )
@@ -190,9 +220,54 @@ class AgentRuntime:
         self._memory_locks: dict[str, asyncio.Lock] = {}
         self._soul_locks: dict[str, asyncio.Lock] = {}
         self._image_locks: dict[str, asyncio.Lock] = {}
-        self._context_compression_pending: set[str] = set()
         self._vector_flush_pending: set[str] = set()
+        self._long_term_backfill_pending: set[str] = set()
+        self.post_commit_capabilities = CapabilityRegistry()
+        self._register_post_commit_capabilities()
+        self._ensure_chat_archives()
         self._recover_stale_background_flags()
+
+    def _ensure_chat_archives(self) -> None:
+        """Bootstrap each existing role's permanent archive from retained history."""
+        for character in list_characters():
+            try:
+                ensure_chat_archive(character)
+                initialize_vector_cursor_for_existing_index(character)
+            except Exception as exc:
+                logger.error("Chat archive bootstrap failed for %s: %s", character, exc)
+
+    def _register_post_commit_capabilities(self) -> None:
+        manifests = POST_COMMIT_CAPABILITY_MANIFESTS
+        self.post_commit_capabilities.register(
+            manifests["image"],
+            enabled=lambda context: bool(context["commit_result"].image_requested),
+            handler=lambda context: self._async_image_capability(
+                context["session_id"],
+                context["character"],
+                context["output"].reply,
+                context["commit_result"].world_snapshot,
+                context.get("turn_id", ""),
+            ),
+        )
+        self.post_commit_capabilities.register(
+            manifests["soul"],
+            enabled=lambda context: bool(context.get("soul_candidate")),
+            handler=lambda context: self._async_evaluate_soul_candidate(
+                context["session_id"],
+                context["character"],
+                context["soul_candidate"],
+                context["user_content"],
+                context["output"].reply,
+            ),
+        )
+        self.post_commit_capabilities.register(
+            manifests["memory"],
+            enabled=lambda context: True,
+            handler=lambda context: self._async_bump_and_schedule_condense(
+                context["session_id"],
+                context["character"],
+            ),
+        )
 
     def _recover_stale_background_flags(self) -> None:
         """Clear in-progress flags left by cancelled/crashed background refreshes.
@@ -232,15 +307,142 @@ class AgentRuntime:
                 async with soul_lock:
                     self.clear_character_cache(character)
                     self._vector_flush_pending.discard(character)
-                    self._context_compression_pending.discard(character)
                     await asyncio.to_thread(reset_character_memory, character)
                     self.momo_agent.reload_system_prompt(character)
+
+    async def delete_latest_turn(self, session_id: str, character: str) -> dict:
+        """Retract the latest committed chat pair and all owned projections."""
+        lock = self._character_locks.setdefault(character, asyncio.Lock())
+        async with lock:
+            await bg_tasks.wait_for_character(character)
+            memory_lock = self._memory_locks.setdefault(character, asyncio.Lock())
+            soul_lock = self._soul_locks.setdefault(character, asyncio.Lock())
+            image_lock = self._image_locks.setdefault(character, asyncio.Lock())
+            async with memory_lock:
+                async with soul_lock:
+                    async with image_lock:
+                        retracted = await asyncio.to_thread(retract_latest_turn, character)
+                        from ..api.image import retract_turn_images
+
+                        await asyncio.to_thread(
+                            retract_turn_images,
+                            character,
+                            retracted["turn_id"],
+                        )
+                        await asyncio.to_thread(
+                            retract_turn_vector,
+                            character,
+                            retracted["turn_id"],
+                        )
+                        await asyncio.to_thread(invalidate_turn_checkpoint, character)
+            self.clear_character_cache(character)
+            self.momo_agent.reload_system_prompt(character)
+            await self.sender.send_chunk(
+                session_id,
+                StreamChunk(
+                    type="turn_retracted",
+                    content=json.dumps({
+                        "turn_id": retracted["turn_id"],
+                        "message_ids": retracted["related_message_ids"],
+                    }, ensure_ascii=False),
+                ),
+                character=character,
+            )
+            await self.push_current_state(session_id, character)
+            return retracted
+
+    async def regenerate_latest_turn(self, session_id: str, character: str) -> None:
+        """Retract the latest pair, regenerate it, and reinstate on any failure."""
+        lock = self._character_locks.setdefault(character, asyncio.Lock())
+        async with lock:
+            await bg_tasks.wait_for_character(character)
+            completed = await asyncio.to_thread(snapshot_completed_state, character)
+            memory_lock = self._memory_locks.setdefault(character, asyncio.Lock())
+            soul_lock = self._soul_locks.setdefault(character, asyncio.Lock())
+            image_lock = self._image_locks.setdefault(character, asyncio.Lock())
+            removed_images = []
+            async with memory_lock:
+                async with soul_lock:
+                    async with image_lock:
+                        retracted = await asyncio.to_thread(retract_latest_turn, character)
+                        from ..api.image import retract_turn_images
+
+                        removed_images = await asyncio.to_thread(
+                            retract_turn_images,
+                            character,
+                            retracted["turn_id"],
+                        )
+                        await asyncio.to_thread(
+                            retract_turn_vector,
+                            character,
+                            retracted["turn_id"],
+                        )
+            self.clear_character_cache(character)
+            self.momo_agent.reload_system_prompt(character)
+            await self.sender.send_chunk(
+                session_id,
+                StreamChunk(
+                    type="turn_retracted",
+                    content=json.dumps({
+                        "turn_id": retracted["turn_id"],
+                        "message_ids": retracted["related_message_ids"],
+                        "regenerating": True,
+                    }, ensure_ascii=False),
+                ),
+                character=character,
+            )
+            try:
+                await self._handle_message(
+                    session_id,
+                    character,
+                    retracted["user_text"],
+                    interaction_mode="chat",
+                    raise_on_error=True,
+                )
+            except Exception:
+                # A partially committed replacement must not remain active.
+                try:
+                    replacement = await asyncio.to_thread(retract_latest_turn, character)
+                    await asyncio.to_thread(invalidate_turn_checkpoint, character)
+                    logger.info(
+                        "Retracted failed replacement turn for %s: %s",
+                        character,
+                        replacement.get("turn_id"),
+                    )
+                except TurnRevisionError:
+                    pass
+                async with memory_lock:
+                    async with soul_lock:
+                        async with image_lock:
+                            await asyncio.to_thread(
+                                reinstate_turn,
+                                character,
+                                retracted,
+                                completed,
+                            )
+                            from ..api.image import reinstate_turn_images
+
+                            await asyncio.to_thread(
+                                reinstate_turn_images,
+                                character,
+                                removed_images,
+                            )
+                self.clear_character_cache(character)
+                self.momo_agent.reload_system_prompt(character)
+                await self.sender.send_chunk(
+                    session_id,
+                    StreamChunk(type="history_reload", content="regeneration_failed"),
+                    character=character,
+                )
+                await self.push_current_state(session_id, character)
+                self.schedule_memory_backfill(session_id, character)
+                raise
 
     async def handle_message(self, session_id: str, character: str, content: str):
         """Serialize decisions and state commits for the same character."""
         lock = self._character_locks.setdefault(character, asyncio.Lock())
         async with lock:
-            if not is_state_initialized(character):
+            if not story_started(character):
                 initial_scene = normalize_initial_scene(get_profile(character).get("initial_scene"))
                 instruction = build_initial_scene_instruction(
                     initial_scene["concept"],
@@ -262,7 +464,7 @@ class AgentRuntime:
         """Build the saved opening template without changing it."""
         lock = self._character_locks.setdefault(character, asyncio.Lock())
         async with lock:
-            if is_state_initialized(character):
+            if story_started(character):
                 raise ValueError("当前故事已经开始；初始场景设置将在下次清空记录后生效。")
             initial_scene = normalize_initial_scene(get_profile(character).get("initial_scene"))
             instruction = build_initial_scene_instruction(
@@ -309,6 +511,7 @@ class AgentRuntime:
         interaction_mode: str = "chat",
         interaction_summary: str = "",
         persisted_user_message: str = "",
+        raise_on_error: bool = False,
     ):
         started_at = time.perf_counter()
         char = character
@@ -317,12 +520,38 @@ class AgentRuntime:
         buffer_key = (session_id, char)
         stage = "context"
         turn_opening_snapshot = capture_state_snapshot(char)
+        turn_opening_story_runtime = read_story_runtime(char)
+        turn_id = uuid4().hex if interaction_mode == "chat" else ""
+        turn_checkpoint = (
+            capture_turn_checkpoint(
+                char,
+                turn_id,
+                content,
+                world_before=turn_opening_snapshot,
+                story_before=turn_opening_story_runtime,
+            )
+            if interaction_mode == "chat"
+            else None
+        )
         established_world = False
         reply_delivered = False
-        turn_image_generation_enabled = image_generation_enabled()
+        tracking = world_tracking_state(char)
+        turn_world_active = tracking["status"] == "active"
+        establishes_world_first = bool(
+            tracking["configured_enabled"]
+            and (
+                interaction_mode.startswith("initial_scene")
+                or interaction_mode == "scene_transition"
+            )
+        )
+        turn_image_generation_enabled = bool(
+            image_generation_enabled()
+            and (turn_world_active or establishes_world_first)
+        )
         logger.info(
-            "Runtime turn admitted: character=%s image_generation_enabled=%s",
+            "Runtime turn admitted: character=%s world_tracking=%s image_generation_enabled=%s",
             char,
+            tracking["status"],
             turn_image_generation_enabled,
         )
 
@@ -346,68 +575,19 @@ class AgentRuntime:
             routing_content = persisted_user_message or content
             recalled_memories = recall_vector_context(char, routing_content)
 
-            # Budget against the same first-step shape Momo sends: System,
-            # all dynamic context except rolling history, and native tools.
-            # Summary and recent dialogue are then added by memory_policy.
-            fixed_prompt = assemble_momo_prompt(
+            context_window = await prepare_context_window(
+                self.momo_agent.llm,
                 char,
-                content,
-                chat_history="",
-                conversation_summary="",
-                recalled_memories=recalled_memories,
-                interaction_mode=interaction_mode,
-            )
-            fixed_tokens = estimate_initial_context_tokens(
+                char_name,
+                user_label,
+                base_prompt,
                 system_prompt,
-                fixed_prompt,
-                interaction_mode,
-                image_enabled=turn_image_generation_enabled,
+                all_messages=persisted_history,
             )
-
-            context_compression_plan = None
-            fallback_chat_history = None
-            compression_round = 0
-            while True:
-                context_window = await prepare_context_window(
-                    self.momo_agent.llm,
-                    char,
-                    char_name,
-                    user_label,
-                    base_prompt,
-                    system_prompt,
-                    all_messages=persisted_history,
-                    fixed_tokens=fixed_tokens,
-                )
-                plan = context_window.compression_plan
-                if plan is None:
-                    break
-                if compression_round >= 3:
-                    context_compression_plan = plan
-                    logger.warning(
-                        "Context remained above the ceiling after %s compression rounds for %s",
-                        compression_round,
-                        char,
-                    )
-                    break
-                stage = "context_compression"
-                if not await self._compress_context_plan(plan):
-                    # A concurrent task may have advanced the cursor. Rebuild
-                    # once from authoritative state before treating it as a
-                    # genuine compression failure.
-                    if current_context_summary(char).strip() != plan.old_summary.strip():
-                        continue
-                    context_compression_plan = plan
-                    fallback_chat_history = context_window.fallback_chat_history
-                    break
-                compression_round += 1
 
             stage = "context"
             summary = context_window.summary
-            chat_history = (
-                fallback_chat_history
-                if fallback_chat_history is not None
-                else context_window.chat_history
-            )
+            chat_history = context_window.chat_history
             if not chat_history and history and not persisted_history:
                 chat_history = "\n".join(history[-MAX_HISTORY_TURNS:])
             prepared_prompt = assemble_momo_prompt(
@@ -417,6 +597,8 @@ class AgentRuntime:
                 conversation_summary=summary,
                 recalled_memories=recalled_memories,
                 interaction_mode=interaction_mode,
+                world_available=turn_world_active,
+                world_establishment_required=establishes_world_first,
             )
             logger.info(
                 "Runtime context ready: character=%s elapsed=%.3fs history_chars=%s",
@@ -425,10 +607,6 @@ class AgentRuntime:
                 len(chat_history or ""),
             )
 
-            establishes_world_first = (
-                interaction_mode.startswith("initial_scene")
-                or interaction_mode == "scene_transition"
-            )
             projection = None
             if establishes_world_first:
                 stage = "world_establishment"
@@ -448,8 +626,14 @@ class AgentRuntime:
                     narrative_system_prompt=self.momo_agent.scene_system_prompt(char),
                     narrative_context=prepared_prompt,
                     interaction_mode=interaction_mode,
+                    rebuild_from_scratch=tracking["status"] == "awaiting_rebuild",
                 )
                 established_world = True
+                mark_story_started(
+                    char,
+                    world_active=True,
+                    world_revision=tracking["revision"],
+                )
                 logger.info(
                     "Runtime World establishment done: character=%s elapsed=%.3fs version=%s",
                     char,
@@ -470,6 +654,8 @@ class AgentRuntime:
                     recalled_memories=recalled_memories,
                     interaction_mode=interaction_mode,
                     scene_world_established=True,
+                    world_available=True,
+                    world_establishment_required=True,
                 )
             else:
                 await self.sender.send_chunk(
@@ -485,25 +671,18 @@ class AgentRuntime:
                 interaction_mode=interaction_mode,
                 prompt=prepared_prompt,
                 image_enabled=turn_image_generation_enabled,
+                on_context_usage=lambda usage: self._publish_context_usage(
+                    session_id, char, usage
+                ),
             )
             output = response_result.output
             context_usage = response_result.context_usage
             logger.info(
-                "Runtime reply ready: character=%s elapsed=%.3fs context=%s/%s",
+                "Runtime reply ready: character=%s elapsed=%.3fs context_estimate=%s tokens",
                 char,
                 time.perf_counter() - llm_started,
                 context_usage.get("used_tokens", 0),
-                context_usage.get("max_tokens", 0),
             )
-            if context_usage:
-                await self.sender.send_chunk(
-                    session_id,
-                    StreamChunk(
-                        type="context_usage",
-                        content=json.dumps(context_usage, ensure_ascii=False),
-                    ),
-                    character=char,
-                )
             stage = "reply_delivery"
             if interaction_mode.startswith("initial_scene"):
                 await self.sender.send_chunk(
@@ -523,8 +702,8 @@ class AgentRuntime:
                 StreamChunk(
                     type="reply",
                     content=json.dumps({
-                        "action": output.action,
-                        "speech": output.speech,
+                        "reply": output.reply,
+                        "turn_id": turn_id or None,
                     }, ensure_ascii=False),
                 ),
                 character=char,
@@ -539,9 +718,9 @@ class AgentRuntime:
                     content=json.dumps({
                         "phase": "world_sync",
                         "label": (
-                            "回复已显示，正在对账剧情状态..."
-                            if not establishes_world_first
-                            else "回复已显示，正在保存本轮剧情..."
+                            "回复已显示，正在更新剧情状态..."
+                            if turn_world_active and not establishes_world_first
+                            else "回复已显示，正在保存对话..."
                         ),
                         "blocking": True,
                     }, ensure_ascii=False),
@@ -555,6 +734,7 @@ class AgentRuntime:
                 reply=output,
                 image_enabled=turn_image_generation_enabled,
                 established_world=(projection.state_snapshot if projection else None),
+                track_world=turn_world_active or establishes_world_first,
             )
             logger.info(
                 "Runtime commit phase done: character=%s elapsed=%.3fs world_changed=%s image=%s",
@@ -585,20 +765,24 @@ class AgentRuntime:
                 history_task = bg_tasks.schedule(
                     self._async_append_initial_scene(
                         char,
-                        output.action,
-                        output.speech,
+                        output.reply,
                         persisted_user_message,
                     ),
                     character=char,
                 )
             elif interaction_mode == "scene_transition":
                 history_task = bg_tasks.schedule(
-                    self._async_append_scene_transition(char, output.action, output.speech),
+                    self._async_append_scene_transition(char, output.reply),
                     character=char,
                 )
             else:
                 history_task = bg_tasks.schedule(
-                    self._async_append_chat_history(char, content, output.action, output.speech),
+                    self._async_append_chat_history(
+                        char,
+                        content,
+                        output.reply,
+                        turn_id=turn_id,
+                    ),
                     character=char,
                 )
 
@@ -606,14 +790,60 @@ class AgentRuntime:
                 history.append(f"{user_label}：{content}")
             elif interaction_mode == "initial_scene_with_user" and persisted_user_message:
                 history.append(f"{user_label}：{persisted_user_message}")
-            history.append(f"{char_name}：{output.reply_text}")
+            history.append(f"{char_name}：{output.reply}")
             self.chat_history_buffer[buffer_key] = history[-MAX_HISTORY_TURNS:]
 
             # Chat history is part of the next turn's authoritative context,
             # not a low-priority memory reflection. Keep the reply fast, then
             # make this small write durable before releasing the character.
             stage = "history_persistence"
-            await history_task
+            persisted_messages = await history_task
+
+            story_before_commit = read_story_runtime(char)
+            story_after_commit = mark_story_started(
+                char,
+                world_active=turn_world_active or establishes_world_first,
+                world_revision=tracking["revision"],
+            )
+            if story_after_commit != story_before_commit:
+                await self.push_current_state(session_id, char)
+
+            compression_label = (
+                "回复与剧情状态已完成；后台任务将继续运行。"
+                if turn_world_active or establishes_world_first
+                else "对话已保存，可以继续发送。"
+            )
+            compression_plan = await asyncio.to_thread(
+                prepare_context_compression,
+                char,
+                char_name,
+                user_label,
+            )
+            if compression_plan is not None:
+                stage = "context_compression"
+                compression_label = await self._run_context_compression_barrier(
+                    session_id,
+                    char,
+                    compression_plan,
+                    (
+                        "回复与剧情状态已完成，正在压缩较早的对话上下文..."
+                        if turn_world_active or establishes_world_first
+                        else "对话已保存，正在压缩较早的对话上下文..."
+                    ),
+                )
+
+            if interaction_mode == "chat" and turn_checkpoint is not None:
+                await asyncio.to_thread(
+                    commit_turn_checkpoint,
+                    turn_checkpoint,
+                    persisted_messages,
+                )
+            else:
+                await asyncio.to_thread(invalidate_turn_checkpoint, char)
+
+            await self.push_turn_revision_state(session_id, char)
+
+            await self.push_context_progress(session_id, char)
 
             await self.sender.send_chunk(
                 session_id,
@@ -621,7 +851,7 @@ class AgentRuntime:
                     type="turn_stage",
                     content=json.dumps({
                         "phase": "state_ready",
-                        "label": "回复与剧情状态已完成；后台任务将继续运行。",
+                        "label": compression_label,
                         "blocking": False,
                     }, ensure_ascii=False),
                 ),
@@ -636,49 +866,37 @@ class AgentRuntime:
 
             # Everything below is post-commit asynchronous work. It may update
             # the UI independently, but never holds the next conversational turn.
-            if commit_result.image_requested:
-                bg_tasks.schedule(
-                    self._async_image_capability(
-                        session_id,
-                        char,
-                        output.action,
-                        output.speech,
-                        commit_result.world_snapshot,
-                    ),
-                    character=char,
-                )
-            if soul_candidate:
-                bg_tasks.schedule(
-                    self._async_evaluate_soul_candidate(
-                        session_id,
-                        char,
-                        soul_candidate,
-                        content,
-                        output.reply_text,
-                    ),
-                    character=char,
-                )
+            scheduled_capabilities = self.post_commit_capabilities.schedule_phase(
+                "post_commit_async",
+                {
+                    "session_id": session_id,
+                    "character": char,
+                    "output": output,
+                    "commit_result": commit_result,
+                    "soul_candidate": soul_candidate,
+                    "user_content": content,
+                    "turn_id": turn_id,
+                },
+                scheduler=bg_tasks.schedule,
+                character=char,
+            )
+            logger.info(
+                "Post-commit capabilities scheduled: character=%s capabilities=%s",
+                char,
+                ",".join(scheduled_capabilities) or "none",
+            )
             bg_tasks.schedule(
                 self._async_append_daily(
                     char,
                     persisted_user_text,
-                    output.reply_text,
+                    output.reply,
                     None,
                     interaction_mode=interaction_mode,
                 ),
                 character=char,
             )
-            if memory_settings().get("vector_recall_enabled", True):
-                self._schedule_vector_index(char, persisted_user_text, output.reply_text)
-            bg_tasks.schedule(
-                self._async_bump_and_schedule_condense(
-                    session_id,
-                    char,
-                    after_history=history_task,
-                ),
-                character=char,
-            )
-            self._schedule_context_compression(context_compression_plan)
+            if memory_settings().get("vector_memory_enabled", False):
+                self._schedule_vector_index(session_id, char)
             logger.info(
                 "Runtime turn done: character=%s total=%.3fs",
                 char,
@@ -689,6 +907,7 @@ class AgentRuntime:
             if established_world and not reply_delivered:
                 try:
                     restore_world_snapshot(char, turn_opening_snapshot)
+                    restore_story_runtime(char, turn_opening_story_runtime)
                     await self.push_current_state(session_id, char)
                 except Exception as rollback_error:
                     logger.critical(
@@ -706,13 +925,13 @@ class AgentRuntime:
             )
             stage_messages = {
                 "context": "上下文准备失败，请重新发送。",
-                "context_compression": "上下文压缩失败，请重新发送。",
+                "context_compression": "回复与剧情状态已完成，但上下文压缩失败；完整历史仍然保留。",
                 "world_establishment": (
                     "故事开场构建失败，World 已恢复为未开场状态；请重试。"
                     if interaction_mode.startswith("initial_scene")
                     else "下一幕构建失败，World 已恢复到转场前状态；请重试。"
                 ),
-                "world_sync": "回复已显示，但剧情状态对账失败；请重试本轮剧情操作。",
+                "world_sync": "回复已显示，但剧情状态更新失败；请重试本轮剧情操作。",
                 "history_persistence": "回复与剧情状态已完成，但聊天记录保存失败；请先重试或检查存储。",
                 "momo_response": (
                     self._initial_scene_error_message(e)
@@ -727,6 +946,8 @@ class AgentRuntime:
                 char,
                 stage_messages.get(stage, "本轮处理失败，请重新发送。"),
             )
+            if raise_on_error:
+                raise
 
     @staticmethod
     def _momo_error_message(error: Exception) -> str:
@@ -739,7 +960,7 @@ class AgentRuntime:
             "connection_failed": "无法连接模型服务，请检查网络或模型接口配置。",
             "authentication_failed": "模型接口鉴权失败，请检查模型配置和密钥。",
             "provider_unavailable": "模型服务暂时不可用，请稍后重试。",
-            "context_rejected": "本轮上下文被模型拒绝，建议缩短上下文窗口后重试。",
+            "context_rejected": "当前模型服务拒绝了本轮上下文长度；这是模型自身窗口限制。请降低对话压缩触发轮数或切换更大上下文模型。",
             "request_rejected": "模型接口拒绝了本次请求，请检查模型配置后重试。",
             "provider_response_invalid": "模型服务返回了异常响应，请稍后重试。",
             "output_format_invalid": "模型回复格式异常，请重新发送。",
@@ -829,21 +1050,152 @@ class AgentRuntime:
         try:
             from ..core.state import read_status
 
-            status_content = read_status(character)
+            tracking = world_tracking_state(character)
+            status_content = read_status(character) if tracking["effective"] else ""
             await self.sender.send_chunk(
                 session_id,
                 StreamChunk(
                     type="state_update",
                     content=json.dumps({
                         "character": character,
+                        "story_started": tracking["story_started"],
                         "initialized": is_state_initialized(character),
+                        "world_tracking": {
+                            "configured_enabled": tracking["configured_enabled"],
+                            "status": tracking["status"],
+                            "effective": tracking["effective"],
+                        },
                         "status": self._parse_status_sections(status_content, character),
                     }, ensure_ascii=False),
                 ),
                 character=character,
             )
+            await self.push_context_progress(session_id, character)
+            await self.push_turn_revision_state(session_id, character)
+            state = await asyncio.to_thread(load_runtime_state, character)
+            usage = state.get("last_context_usage")
+            if isinstance(usage, dict) and isinstance(usage.get("used_tokens"), int):
+                await self.sender.send_chunk(
+                    session_id,
+                    StreamChunk(
+                        type="context_usage",
+                        content=json.dumps(usage, ensure_ascii=False),
+                    ),
+                    character=character,
+                )
         except Exception as e:
             logger.error("Push state failed for %s: %s", character, e)
+
+    async def push_turn_revision_state(self, session_id: str, character: str):
+        try:
+            revision = await asyncio.to_thread(latest_turn_revision_state, character)
+            await self.sender.send_chunk(
+                session_id,
+                StreamChunk(
+                    type="turn_revision_state",
+                    content=json.dumps(revision, ensure_ascii=False),
+                ),
+                character=character,
+            )
+        except Exception as e:
+            logger.error("Push turn revision state failed for %s: %s", character, e)
+
+    async def _publish_context_usage(
+        self,
+        session_id: str,
+        character: str,
+        usage: dict,
+    ) -> None:
+        saved = await asyncio.to_thread(
+            record_context_usage,
+            character,
+            int(usage.get("used_tokens") or 0),
+        )
+        await self.sender.send_chunk(
+            session_id,
+            StreamChunk(type="context_usage", content=json.dumps(saved, ensure_ascii=False)),
+            character=character,
+        )
+
+    async def push_context_progress(self, session_id: str, character: str):
+        try:
+            progress = await asyncio.to_thread(context_turn_progress, character)
+            await self.sender.send_chunk(
+                session_id,
+                StreamChunk(
+                    type="context_progress",
+                    content=json.dumps(progress, ensure_ascii=False),
+                ),
+                character=character,
+            )
+        except Exception as e:
+            logger.error("Push context progress failed for %s: %s", character, e)
+
+    async def maintain_overdue_context(self, session_id: str, character: str):
+        """Catch up stored history that already exceeds the configured turn trigger."""
+        character_lock = self._character_locks.setdefault(character, asyncio.Lock())
+        async with character_lock:
+            plan = await asyncio.to_thread(
+                prepare_context_compression,
+                character,
+                get_character_name(character),
+                get_user_pet_name(character),
+            )
+            if plan is None:
+                return
+            completion_label = await self._run_context_compression_barrier(
+                session_id,
+                character,
+                plan,
+                "已有对话达到压缩条件，正在整理较早的上下文...",
+            )
+            await self.push_context_progress(session_id, character)
+            await self.sender.send_chunk(
+                session_id,
+                StreamChunk(
+                    type="turn_stage",
+                    content=json.dumps({
+                        "phase": "state_ready",
+                        "label": completion_label,
+                        "blocking": False,
+                    }, ensure_ascii=False),
+                ),
+                character=character,
+            )
+
+    async def _run_context_compression_barrier(
+        self,
+        session_id: str,
+        character: str,
+        plan: ContextCompressionPlan,
+        start_label: str,
+    ) -> str:
+        await self.sender.send_chunk(
+            session_id,
+            StreamChunk(
+                type="turn_stage",
+                content=json.dumps({
+                    "phase": "context_compression",
+                    "label": start_label,
+                    "blocking": True,
+                }, ensure_ascii=False),
+            ),
+            character=character,
+        )
+        try:
+            committed = await self._compress_context_plan(plan)
+        except Exception as compression_error:
+            committed = False
+            logger.error("Context compression failed for %s: %s", character, compression_error)
+        if committed:
+            logger.info(
+                "Context summary advanced for %s by %s messages",
+                character,
+                plan.message_count,
+            )
+            return "上下文压缩完成，可以继续发送。"
+        logger.warning("Context summary was not advanced for %s", character)
+        return "较早对话压缩未完成，完整历史已保留；可以继续发送。"
 
     def reload_system_prompt(self, character: str | None = None):
         self.momo_agent.reload_system_prompt(character)
@@ -853,11 +1205,6 @@ class AgentRuntime:
         await self.sender.send_chunk(
             session_id,
             StreamChunk(type="status_update", content=message),
-            character=character,
-        )
-        await self.sender.send_chunk(
-            session_id,
-            StreamChunk(type="image_status", content="error"),
             character=character,
         )
         await self.sender.send_chunk(
@@ -926,9 +1273,9 @@ class AgentRuntime:
         self,
         session_id: str,
         character: str,
-        action: str,
-        speech: str | None,
+        reply: str,
         state_snapshot: dict,
+        turn_id: str = "",
     ):
         """Run image direction and ComfyUI entirely after state_ready."""
         lock = self._image_locks.setdefault(character, asyncio.Lock())
@@ -936,18 +1283,18 @@ class AgentRuntime:
             await self._run_image_capability(
                 session_id,
                 character,
-                action,
-                speech,
+                reply,
                 state_snapshot,
+                turn_id,
             )
 
     async def _run_image_capability(
         self,
         session_id: str,
         character: str,
-        action: str,
-        speech: str | None,
+        reply: str,
         state_snapshot: dict,
+        turn_id: str = "",
     ):
         try:
             await self.sender.send_chunk(
@@ -957,9 +1304,9 @@ class AgentRuntime:
             )
             image_job = await self.image_director.create_job(
                 character=character,
-                action=action,
-                speech=speech,
+                reply=reply,
                 state_snapshot=state_snapshot,
+                turn_id=turn_id,
             )
             await self.image_pipeline.generate_job(session_id, image_job)
         except ImageDirectionError as exc:
@@ -1009,97 +1356,187 @@ class AgentRuntime:
             logger.error("Append daily memory failed for %s: %s", character, e)
 
     async def _async_append_chat_history(
-        self, character: str, user_msg: str, action: str, speech: str | None,
+        self,
+        character: str,
+        user_msg: str,
+        reply: str,
+        *,
+        turn_id: str,
     ):
         try:
-            await asyncio.to_thread(append_chat_pair, character, user_msg, action, speech)
+            return await asyncio.to_thread(
+                append_chat_pair,
+                character,
+                user_msg,
+                reply,
+                turn_id=turn_id,
+            )
         except Exception as e:
             logger.error("Append chat_history failed for %s: %s", character, e)
+            raise
 
     async def _async_append_scene_transition(
-        self, character: str, action: str, speech: str | None,
+        self, character: str, reply: str,
     ):
         try:
-            await asyncio.to_thread(append_scene_transition, character, action, speech)
+            await asyncio.to_thread(append_scene_transition, character, reply)
         except Exception as e:
             logger.error("Append scene transition failed for %s: %s", character, e)
+            raise
 
     async def _async_append_initial_scene(
         self,
         character: str,
-        action: str,
-        speech: str | None,
+        reply: str,
         user_message: str = "",
     ):
         try:
             await asyncio.to_thread(
                 append_initial_scene,
                 character,
-                action,
-                speech,
+                reply,
                 user_message,
             )
         except Exception as e:
             logger.error("Append initial scene failed for %s: %s", character, e)
+            raise
 
-    def _schedule_vector_index(self, character: str, user_msg: str, reply: str):
-        if not queue_vector_chat_pair(character, user_msg, reply):
-            return
+    def _schedule_vector_index(self, session_id: str, character: str):
         if character in self._vector_flush_pending:
             return
         self._vector_flush_pending.add(character)
-        bg_tasks.schedule(self._async_flush_vector_memory(character), character=character)
+        bg_tasks.schedule(
+            self._async_sync_vector_archive(session_id, character),
+            character=character,
+        )
 
-    async def _async_flush_vector_memory(self, character: str):
-        flush_failed = False
+    def schedule_memory_backfill(self, session_id: str, character: str) -> tuple[str, ...]:
+        """Resume optional archive consumers without blocking the chat lock."""
+        cfg = memory_settings()
+        scheduled: list[str] = []
+        if cfg.get("vector_memory_enabled", False):
+            self._schedule_vector_index(session_id, character)
+            scheduled.append("vector")
+        if (
+            cfg.get("long_term_memory_enabled", False)
+            and long_term_backfill_needed(character)
+            and character not in self._long_term_backfill_pending
+        ):
+            self._long_term_backfill_pending.add(character)
+            bg_tasks.schedule(
+                self._async_sync_long_term_archive(session_id, character),
+                character=character,
+            )
+            scheduled.append("long_term")
+        return tuple(scheduled)
+
+    async def _send_memory_sync_progress(
+        self,
+        session_id: str,
+        character: str,
+        target: str,
+        status: str,
+        remaining: int = 0,
+    ) -> None:
+        await self.sender.send_chunk(
+            session_id,
+            StreamChunk(
+                type="memory_sync_progress",
+                content=json.dumps({
+                    "target": target,
+                    "status": status,
+                    "remaining": max(0, int(remaining)),
+                }, ensure_ascii=False),
+            ),
+            character=character,
+        )
+
+    async def _async_sync_vector_archive(self, session_id: str, character: str):
+        failed = False
         try:
-            while True:
-                written = await asyncio.to_thread(flush_pending_vector_writes, character)
-                if written < 0:
-                    flush_failed = True
+            while memory_settings().get("vector_memory_enabled", False):
+                plan = await asyncio.to_thread(prepare_vector_backfill, character)
+                if plan is None:
+                    await asyncio.to_thread(mark_long_term_backfill_complete, character)
+                    await self._send_memory_sync_progress(
+                        session_id, character, "vector", "complete", 0
+                    )
                     break
-                if written == 0:
+                await self._send_memory_sync_progress(
+                    session_id, character, "vector", "syncing", plan.remaining_turns
+                )
+                if not await asyncio.to_thread(apply_vector_backfill, plan):
+                    failed = True
+                    await self._send_memory_sync_progress(
+                        session_id, character, "vector", "error", plan.remaining_turns
+                    )
                     break
-        except Exception as e:
-            flush_failed = True
-            logger.error("Vector memory flush failed for %s: %s", character, e)
+        except Exception as exc:
+            failed = True
+            logger.error("Vector archive sync failed for %s: %s", character, exc)
         finally:
             self._vector_flush_pending.discard(character)
-            if not flush_failed and has_pending_vector_writes(character):
-                self._vector_flush_pending.add(character)
-                bg_tasks.schedule(self._async_flush_vector_memory(character), character=character)
+            if not failed and memory_settings().get("vector_memory_enabled", False):
+                plan = await asyncio.to_thread(prepare_vector_backfill, character)
+                if plan is not None:
+                    self._schedule_vector_index(session_id, character)
 
-    def _schedule_context_compression(self, plan: ContextCompressionPlan | None):
-        """Retry at most one failed rolling-summary job per character."""
-        if plan is None or plan.character in self._context_compression_pending:
-            return
-        self._context_compression_pending.add(plan.character)
-        bg_tasks.schedule(self._async_compress_context(plan), character=plan.character)
-
-    async def _async_compress_context(self, plan: ContextCompressionPlan):
+    async def _async_sync_long_term_archive(self, session_id: str, character: str):
         try:
-            committed = await self._compress_context_plan(plan)
-            if committed:
-                logger.info(
-                    "Context summary advanced for %s by %s messages",
-                    plan.character,
+            while memory_settings().get("long_term_memory_enabled", False):
+                plan = await asyncio.to_thread(
+                    prepare_background_update, character, "long_term"
+                )
+                if plan is None:
+                    await self._send_memory_sync_progress(
+                        session_id, character, "long_term", "complete", 0
+                    )
+                    break
+                await self._send_memory_sync_progress(
+                    session_id,
+                    character,
+                    "long_term",
+                    "syncing",
                     plan.message_count,
                 )
-            else:
-                logger.warning("Context summary was not advanced for %s", plan.character)
+                result = await self._condense_memory(
+                    character,
+                    trigger="archive_backfill",
+                    target="long_term",
+                )
+                if not self._background_refresh_completed(
+                    result.get("long_term_result") if isinstance(result, dict) else None
+                ):
+                    await self._send_memory_sync_progress(
+                        session_id,
+                        character,
+                        "long_term",
+                        "error",
+                        plan.message_count,
+                    )
+                    break
         except Exception as exc:
-            logger.error("Context compression failed for %s: %s", plan.character, exc)
+            logger.error("Long-term archive sync failed for %s: %s", character, exc)
         finally:
-            self._context_compression_pending.discard(plan.character)
+            self._long_term_backfill_pending.discard(character)
 
     async def _compress_context_plan(self, plan: ContextCompressionPlan) -> bool:
         """Compress and atomically commit one frozen slice."""
+        from ..core.context import load_long_term
+
+        long_term = (
+            await asyncio.to_thread(load_long_term, plan.character)
+            if memory_settings().get("long_term_memory_enabled", False)
+            else ""
+        )
         lock = self._memory_locks.setdefault(plan.character, asyncio.Lock())
         async with lock:
             summary = await self.memory_agent.compress_history(
                 plan.old_summary,
                 plan.turns_to_compress,
                 plan.summary_max_tokens,
+                long_term,
+                world_tracking_state(plan.character)["effective"],
             )
         return await asyncio.to_thread(
             commit_context_compression,
@@ -1129,43 +1566,57 @@ class AgentRuntime:
         result: dict = {}
         try:
             if normalized in ("long_term", "all"):
-                lock = self._memory_locks.setdefault(character, asyncio.Lock())
-                async with lock:
-                    memory_plan = await asyncio.to_thread(
-                        prepare_background_update,
-                        character,
+                if not memory_settings().get("long_term_memory_enabled", False):
+                    memory_result = {
+                        "written": False,
+                        "reason": "disabled",
+                    }
+                    self._merge_background_result(
+                        result,
                         "long_term",
+                        memory_result,
+                        singular=normalized == "long_term",
                     )
-                    if memory_plan is None:
-                        memory_result = {
-                            "written": False,
-                            "reason": "no_new_messages",
-                        }
-                    else:
-                        memory_result = await self.memory_agent.condense(
+                    if normalized == "long_term":
+                        return result
+                else:
+                    lock = self._memory_locks.setdefault(character, asyncio.Lock())
+                    async with lock:
+                        memory_plan = await asyncio.to_thread(
+                            prepare_background_update,
                             character,
-                            memory_plan.evidence,
+                            "long_term",
+                        )
+                        if memory_plan is None:
+                            memory_result = {
+                                "written": False,
+                                "reason": "no_new_messages",
+                            }
+                        else:
+                            memory_result = await self.memory_agent.condense(
+                                character,
+                                memory_plan.evidence,
+                                target="long_term",
+                            )
+                            memory_result = await self._commit_refresh_result(
+                                memory_plan,
+                                memory_result,
+                            )
+                    self._merge_background_result(
+                        result,
+                        "long_term",
+                        memory_result,
+                        singular=normalized == "long_term",
+                    )
+                    if self._background_refresh_completed(memory_result):
+                        reset_condense_counter(character, trigger=trigger, target="long_term")
+                    else:
+                        mark_condense_failed(
+                            character,
+                            trigger=trigger,
+                            error=str(memory_result.get("reason") or "empty_result"),
                             target="long_term",
                         )
-                        memory_result = await self._commit_refresh_result(
-                            memory_plan,
-                            memory_result,
-                        )
-                self._merge_background_result(
-                    result,
-                    "long_term",
-                    memory_result,
-                    singular=normalized == "long_term",
-                )
-                if self._background_refresh_completed(memory_result):
-                    reset_condense_counter(character, trigger=trigger, target="long_term")
-                else:
-                    mark_condense_failed(
-                        character,
-                        trigger=trigger,
-                        error=str(memory_result.get("reason") or "empty_result"),
-                        target="long_term",
-                    )
             if normalized in ("soul", "all"):
                 lock = self._soul_locks.setdefault(character, asyncio.Lock())
                 async with lock:
@@ -1314,6 +1765,12 @@ class AgentRuntime:
         ]
         if not targets:
             return
+        for target in targets:
+            await asyncio.to_thread(
+                record_managed_memory_state,
+                character,
+                "soul.md" if target == "soul" else "long_term.md",
+            )
         # soul.md remains in Momo's cached system prompt. long_term.md is read
         # into the dynamic context on every turn and needs no cache invalidation.
         if "soul" in targets:

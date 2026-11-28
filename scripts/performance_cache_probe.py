@@ -1,4 +1,4 @@
-"""Offline checks for queued vector persistence and reset cache invalidation."""
+"""Offline checks for archive vector backfill and reset cache invalidation."""
 
 import asyncio
 import json
@@ -12,6 +12,7 @@ if str(ROOT) not in sys.path:
 
 from backend.config import settings
 from backend.core import memory_policy
+from backend.core.chat_history import append_chat_pair
 
 
 class FakeVectorStore:
@@ -20,8 +21,8 @@ class FakeVectorStore:
         self.batches: list[list[str]] = []
         self.cleanup_calls = 0
 
-    def add(self, documents, metadatas, ids=None):
-        self.batches.append(list(documents))
+    def upsert(self, documents, metadatas, ids):
+        self.batches.append(list(zip(ids, documents)))
         return True
 
     def query(self, text, top_k=5):
@@ -36,6 +37,11 @@ def main():
     with tempfile.TemporaryDirectory() as temp:
         settings.base_dir = Path(temp)
         try:
+            config_path = settings.settings_file
+            config_path.parent.mkdir(parents=True, exist_ok=True)
+            config_path.write_text(json.dumps({
+                "memory": {"vector_memory_enabled": True},
+            }), encoding="utf-8")
             character = "probe"
             directory = settings.get_vector_dir(character)
             fake = FakeVectorStore(directory)
@@ -43,22 +49,53 @@ def main():
             memory_policy._vector_stores[character] = fake
             assert memory_policy.vector_store(character) is fake
 
-            assert memory_policy.queue_vector_chat_pair(character, "我喜欢蓝莓", "我记住了蓝莓。")
-            assert memory_policy.queue_vector_chat_pair(character, "我们在书店见面", "她在书架前等你。")
-            recalled = memory_policy.recall_vector_context(character, "你还记得我喜欢什么吗？")
-            assert "蓝莓" in recalled
-            assert memory_policy.flush_pending_vector_writes(character) == 2
+            append_chat_pair(character, "我喜欢蓝莓", "她点点头。" + "\n\n" + "我记住了蓝莓。")
+            append_chat_pair(character, "我们在书店见面", "她站在书架前。" + "\n\n" + "我在这里等你。")
+            first_plan = memory_policy.prepare_vector_backfill(character)
+            assert first_plan is not None and len(first_plan.records) == 2
+            assert memory_policy.apply_vector_backfill(first_plan)
             assert len(fake.batches) == 1 and len(fake.batches[0]) == 2
-            assert not memory_policy.has_pending_vector_writes(character)
-
-            memory_policy._vector_cleanup_write_counts[character] = 49
-            memory_policy.queue_vector_chat_pair(character, "第三条", "已记录")
-            assert memory_policy.flush_pending_vector_writes(character) == 1
             assert fake.cleanup_calls == 1
+            first_cursor = memory_policy.load_runtime_state(character)[
+                "vector_indexed_through_fingerprint"
+            ]
+            assert memory_policy.prepare_vector_backfill(character) is None
+
+            marker = directory / "existing-index.marker"
+            marker.parent.mkdir(parents=True, exist_ok=True)
+            marker.write_text("preserve", encoding="utf-8")
+            from backend.api import routes
+            updated = asyncio.run(routes.update_settings(routes.SettingsUpdate(memory={
+                "vector_memory_enabled": False,
+                "long_term_turns_per_refresh": 15,
+                "soul_turns_per_refresh": 15,
+            })))
+            assert updated["memory"]["vector_memory_enabled"] is False
+            append_chat_pair(character, "关闭后", "她仍然回应。" + "\n\n" + "这轮等待以后补录。")
+            assert memory_policy.prepare_vector_backfill(character) is None
+            assert memory_policy.load_runtime_state(character)[
+                "vector_indexed_through_fingerprint"
+            ] == first_cursor
+            assert memory_policy.recall_vector_context(character, "你还记得我喜欢什么吗？") == ""
+            assert character not in memory_policy._vector_stores
+            assert marker.read_text(encoding="utf-8") == "preserve"
+
+            updated = asyncio.run(routes.update_settings(routes.SettingsUpdate(memory={
+                **updated["memory"],
+                "vector_memory_enabled": True,
+            })))
+            assert updated["memory"]["vector_memory_enabled"] is True
+            resumed = FakeVectorStore(directory)
+            memory_policy._vector_stores[character] = resumed
+            resumed_plan = memory_policy.prepare_vector_backfill(character)
+            assert resumed_plan is not None and len(resumed_plan.records) == 1
+            assert memory_policy.apply_vector_backfill(resumed_plan)
+            assert len(resumed.batches) == 1 and len(resumed.batches[0]) == 1
+            assert memory_policy.prepare_vector_backfill(character) is None
             memory_policy.clear_vector_store_cache(character)
             assert character not in memory_policy._vector_stores
 
-            from backend.api import image, routes
+            from backend.api import image
             from backend.core import characters
 
             reset_character = "record_reset_probe"
@@ -100,6 +137,29 @@ def main():
             assert payload["total"] == 0
             assert not history_path.exists()
             assert response.headers["Cache-Control"] == "no-store"
+
+            pagination_character = "gallery_pagination_probe"
+            pagination_items = [{
+                "prompt": f"prompt-{index}",
+                "image_url": f"/static/{pagination_character}/images/{index}.png",
+                "image_path": f"{index}.png",
+            } for index in range(25)]
+            pagination_path = image._history_path(pagination_character)
+            pagination_path.parent.mkdir(parents=True, exist_ok=True)
+            pagination_path.write_text(json.dumps(pagination_items), encoding="utf-8")
+            image.invalidate_history_cache(pagination_character)
+            page_payload = asyncio.run(image.get_generation_history(
+                response,
+                character=pagination_character,
+                page=2,
+                page_size=10,
+            ))
+            assert page_payload["total"] == 25
+            assert page_payload["page"] == 2
+            assert page_payload["pages"] == 3
+            assert len(page_payload["items"]) == 10
+            assert page_payload["items"][0]["prompt"] == "prompt-14"
+            assert page_payload["items"][-1]["prompt"] == "prompt-5"
             print("performance cache probe: ok")
         finally:
             settings.base_dir = original_base

@@ -12,13 +12,40 @@ if exist ".env" (
   for /f "tokens=1,* delims==" %%A in ('findstr /R /C:"^SERVER_PORT=" ".env"') do set "SERVER_PORT=%%B"
 )
 
-REM Only install Python dependencies when this machine does not have them yet.
-py -3.14 -c "import fastapi, uvicorn" >nul 2>&1
+REM Use a project-local Python environment. Global packages must not affect MOMO.
+set "VENV_DIR=%~dp0.venv"
+set "VENV_PY=%VENV_DIR%\Scripts\python.exe"
+py -3.14 -c "import sys" >nul 2>&1
 if errorlevel 1 (
-  echo Installing Python dependencies...
-  py -3.14 -m pip install -r requirements.txt -q
+  echo Python 3.14 was not found. Install Python 3.14 and try again.
+  pause
+  exit /b 1
+)
+if not exist "%VENV_PY%" (
+  echo Creating project Python environment...
+  py -3.14 -m venv "%VENV_DIR%"
   if errorlevel 1 (
-    echo Failed to install Python dependencies.
+    echo Failed to create the project Python environment.
+    pause
+    exit /b 1
+  )
+)
+
+REM Verify versions and imports inside .venv, not in the global interpreter.
+set "PY_DEPS_OK="
+"%VENV_PY%" -c "from importlib.metadata import version; assert version('fastapi') == '0.115.6'; assert version('starlette') == '0.41.3'; assert version('uvicorn') == '0.34.0'; import fastapi, uvicorn, websockets, pydantic_settings, yaml, sqlalchemy, aiosqlite, httpx, dotenv, multipart, chromadb" >nul 2>&1
+if not errorlevel 1 set "PY_DEPS_OK=1"
+if not defined PY_DEPS_OK (
+  echo Installing project Python dependencies...
+  "%VENV_PY%" -m pip install --disable-pip-version-check -r "%~dp0requirements.txt"
+  if errorlevel 1 (
+    echo Failed to install project Python dependencies.
+    pause
+    exit /b 1
+  )
+  "%VENV_PY%" -c "from importlib.metadata import version; assert version('fastapi') == '0.115.6'; assert version('starlette') == '0.41.3'; assert version('uvicorn') == '0.34.0'; import fastapi, uvicorn, websockets, pydantic_settings, yaml, sqlalchemy, aiosqlite, httpx, dotenv, multipart, chromadb" >nul 2>&1
+  if errorlevel 1 (
+    echo Project Python dependency verification failed.
     pause
     exit /b 1
   )
@@ -66,7 +93,7 @@ if defined OLD_BACKEND_LISTENER (
 
 REM SERVER_RELOAD is deliberately off in the normal single-service launcher.
 set "SERVER_RELOAD=false"
-start "MOMO Backend" /min py -3.14 -m backend.main
+start "MOMO Backend" /min "%VENV_PY%" -m backend.main <nul
 
 REM Wait for the backend and keep this window open when startup fails.
 set "BACKEND_READY="
